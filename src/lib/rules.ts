@@ -40,19 +40,19 @@ export interface Game {
 const LETTERS: Record<string, TileKind> = {
   S: 'start', C: 'candy', B: 'blood', H: 'hex', D: 'duel', P: 'portal', X: 'crypt', G: 'party', T: 'confess',
 }
-// Hand-placed so no two same tiles touch and every stretch of 5 has a drink and a reward.
-export const BOARD: TileKind[] = [...'SCBHTGCDBHXCTHPBGCDHTBCGHXBCTDHPBGCTHBDC'].map((c) => LETTERS[c])
+// Generated once with constraints: no two same tiles touch, every stretch of 5 has a drink and a reward.
+export const BOARD: TileKind[] = [...'SBHCBTCBDTCHXGBHCDGBPTCHXHDTHCGBGHPCBTCPGDXHCBDC'].map((c) => LETTERS[c])
 
-export const TILE_INFO: Record<TileKind, { icon: string; name: string; color: string }> = {
-  start: { icon: '🏚️', name: 'The Gate', color: '#f5f0ff' },
-  candy: { icon: '🍬', name: 'Candy', color: '#ffb000' },
-  blood: { icon: '🩸', name: 'Blood Offering', color: '#ff1f4b' },
-  hex: { icon: '🃏', name: 'Hex Card', color: '#a35cff' },
-  duel: { icon: '⚔️', name: 'Duel', color: '#ff6a00' },
-  portal: { icon: '🌀', name: 'Portal', color: '#00e5ff' },
-  crypt: { icon: '⚰️', name: 'The Crypt', color: '#4a5a6a' },
-  party: { icon: '👻', name: 'Haunting', color: '#3dff8a' },
-  confess: { icon: '🕯️', name: 'Confession', color: '#ff4fd8' },
+export const TILE_INFO: Record<TileKind, { icon: string; name: [string, string]; color: string }> = {
+  start: { icon: '🏚️', name: ['The Gate', 'La Grille'], color: '#f5f0ff' },
+  candy: { icon: '🍬', name: ['Candy', 'Bonbons'], color: '#ffb000' },
+  blood: { icon: '🩸', name: ['Blood Offering', 'Offrande de sang'], color: '#ff1f4b' },
+  hex: { icon: '🃏', name: ['Hex Card', 'Carte maléfice'], color: '#a35cff' },
+  duel: { icon: '⚔️', name: ['Duel', 'Duel'], color: '#ff6a00' },
+  portal: { icon: '🌀', name: ['Portal', 'Portail'], color: '#00e5ff' },
+  crypt: { icon: '⚰️', name: ['The Crypt', 'La Crypte'], color: '#4a5a6a' },
+  party: { icon: '👻', name: ['Haunting', 'Hantise'], color: '#3dff8a' },
+  confess: { icon: '🕯️', name: ['Confession', 'Confession'], color: '#ff4fd8' },
 }
 
 export const LAP_BONUS = 5
@@ -89,7 +89,7 @@ export function resolveDrink(g: Game, id: string, drink: Drink, why?: string): D
     const shield = p.effects.find((e) => e.kind === 'shield')
     if (shield) {
       p.effects.splice(p.effects.indexOf(shield), 1)
-      hits.push({ id: pid, drink: 0, why: 'Garlic shield 🧄 blocked it' })
+      hits.push({ id: pid, drink: 0, why: '🧄' })
       return
     }
     const mirror = p.effects.find((e) => e.kind === 'mirror')
@@ -97,7 +97,7 @@ export function resolveDrink(g: Game, id: string, drink: Drink, why?: string): D
       p.effects.splice(p.effects.indexOf(mirror), 1)
       const i = g.players.indexOf(p)
       const next = g.players[(i + 1) % g.players.length]
-      if (next.id !== pid) return go(next.id, d, `Mirrored by ${p.name} 🪞`)
+      if (next.id !== pid) return go(next.id, d, `🪞 ${p.name}`)
     }
     if (typeof d === 'number' && g.mood === 'blood') d *= 2
     if (typeof d === 'number') p.sips += d
@@ -105,17 +105,17 @@ export function resolveDrink(g: Game, id: string, drink: Drink, why?: string): D
     else if (d === 'bottoms') p.bottoms++
     else p.sips += 3
     hits.push({ id: pid, drink: d, why: reason })
-    for (const e of p.effects) if (e.kind === 'buddy' && e.target) go(e.target, d, `Blood pact with ${p.name} 🩸`)
+    for (const e of p.effects) if (e.kind === 'buddy' && e.target) go(e.target, d, `🩸 ${p.name}`)
   }
   go(id, drink, why)
   return hits
 }
 
-export function drinkLabel(d: Drink) {
-  if (d === 'shot') return 'a SHOT'
-  if (d === 'bottoms') return 'BOTTOMS UP'
-  if (d === 'waterfall') return 'WATERFALL'
-  return d === 1 ? '1 sip' : `${d} sips`
+export function drinkLabel(d: Drink, fr = false) {
+  if (d === 'shot') return fr ? 'un SHOT' : 'a SHOT'
+  if (d === 'bottoms') return fr ? 'CUL SEC' : 'BOTTOMS UP'
+  if (d === 'waterfall') return fr ? 'CASCADE' : 'WATERFALL'
+  return fr ? (d === 1 ? '1 gorgée' : `${d} gorgées`) : d === 1 ? '1 sip' : `${d} sips`
 }
 
 /** End of a full round: tick effect and mood timers. */

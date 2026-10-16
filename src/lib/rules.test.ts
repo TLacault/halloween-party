@@ -8,12 +8,12 @@ const game = (players: Player[], extra: Partial<Game> = {}): Game => ({
   players, turn: 0, round: 1, rounds: 12, mood: 'night', moodRounds: 0, lastEvent: '', started: true, over: false, ...extra,
 })
 
-assert.equal(BOARD.length, 40)
+assert.equal(BOARD.length, 48)
 assert.equal(BOARD[0], 'start')
 for (let i = 0; i < BOARD.length; i++) assert.notEqual(BOARD[i], BOARD[(i + 1) % BOARD.length], `tiles ${i} and ${i + 1} match`)
 
-assert.deepEqual(walk(38, 3), { path: [39, 0, 1], to: 1, lapped: true })
-assert.deepEqual(walk(1, -3), { path: [0, 39, 38], to: 38, lapped: false })
+assert.deepEqual(walk(46, 3), { path: [47, 0, 1], to: 1, lapped: true })
+assert.deepEqual(walk(1, -3), { path: [0, 47, 46], to: 46, lapped: false })
 
 {
   const g = game([player('a'), player('b')], { mood: 'blood' })

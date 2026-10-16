@@ -7,10 +7,12 @@
     ToneMappingEffect, ToneMappingMode, BlendFunction,
   } from 'postprocessing'
   import { game, scene as sceneState } from '../lib/state.svelte'
+  import { settings } from '../lib/settings.svelte'
 
   const { scene, renderer, camera, size, autoRender, renderStage } = useThrelte()
 
-  const composer = new EffectComposer(renderer, { multisampling: 4 })
+  const high = settings.gfx === 'high'
+  const composer = new EffectComposer(renderer, { multisampling: high ? 4 : 0 })
   const bloom = new BloomEffect({ intensity: 1.6, luminanceThreshold: 0.55, luminanceSmoothing: 0.3, mipmapBlur: true, radius: 0.75 })
   const vignette = new VignetteEffect({ offset: 0.25, darkness: 0.75 })
   const offset = new Vector2(0.0006, 0.0006)
@@ -24,8 +26,11 @@
     composer.removeAllPasses()
     renderPass = new RenderPass(scene, camera.current)
     composer.addPass(renderPass)
-    composer.addPass(new EffectPass(camera.current, bloom, chroma))
-    composer.addPass(new EffectPass(camera.current, vignette, noise, tone))
+    // Medium: one pass with glow + tone mapping. High: everything.
+    if (high) {
+      composer.addPass(new EffectPass(camera.current, bloom, chroma))
+      composer.addPass(new EffectPass(camera.current, vignette, noise, tone))
+    } else composer.addPass(new EffectPass(camera.current, bloom, vignette, tone))
   })
   $effect(() => composer.setSize($size.width, $size.height))
 

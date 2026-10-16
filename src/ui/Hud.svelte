@@ -4,21 +4,22 @@
   import { game, ui, current } from '../lib/state.svelte'
   import { ranking, clockTime, BOARD, TILE_INFO } from '../lib/rules'
   import { spotify } from '../lib/spotify.svelte'
+  import { tx } from '../lib/settings.svelte'
 
   const ranked = $derived(ranking(game.players))
   const time = $derived(clockTime(game.round, game.rounds))
-  const MOOD = {
-    night: { label: 'Night', icon: '🌙' },
-    blood: { label: 'Blood Moon · sips x2', icon: '🌕' },
-    blackout: { label: 'Blackout', icon: '🔦' },
-    rave: { label: 'Graveyard Rave', icon: '🪩' },
-    witching: { label: 'Witching Hour · souls x2', icon: '🕛' },
-  }
+  const MOOD = $derived({
+    night: { label: tx('Night', 'Nuit'), icon: '🌙' },
+    blood: { label: tx('Blood Moon · sips x2', 'Lune de Sang · gorgées x2'), icon: '🌕' },
+    blackout: { label: tx('Blackout', 'Coupure'), icon: '🔦' },
+    rave: { label: tx('Graveyard Rave', 'Rave au cimetière'), icon: '🪩' },
+    witching: { label: tx('Witching Hour · souls x2', 'Heure des sorcières · âmes x2'), icon: '🕛' },
+  })
   const turnId = $derived(current()?.id)
 </script>
 
 <aside class="rail left">
-  <h2>Souls</h2>
+  <h2>{tx('Souls', 'Âmes')}</h2>
   <ol>
     {#each ranked as p, i (p.id)}
       <li animate:flip={{ duration: 500 }} class:turn={p.id === turnId} style="--c:{p.color}">
@@ -42,7 +43,7 @@
 <aside class="rail right">
   <div class="clock">
     <span class="time">{String(time.h).padStart(2, '0')}:{String(time.m).padStart(2, '0')}</span>
-    <span class="round">Round {Math.min(game.round, game.rounds)} / {game.rounds}</span>
+    <span class="round">{tx('Round', 'Tour')} {Math.min(game.round, game.rounds)} / {game.rounds}</span>
     <div class="bar"><div style="width:{time.frac * 100}%"></div></div>
   </div>
   <div class="mood mood-{game.mood}">{MOOD[game.mood].icon} {MOOD[game.mood].label}</div>

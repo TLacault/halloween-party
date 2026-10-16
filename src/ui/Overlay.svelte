@@ -3,6 +3,7 @@
   import { backOut } from 'svelte/easing'
   import { ui, scene, byId } from '../lib/state.svelte'
   import { md } from './md'
+  import { tx } from '../lib/settings.svelte'
   import Games from './Games.svelte'
 
   const TONE = { good: '#ffb000', bad: '#ff1f4b', scary: '#a35cff', party: '#3dff8a', neutral: '#00e5ff' }
@@ -46,17 +47,17 @@
               <div class="choice b"><kbd>B</kbd>{p.b}</div>
             </div>
           {:else}
-            <p class="hint">Press any button</p>
+            <p class="hint">{tx('Press any button', 'Appuie sur un bouton')}</p>
           {/if}
         </article>
       </div>
     {:else if p.kind === 'banner'}
       <div class="banner" style="--c:{p.player.color}" in:scale={{ start: 0.8, duration: 380, easing: backOut }} out:fade={{ duration: 150 }}>
-        <p class="your">your turn</p>
+        <p class="your">{tx('your turn', 'à toi de jouer')}</p>
         <h1>{p.player.name}</h1>
         <div class="choices">
-          <div class="choice"><kbd>A</kbd>Roll the bone</div>
-          <div class="choice b"><kbd>B</kbd>Risky roll · 2 dice, a 1 = shot</div>
+          <div class="choice"><kbd>A</kbd>{tx('Roll the bone', 'Lancer l\'os')}</div>
+          <div class="choice b"><kbd>B</kbd>{tx('Risky roll · 2 dice, a 1 = shot', 'Lancer risqué · 2 dés, un 1 = shot')}</div>
         </div>
       </div>
     {:else if p.kind === 'pick'}
@@ -72,8 +73,8 @@
           {/each}
         </div>
         <div class="choices">
-          <div class="choice b"><kbd>B</kbd>Next</div>
-          <div class="choice"><kbd>A</kbd>Choose</div>
+          <div class="choice b"><kbd>B</kbd>{tx('Next', 'Suivant')}</div>
+          <div class="choice"><kbd>A</kbd>{tx('Choose', 'Choisir')}</div>
         </div>
       </div>
     {:else if p.kind === 'timer'}
@@ -89,8 +90,8 @@
     {:else if p.kind === 'final'}
       <div class="scrim" transition:fade={{ duration: 300 }}></div>
       <div class="final" in:scale={{ start: 0.8, duration: 600, easing: backOut }}>
-        <p class="your">midnight · the dead have counted</p>
-        <h1>{p.ranking[0].name} rules the crypt</h1>
+        <p class="your">{tx('midnight · the dead have counted', 'minuit · les morts ont compté')}</p>
+        <h1>{p.ranking[0].name} {tx('rules the crypt', 'règne sur la crypte')}</h1>
         <ol>
           {#each p.ranking as q, i}
             <li style="--c:{q.color}">
@@ -101,7 +102,7 @@
             </li>
           {/each}
         </ol>
-        <p class="hint">Press twice for a new game</p>
+        <p class="hint">{tx('Press twice for a new game', 'Appuie deux fois pour une nouvelle partie')}</p>
       </div>
     {:else}
       <Games panel={p} {now} />

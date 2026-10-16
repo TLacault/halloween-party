@@ -1,9 +1,11 @@
 // Everything you hear that isn't Spotify or the narrator: a synthesized graveyard drone and SFX.
 import * as Tone from 'tone'
 import type { Mood } from './rules'
+import { settings } from './settings.svelte'
 
 let ready = false
 let master: Tone.Volume
+let ambientBus: Tone.Volume
 let reverb: Tone.Reverb
 let droneFilter: Tone.Filter
 let drone: Tone.PolySynth
@@ -27,9 +29,11 @@ export async function startAudio() {
   await Tone.start()
   master = new Tone.Volume(-4).toDestination()
   reverb = new Tone.Reverb({ decay: 6, wet: 0.45 }).connect(master)
+  ambientBus = new Tone.Volume(0).toDestination()
+  const ambientVerb = new Tone.Reverb({ decay: 6, wet: 0.45 }).connect(ambientBus)
 
   // Drone: detuned low saws through a breathing lowpass.
-  droneVol = new Tone.Volume(-22).connect(reverb)
+  droneVol = new Tone.Volume(-22).connect(ambientVerb)
   droneFilter = new Tone.Filter(260, 'lowpass').connect(droneVol)
   new Tone.LFO(0.05, 140, 520).connect(droneFilter.frequency).start()
   drone = new Tone.PolySynth(Tone.Synth, {
@@ -38,7 +42,7 @@ export async function startAudio() {
   }).connect(droneFilter)
   drone.triggerAttack(['A1', 'E2', 'C3'])
 
-  const windFilter = new Tone.AutoFilter({ frequency: 0.07, baseFrequency: 300, octaves: 3 }).connect(new Tone.Volume(-30).connect(reverb)).start()
+  const windFilter = new Tone.AutoFilter({ frequency: 0.07, baseFrequency: 300, octaves: 3 }).connect(new Tone.Volume(-30).connect(ambientVerb)).start()
   wind = new Tone.Noise('pink').connect(windFilter).start()
 
   heart = new Tone.MembraneSynth({ pitchDecay: 0.05, octaves: 4, envelope: { attack: 0.001, decay: 0.3, sustain: 0 } }).connect(new Tone.Volume(-6).connect(master))
@@ -62,15 +66,20 @@ export async function startAudio() {
   }
   setTimeout(chime, 8000)
   ready = true
+  applyVolumes()
+}
+
+const db = (g: number) => (g <= 0 ? -Infinity : Tone.gainToDb(g))
+/** Settings sliders → buses. Safe to call any time. */
+export function applyVolumes() {
+  if (!ready) return
+  Tone.getDestination().volume.rampTo(db(settings.master), 0.1)
+  master.volume.rampTo(db(settings.sfx) - 4, 0.1)
+  ambientBus.volume.rampTo(db(settings.ambient), 0.1)
 }
 
 const now = () => Tone.now()
 const ok = () => ready
-
-export function setAmbient(level: number) {
-  if (!ok()) return
-  droneVol.volume.rampTo(level <= 0 ? -60 : -34 + level * 14, 2)
-}
 
 export function setMood(m: Mood) {
   if (!ok()) return

@@ -1,6 +1,7 @@
 // Spotify through Brain Web's loopback proxy (Vite forwards /spotify to it). Controls whatever device
 // is active (the desktop app). Every call is best-effort: the game never waits on Spotify.
 import type { Mood } from './rules'
+import { settings } from './settings.svelte'
 
 export const spotify = $state({
   ok: false,
@@ -11,7 +12,7 @@ export const spotify = $state({
   playing: false,
   progress: 0,
   duration: 0,
-  moods: true,
+  volume: 65,
 })
 
 let baseVolume = 65
@@ -47,7 +48,7 @@ async function poll() {
     spotify.art = d.item?.album?.images?.[0]?.url ?? d.item?.images?.[0]?.url ?? ''
     spotify.progress = d.progress_ms
     spotify.duration = d.item?.duration_ms ?? 0
-    if (!ducked && d.device?.volume_percent != null) baseVolume = d.device.volume_percent
+    if (!ducked && d.device?.volume_percent != null) (baseVolume = d.device.volume_percent), (spotify.volume = baseVolume)
     if (!homeContext && d.context?.uri) homeContext = d.context.uri
   } else if (j) {
     spotify.ok = j.status === 204 ? true : false
@@ -68,6 +69,15 @@ export function duck(on: boolean) {
   setVolume(on ? baseVolume * 0.35 : baseVolume)
 }
 
+/** Music volume slider. Ducking for the narrator works relative to this. */
+let volTimer = 0
+export function setMusicVolume(v: number) {
+  baseVolume = spotify.volume = v
+  clearTimeout(volTimer)
+  volTimer = setTimeout(() => !ducked && setVolume(v), 250) as unknown as number
+}
+
+export const previous = () => api('POST', '/me/player/previous').then(poll)
 export const skip = () => api('POST', '/me/player/next').then(poll)
 export const toggle = () => api('PUT', spotify.playing ? '/me/player/pause' : '/me/player/play').then(poll)
 
@@ -89,7 +99,7 @@ async function findPlaylist(q: string, random = true) {
 
 /** Events switch the music, then the home playlist comes back. */
 export async function playMood(m: Mood) {
-  if (!spotify.ok || !spotify.moods) return
+  if (!spotify.ok || !settings.moods) return
   if (m === 'night') {
     if (homeContext) api('PUT', '/me/player/play', undefined, { context_uri: homeContext })
     return

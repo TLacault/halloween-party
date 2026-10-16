@@ -9,7 +9,9 @@
   import Ghost from './Ghost.svelte'
   import Clock from './Clock.svelte'
   import Effects from './Effects.svelte'
+  import FrameLimiter from './FrameLimiter.svelte'
   import { game } from '../lib/state.svelte'
+  import { settings } from '../lib/settings.svelte'
 </script>
 
 <CameraRig />
@@ -24,4 +26,5 @@
 <World gravity={[0, -22, 0]}>
   <Dice />
 </World>
-<Effects />
+{#if settings.gfx !== 'low'}<Effects />{/if}
+<FrameLimiter />

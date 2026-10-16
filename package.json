@@ -10,10 +10,10 @@
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",
+    "@mintplex-labs/piper-tts-web": "^1.0.5",
     "@threlte/core": "^8.6.1",
     "@threlte/extras": "^9.22.2",
     "@threlte/rapier": "^3.5.1",
-    "kokoro-js": "^1.2.1",
     "postprocessing": "^6.39.5",
     "svelte": "^5.57.2",
     "three": "^0.186.1",

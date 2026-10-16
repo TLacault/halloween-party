@@ -1,0 +1,39 @@
+// Everything the host can tweak from the Escape menu. Persisted per browser.
+export type Lang = 'fr' | 'en'
+export type Gfx = 'low' | 'medium' | 'high'
+
+const KEY = 'midnight-crypt-settings'
+const defaults = {
+  lang: 'fr' as Lang,
+  master: 0.8,
+  sfx: 0.8,
+  ambient: 0.6,
+  voice: 0.8,
+  voiceOn: true,
+  voiceFx: false, // the creepy sub-octave double; off = clear voice
+  moods: true, // events switch the Spotify playlist
+  gfx: 'medium' as Gfx,
+  fps: 30, // 0 = uncapped. 30 is plenty for a board game and keeps laptops cool
+}
+
+function load() {
+  try {
+    return { ...defaults, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }
+  } catch {
+    return { ...defaults }
+  }
+}
+
+export const settings = $state(load())
+export const menu = $state({ open: false })
+
+export function persist() {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(settings))
+  } catch {}
+}
+
+/** A string in both languages: [english, french]. */
+export type Tx = string | readonly [string, string]
+export const tr = (t: Tx) => (typeof t === 'string' ? t : t[settings.lang === 'fr' ? 1 : 0])
+export const tx = (en: string, fr: string) => (settings.lang === 'fr' ? fr : en)

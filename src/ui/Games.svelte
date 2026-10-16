@@ -5,6 +5,7 @@
   import { byId } from '../lib/state.svelte'
   import { pendulumAngle } from '../lib/director'
   import { seeded } from '../scene/models'
+  import { tx } from '../lib/settings.svelte'
 
   let { panel: p, now }: { panel: Panel; now: number } = $props()
 
@@ -46,7 +47,7 @@
     {#if p.stopped !== undefined}
       <div class="score" in:scale={{ start: 1.6, duration: 300 }}>{Math.max(0, Math.round(100 - Math.abs(p.stopped) * 100))}<small>/100</small></div>
     {:else}
-      <p class="hint">Press to stop it in the green</p>
+      <p class="hint">{tx('Press to stop it in the green', 'Appuie pour l\'arrêter dans le vert')}</p>
     {/if}
     <div class="results">{#each p.results as r}<span>{r.name}: <b>{r.score}</b></span>{/each}</div>
   </div>
@@ -55,22 +56,22 @@
     {#if p.phase === 'wait'}
       <p class="sub">{p.title}</p>
       <h1>{p.who}</h1>
-      <p class="wait">wait for it…</p>
+      <p class="wait">{tx('wait for it…', 'attends…')}</p>
     {:else if p.phase === 'early'}
-      <h1 class="bad" in:scale={{ start: 1.5, duration: 250 }}>TOO EARLY</h1>
-      <p class="wait">999 ms penalty</p>
+      <h1 class="bad" in:scale={{ start: 1.5, duration: 250 }}>{tx('TOO EARLY', 'TROP TÔT')}</h1>
+      <p class="wait">{tx('999 ms penalty', 'pénalité 999 ms')}</p>
     {:else if p.phase === 'go'}
       <div class="ghost" in:scale={{ start: 0.2, duration: 120 }}>👻</div>
-      <h1 class="now">NOW!</h1>
+      <h1 class="now">{tx('NOW!', 'MAINTENANT !')}</h1>
     {:else}
-      <h1 in:scale={{ start: 1.5, duration: 250 }}>{p.ms === 999 ? 'Asleep?' : `${p.ms} ms`}</h1>
+      <h1 in:scale={{ start: 1.5, duration: 250 }}>{p.ms === 999 ? tx('Asleep?', 'Endormi ?') : `${p.ms} ms`}</h1>
     {/if}
     <div class="results">{#each p.results as r}<span>{r.name}: <b>{r.score} ms</b></span>{/each}</div>
   </div>
 {:else if p.kind === 'seance'}
   <div class="game" in:scale={{ start: 0.85, duration: 300, easing: backOut }}>
-    <p class="sub">{p.title} · {p.seq.length} candles</p>
-    <h1>{p.phase === 'show' ? 'Watch…' : p.phase === 'input' ? 'Your turn' : p.phase === 'fail' ? 'The spirits are angry' : 'Perfect'}</h1>
+    <p class="sub">{p.title} · {p.seq.length} {tx('candles', 'bougies')}</p>
+    <h1>{p.phase === 'show' ? tx('Watch…', 'Regarde…') : p.phase === 'input' ? tx('Your turn', 'À toi') : p.phase === 'fail' ? tx('The spirits are angry', 'Les esprits sont furieux') : tx('Perfect', 'Parfait')}</h1>
     <div class="candles">
       {#each ['A', 'B'] as side}
         <div class="candle" class:lit={p.lit === side}>
@@ -91,7 +92,7 @@
   {@const heat = 1 - left / p.fuse}
   {@const holder = byId(p.holder)}
   <div class="game" in:scale={{ start: 0.85, duration: 300, easing: backOut }}>
-    <p class="sub">Hot Skull · say one, then pass</p>
+    <p class="sub">{p.title} · {tx('say one, then pass', 'dis-en un, puis passe')}</p>
     <h1 class="cat">{p.category}</h1>
     {#if p.boom}
       <div class="skull boom" in:scale={{ start: 0.3, duration: 400 }}>💥</div>
@@ -103,10 +104,10 @@
 {:else if p.kind === 'bats'}
   {#if p.reveal}
     <div class="game" in:scale={{ start: 0.5, duration: 500, easing: backOut }}>
-      <p class="sub">There were</p>
+      <p class="sub">{tx('There were', 'Il y en avait')}</p>
       <div class="big">{p.count}</div>
-      <h1>bats</h1>
-      <p class="hint">Press to name the winner</p>
+      <h1>{tx('bats', 'chauves-souris')}</h1>
+      <p class="hint">{tx('Press to name the winner', 'Appuie pour désigner le gagnant')}</p>
     </div>
   {:else}
     <div class="bats">
@@ -122,15 +123,15 @@
   {/if}
 {:else if p.kind === 'grave'}
   <div class="game" in:scale={{ start: 0.85, duration: 300, easing: backOut }}>
-    <p class="sub">Grave Guess · {p.who}</p>
+    <p class="sub">{p.title} · {p.who}</p>
     <div class="graves">
       <div class="stone">{p.current}</div>
       <div class="stone next" class:right={p.result === 'right'} class:wrong={p.result === 'wrong'}>{p.next ?? '?'}</div>
     </div>
     {#if !p.result}
       <div class="choices">
-        <div class="choice"><kbd>A</kbd>Higher</div>
-        <div class="choice b"><kbd>B</kbd>Lower</div>
+        <div class="choice"><kbd>A</kbd>{tx('Higher', 'Plus haut')}</div>
+        <div class="choice b"><kbd>B</kbd>{tx('Lower', 'Plus bas')}</div>
       </div>
     {/if}
     <div class="dots">{#each Array(p.target) as _, i}<span class:done={i < p.streak}></span>{/each}</div>

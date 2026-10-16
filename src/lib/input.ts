@@ -1,6 +1,7 @@
 // Two buttons, A and B. Any remote works: the setup screen learns its keys, and the
 // usual presenter/keyboard keys plus mouse clicks are always mapped too.
 import { sfx } from './audio'
+import { menu } from './settings.svelte'
 
 export type Btn = 'A' | 'B'
 
@@ -61,10 +62,11 @@ export function installInput() {
   window.addEventListener(
     'keydown',
     (e) => {
-      const t = e.target as HTMLElement
-      if (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA') return
       const code = codeOf(e)
       if (learning) return e.preventDefault(), learning(code)
+      if (code === 'Escape' || e.key === 'Escape') return e.preventDefault(), (menu.open = !menu.open)
+      const t = e.target as HTMLElement
+      if (menu.open || t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT') return
       if (e.repeat) return
       const btn: Btn | null =
         code === learned.A ? 'A' : code === learned.B ? 'B' : DEFAULT_A.includes(code) ? 'A' : DEFAULT_B.includes(code) ? 'B' : null
@@ -73,7 +75,7 @@ export function installInput() {
     { capture: true },
   )
   window.addEventListener('pointerdown', (e) => {
-    if ((e.target as HTMLElement).closest('[data-ui]')) return
+    if (menu.open || (e.target as HTMLElement).closest('[data-ui]')) return
     if (e.button === 0) press('A')
     if (e.button === 2) press('B')
   })

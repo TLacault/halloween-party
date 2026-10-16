@@ -2,11 +2,15 @@
   // Mood lighting: sky, moon, fog, lightning. Everything eases toward the current mood.
   import { T, useTask, useThrelte } from '@threlte/core'
   import { Stars, Sparkles } from '@threlte/extras'
-  import { Color, FogExp2, Object3D, type DirectionalLight, type HemisphereLight, type MeshBasicMaterial, type PointLight, type SpotLight } from 'three'
+  import { Color, FogExp2, Object3D, PointLight, type DirectionalLight, type HemisphereLight, type MeshBasicMaterial , type SpotLight } from 'three'
   import { game, scene, byId } from '../lib/state.svelte'
   import { pawnSpot } from '../lib/layout'
   import { sfx } from '../lib/audio'
   import type { Mood } from '../lib/rules'
+  import { settings } from '../lib/settings.svelte'
+
+  const lite = settings.gfx === 'low'
+  const shadowSize = settings.gfx === 'high' ? 2048 : 1024
 
   type Look = { sky: string; ground: string; hemi: number; moonCol: string; moon: number; fog: string; density: number; moonBall: string; spot: number }
   const LOOKS: Record<Mood, Look> = {
@@ -32,7 +36,7 @@
   let lastFlash = 0
   const spotTarget = new Object3D()
   const tmp = new Color()
-  const raveLights: PointLight[] = []
+  const raveLights = [0, 1, 2].map(() => new PointLight('#ffffff', 0, 14))
 
   const ease = (c: Color, hex: string, k: number) => c.lerp(tmp.set(hex), k)
 
@@ -80,8 +84,8 @@
     const f = scene.focus ? byId(scene.focus) : null
     if (f) {
       const s = pawnSpot(f.pos, 0, 1)
-      spotTarget.position.set(s[0], 0, s[2])
-      spot.position.set(s[0], 7, s[2] + 1.5)
+      spotTarget.position.set(s[0], s[1], s[2])
+      spot.position.set(s[0], s[1] + 7, s[2] + 1.5)
     }
     spot.intensity += ((f ? L.spot : 0) - spot.intensity) * k
   })
@@ -92,8 +96,8 @@
   bind:ref={moon}
   position={[-14, 22, -18]}
   intensity={2.2}
-  castShadow
-  shadow.mapSize={[2048, 2048]}
+  castShadow={!lite}
+  shadow.mapSize={[shadowSize, shadowSize]}
   shadow.camera.left={-22}
   shadow.camera.right={22}
   shadow.camera.top={16}
@@ -102,9 +106,9 @@
   shadow.bias={-0.0005}
 />
 <T is={spotTarget} />
-<T.SpotLight bind:ref={spot} angle={0.45} penumbra={0.6} distance={14} decay={1.2} color="#fff0d8" castShadow target={spotTarget} />
-{#each [0, 1, 2] as i}
-  <T.PointLight bind:ref={raveLights[i]} intensity={0} distance={14} />
+<T.SpotLight bind:ref={spot} angle={0.45} penumbra={0.6} distance={14} decay={1.2} color="#fff0d8" castShadow={settings.gfx === 'high'} target={spotTarget} />
+{#each raveLights as light}
+  <T is={light} />
 {/each}
 
 <!-- Moon -->
@@ -113,9 +117,13 @@
   <T.MeshBasicMaterial bind:ref={moonMat} color="#fff2c8" toneMapped={false} fog={false} />
 </T.Mesh>
 
-<Stars radius={90} depth={40} count={3000} factor={4} fade speed={0.5} />
-<Sparkles count={160} scale={[34, 4, 22]} position={[0, 1.6, 0]} size={5} speed={0.3} color="#ffd36b" opacity={0.9} />
-<Sparkles count={60} scale={[30, 2, 18]} position={[0, 0.4, 0]} size={3} speed={0.15} color="#a35cff" opacity={0.7} />
+{#if !lite}
+  <Stars radius={90} depth={40} count={3000} factor={4} fade speed={0.5} />
+  <Sparkles count={160} scale={[34, 4, 22]} position={[0, 1.6, 0]} size={5} speed={0.3} color="#ffd36b" opacity={0.9} />
+  <Sparkles count={60} scale={[30, 2, 18]} position={[0, 0.4, 0]} size={3} speed={0.15} color="#a35cff" opacity={0.7} />
+{:else}
+  <Stars radius={90} depth={40} count={800} factor={4} fade speed={0} />
+{/if}
 
 <!-- Ground -->
 <T.Mesh rotation.x={-Math.PI / 2} receiveShadow>

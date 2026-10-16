@@ -5,6 +5,10 @@
   import { tiles } from '../lib/layout'
   import { ALTAR } from '../lib/layout'
   import { seeded } from './models'
+  import { settings } from '../lib/settings.svelte'
+
+  const lite = settings.gfx === 'low'
+  const n = (count: number) => (lite ? Math.round(count / 2) : count)
 
   const rnd = seeded(31)
   const clear = (x: number, z: number, r: number) =>
@@ -28,15 +32,15 @@
     }
   }
   // Outer ring: forest. Middle: graves. Inner: the yard around the crypt.
-  scatter(['pine', 'pine-crooked', 'pine-fall', 'pine-fall-crooked'], 55, 9.8, 16, 1.6, [2.2, 3.4], true)
-  scatter(['gravestone-round', 'gravestone-cross', 'gravestone-bevel', 'gravestone-broken', 'gravestone-wide', 'gravestone-roof', 'gravestone-decorative', 'cross', 'cross-wood', 'grave', 'grave-border'], 50, 4.5, 11, 0.95, [0.9, 1.3])
-  scatter(['pumpkin', 'pumpkin-carved', 'pumpkin-tall-carved', 'hay-bale', 'rocks', 'debris', 'urn-round', 'coffin-old', 'shovel-dirt', 'candle-multiple', 'lantern-candle'], 28, 3.5, 11, 1, [0.9, 1.3])
-  scatter(['rocks-tall', 'trunk', 'trunk-long', 'rocks'], 12, 8, 13, 1.4, [1.2, 1.8], true)
+  scatter(['pine', 'pine-crooked', 'pine-fall', 'pine-fall-crooked'], n(55), 9.8, 16, 1.6, [2.2, 3.4], true)
+  scatter(['gravestone-round', 'gravestone-cross', 'gravestone-bevel', 'gravestone-broken', 'gravestone-wide', 'gravestone-roof', 'gravestone-decorative', 'cross', 'cross-wood', 'grave', 'grave-border'], n(50), 4.5, 11, 0.95, [0.9, 1.3])
+  scatter(['pumpkin', 'pumpkin-carved', 'pumpkin-tall-carved', 'hay-bale', 'rocks', 'debris', 'urn-round', 'coffin-old', 'shovel-dirt', 'candle-multiple', 'lantern-candle'], n(28), 3.5, 11, 1, [0.9, 1.3])
+  scatter(['rocks-tall', 'trunk', 'trunk-long', 'rocks'], n(12), 8, 13, 1.4, [1.2, 1.8], true)
 
   // A few pumpkins carry flickering lights.
-  const glows = [
-    [-9.5, 0.5, 4.5], [10.4, 0.5, -3.8], [-4.2, 0.5, -6.5], [6.5, 0.5, 4.9], [-11.5, 0.5, -2.5], [2.4, 0.5, -5.2],
-  ] as [number, number, number][]
+  const glows = (
+    [[-9.5, 0.5, 4.5], [10.4, 0.5, -3.8], [-4.2, 0.5, -5.2], [6.5, 0.5, 4.9], [-11, 0.5, -1], [3.2, 0.5, -5]] as [number, number, number][]
+  ).slice(0, lite ? 2 : 6)
   const lights: PointLight[] = []
   let t = 0
   useTask((dt) => {

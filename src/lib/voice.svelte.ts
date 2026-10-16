@@ -1,64 +1,74 @@
-// "The Undertaker": Kokoro TTS in a worker, played slowed down with a sub-octave double and a big reverb.
-// Until the model is downloaded (~90 MB, cached after the first run) the browser's own voice stands in.
+// "The Undertaker": Piper TTS in a worker (French "tom" or English "alan"), clear by default.
+// The creepy effect (slower, sub-octave double, more reverb) is an opt-in setting.
 import * as Tone from 'tone'
 import { ui } from './state.svelte'
 import { duck } from './spotify.svelte'
+import { settings, type Lang } from './settings.svelte'
 
-const VOICE = 'bm_george'
+const VOICES: Record<Lang, string> = { fr: 'fr_FR-tom-medium', en: 'en_GB-alan-medium' }
+
+export const voiceStatus = $state({ state: 'off' as 'off' | 'loading' | 'ready' | 'error', progress: 0, voice: '' })
+
 let worker: Worker | null = null
-let kokoroReady = false
-let enabled = true
-let chain: Tone.ToneAudioNode | null = null
 let nextId = 0
-const pending = new Map<number, (a: { samples?: Float32Array; rate?: number }) => void>()
+const pending = new Map<number, (buf: ArrayBuffer | null) => void>()
 let queue: Promise<void> = Promise.resolve()
 let queued = 0
 
-export const voiceStatus = $state({ state: 'off' as 'off' | 'loading' | 'kokoro' | 'browser' })
-
 export function initVoice() {
   worker = new Worker(new URL('./voice.worker.ts', import.meta.url), { type: 'module' })
-  voiceStatus.state = 'loading'
   worker.onmessage = ({ data }) => {
-    if (data.type === 'ready') (kokoroReady = true), (voiceStatus.state = 'kokoro')
-    if (data.type === 'error') (voiceStatus.state = 'browser'), console.warn('kokoro failed', data.error)
-    if (data.type === 'audio') pending.get(data.id)?.(data), pending.delete(data.id)
+    if (data.type === 'progress' && data.total) voiceStatus.progress = data.loaded / data.total
+    if (data.type === 'ready') (voiceStatus.state = 'ready'), (voiceStatus.progress = 1)
+    if (data.type === 'error') (voiceStatus.state = 'error'), console.warn('[voice]', data.error)
+    if (data.type === 'audio') pending.get(data.id)?.(data.buf ?? null), pending.delete(data.id)
   }
-  worker.postMessage({ type: 'load' })
+  loadVoice(settings.lang)
 }
 
-export const setVoiceEnabled = (on: boolean) => (enabled = on)
+export function loadVoice(lang: Lang) {
+  if (!worker || voiceStatus.voice === VOICES[lang]) return
+  voiceStatus.voice = VOICES[lang]
+  voiceStatus.state = 'loading'
+  voiceStatus.progress = 0
+  worker.postMessage({ type: 'load', voice: VOICES[lang] })
+}
 
-function getChain() {
-  if (chain) return chain
-  const out = new Tone.Volume(2).toDestination()
-  const verb = new Tone.Reverb({ decay: 3.5, wet: 0.3 }).connect(out)
-  const low = new Tone.PitchShift({ pitch: -12, wet: 1 }).connect(new Tone.Volume(-10).connect(verb))
-  const eq = new Tone.EQ3({ low: 5, mid: 0, high: -3 }).connect(verb)
-  const input = new Tone.Gain(1)
-  input.connect(eq)
-  input.connect(low)
-  return (chain = input)
+// Two chains built once: clear (light room) and creepy (sub-octave double, big reverb).
+let clear: Tone.Gain | null = null
+let creepy: Tone.Gain | null = null
+let out: Tone.Volume | null = null
+function chains() {
+  if (out) return
+  out = new Tone.Volume(0).toDestination()
+  const room = new Tone.Reverb({ decay: 1.6, wet: 0.12 }).connect(out)
+  clear = new Tone.Gain(1).connect(room)
+  const cave = new Tone.Reverb({ decay: 3.5, wet: 0.3 }).connect(out)
+  const low = new Tone.PitchShift({ pitch: -12 }).connect(new Tone.Volume(-16).connect(cave))
+  creepy = new Tone.Gain(1)
+  creepy.connect(cave)
+  creepy.connect(low)
 }
 
 function generate(text: string) {
-  return new Promise<{ samples?: Float32Array; rate?: number }>((r) => {
+  return new Promise<ArrayBuffer | null>((r) => {
     const id = ++nextId
     pending.set(id, r)
-    worker!.postMessage({ type: 'say', id, text, voice: VOICE })
-    setTimeout(() => pending.has(id) && (pending.delete(id), r({})), 12000)
+    worker!.postMessage({ type: 'say', id, text })
+    setTimeout(() => pending.has(id) && (pending.delete(id), r(null)), 15000)
   })
 }
 
-function playSamples(samples: Float32Array, rate: number) {
+async function play(buf: ArrayBuffer) {
+  chains()
+  const ctx = Tone.getContext().rawContext as AudioContext
+  const audio = await ctx.decodeAudioData(buf)
+  out!.volume.value = settings.voice <= 0 ? -Infinity : Tone.gainToDb(settings.voice)
   return new Promise<void>((done) => {
-    const ctx = Tone.getContext().rawContext as AudioContext
-    const buf = ctx.createBuffer(1, samples.length, rate)
-    buf.copyToChannel(samples as Float32Array<ArrayBuffer>, 0)
     const src = ctx.createBufferSource()
-    src.buffer = buf
-    src.playbackRate.value = 0.86
-    Tone.connect(src, getChain())
+    src.buffer = audio
+    src.playbackRate.value = settings.voiceFx ? 0.9 : 1
+    Tone.connect(src, settings.voiceFx ? creepy! : clear!)
     src.onended = () => done()
     src.start()
   })
@@ -68,29 +78,34 @@ function browserSay(text: string) {
   return new Promise<void>((done) => {
     if (!('speechSynthesis' in window)) return done()
     const u = new SpeechSynthesisUtterance(text)
-    u.pitch = 0.1
-    u.rate = 0.85
+    u.lang = settings.lang === 'fr' ? 'fr-FR' : 'en-GB'
+    u.volume = settings.voice * settings.master
+    u.rate = 0.95
     u.onend = u.onerror = () => done()
     speechSynthesis.speak(u)
     setTimeout(done, 10000)
   })
 }
 
-/** Queue a line. Returns when it has been spoken (or skipped). Stale lines are dropped if the table moves faster than the voice. */
+/** Queue a line. Stale lines are dropped if the table moves faster than the voice. */
 export function say(text: string) {
-  if (!enabled || !text) return Promise.resolve()
-  if (queued > 1) return Promise.resolve()
+  if (!settings.voiceOn || !text || queued > 1) return Promise.resolve()
   queued++
-  const audio = kokoroReady ? generate(text) : null
+  const audio = voiceStatus.state === 'ready' ? generate(text) : null
   const job = queue.then(async () => {
-    ui.subtitle = text
-    duck(true)
-    const a = audio ? await audio : null
-    if (a?.samples) await playSamples(a.samples, a.rate!)
-    else await browserSay(text)
-    duck(false)
-    ui.subtitle = ''
-    queued--
+    try {
+      duck(true)
+      const buf = audio ? await audio : null
+      ui.subtitle = text
+      if (buf) await play(buf)
+      else await browserSay(text)
+    } catch (e) {
+      console.warn('[voice]', e)
+    } finally {
+      duck(false)
+      ui.subtitle = ''
+      queued--
+    }
   })
   queue = job
   return job

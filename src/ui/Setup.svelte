@@ -1,9 +1,9 @@
 <script lang="ts">
   import { game, loadSave, clearSave } from '../lib/state.svelte'
   import { startAudio, sfx } from '../lib/audio'
-  import { learnKey, learnedKeys } from '../lib/input'
-  import { voiceStatus, say, setVoiceEnabled } from '../lib/voice.svelte'
-  import { spotify, ensureMusic, skip } from '../lib/spotify.svelte'
+  import { voiceStatus } from '../lib/voice.svelte'
+  import { spotify } from '../lib/spotify.svelte'
+  import { settings, menu, tx } from '../lib/settings.svelte'
   import { runGame } from '../lib/director'
 
   const AVATARS = ['character-vampire', 'character-skeleton', 'character-zombie', 'character-ghost', 'character-keeper']
@@ -18,30 +18,18 @@
     { name: '', avatar: AVATARS[2] },
   ])
   let rounds = $state(12)
-  let voiceOn = $state(true)
-  let keys = $state({ ...learnedKeys() })
-  let learning = $state<'' | 'A' | 'B'>('')
   const saved = loadSave()
 
-  const valid = $derived(roster.filter((r) => r.name.trim()).length >= 2)
-  const minutes = $derived(Math.round((rounds * roster.filter((r) => r.name.trim()).length * 75) / 60))
+  const named = $derived(roster.filter((r) => r.name.trim()).length)
+  const minutes = $derived(Math.round((rounds * Math.max(2, named) * 75) / 60))
 
   function add() {
     if (roster.length < 10) roster.push({ name: '', avatar: AVATARS[roster.length % AVATARS.length] })
   }
   const cycle = (i: number) => (roster[i].avatar = AVATARS[(AVATARS.indexOf(roster[i].avatar) + 1) % AVATARS.length])
 
-  async function teach() {
-    learning = 'A'
-    keys.A = await learnKey('A')
-    learning = 'B'
-    keys.B = await learnKey('B')
-    learning = ''
-  }
-
   async function begin(resume: boolean) {
     await startAudio()
-    setVoiceEnabled(voiceOn)
     if (resume && saved) Object.assign(game, saved)
     else {
       clearSave()
@@ -62,77 +50,53 @@
 
 <div class="setup" data-ui>
   <header>
-    <p class="kicker">A drinking game for the living</p>
+    <p class="kicker">{tx('A drinking game for the living', 'Un jeu à boire pour les vivants')}</p>
     <h1>Midnight<br /><span>Crypt</span></h1>
-    <p class="lede">Race around the graveyard. Collect souls. At midnight, the poorest soul goes bottoms up.</p>
+    <p class="lede">{tx('Race around the graveyard. Collect souls. At midnight, the poorest soul goes bottoms up.', 'Faites le tour du cimetière. Récoltez des âmes. À minuit, l\'âme la plus pauvre boit cul sec.')}</p>
   </header>
 
   <section class="players">
-    <h2>Who's playing <small>{roster.length}/10</small></h2>
+    <h2>{tx('Who\'s playing', 'Les joueurs')} <small>{roster.length}/10</small></h2>
     <ul>
       {#each roster as r, i}
         <li style="--c:{COLORS[i]}">
-          <button class="avatar" onclick={() => cycle(i)} title="Change monster">{AVATAR_ICON[r.avatar]}</button>
-          <input bind:value={r.name} placeholder="Player {i + 1}" maxlength="14" onkeydown={(e) => e.key === 'Enter' && add()} />
-          {#if roster.length > 2}<button class="x" onclick={() => roster.splice(i, 1)} aria-label="Remove">✕</button>{/if}
+          <button class="avatar" onclick={() => cycle(i)} title={tx('Change monster', 'Changer de monstre')}>{AVATAR_ICON[r.avatar]}</button>
+          <input bind:value={r.name} placeholder="{tx('Player', 'Joueur')} {i + 1}" maxlength="14" onkeydown={(e) => e.key === 'Enter' && add()} />
+          {#if roster.length > 2}<button class="x" onclick={() => roster.splice(i, 1)} aria-label={tx('Remove', 'Retirer')}>✕</button>{/if}
         </li>
       {/each}
     </ul>
-    {#if roster.length < 10}<button class="ghost-btn" onclick={add}>+ Add a mortal</button>{/if}
+    {#if roster.length < 10}<button class="ghost-btn" onclick={add}>+ {tx('Add a mortal', 'Ajouter un mortel')}</button>{/if}
   </section>
 
   <section class="side">
     <div class="block">
-      <h3>How long until midnight</h3>
+      <h3>{tx('How long until midnight', 'Durée avant minuit')}</h3>
       <div class="seg">
         {#each [8, 12, 16, 20] as n}
-          <button class:on={rounds === n} onclick={() => (rounds = n)}>{n} rounds</button>
+          <button class:on={rounds === n} onclick={() => (rounds = n)}>{n} {tx('rounds', 'tours')}</button>
         {/each}
       </div>
-      <p class="note">About {minutes} min with this crowd.</p>
+      <p class="note">{tx(`About ${minutes} min with this crowd.`, `Environ ${minutes} min avec cette équipe.`)}</p>
     </div>
 
-    <div class="block">
-      <h3>Remote</h3>
-      <p class="note">
-        Works out of the box with arrows, space, page up/down and mouse clicks.
-        {#if keys.A}Learned: A = <code>{keys.A}</code>, B = <code>{keys.B ?? '…'}</code>{/if}
-      </p>
-      <button class="ghost-btn" onclick={teach} disabled={!!learning}>
-        {learning ? `Press button ${learning} on the remote…` : 'Teach my remote'}
-      </button>
-    </div>
-
-    <div class="block">
-      <h3>Music <span class="dot" class:ok={spotify.ok && spotify.playing}></span></h3>
-      {#if spotify.track}
-        <p class="note">♪ {spotify.track} · {spotify.artist}</p>
-      {:else}
-        <p class="note">{spotify.error || 'Looking for Spotify…'}</p>
-      {/if}
-      <div class="row">
-        <button class="ghost-btn" onclick={ensureMusic}>Play a Halloween playlist</button>
-        <button class="ghost-btn" onclick={skip}>Skip ⏭</button>
-      </div>
-      <label class="check"><input type="checkbox" bind:checked={spotify.moods} /> Events change the music</label>
-    </div>
-
-    <div class="block">
-      <h3>The Undertaker's voice</h3>
-      <p class="note">
-        {voiceStatus.state === 'kokoro' ? 'Deep voice ready.' : voiceStatus.state === 'loading' ? 'Summoning the deep voice (first time downloads ~90 MB)…' : 'Using the browser voice.'}
+    <div class="block status">
+      <p><span class="dot" class:ok={spotify.ok && spotify.playing}></span> ♪ {spotify.track ? `${spotify.track} · ${spotify.artist}` : spotify.error || tx('Spotify not connected', 'Spotify non connecté')}</p>
+      <p>
+        <span class="dot" class:ok={voiceStatus.state === 'ready'}></span>
+        {voiceStatus.state === 'ready' ? tx('Narrator ready', 'Narrateur prêt') : voiceStatus.state === 'loading' ? tx(`Narrator downloading… ${Math.round(voiceStatus.progress * 100)} %`, `Téléchargement du narrateur… ${Math.round(voiceStatus.progress * 100)} %`) : tx('Browser voice', 'Voix du navigateur')}
       </p>
       <div class="row">
-        <label class="check"><input type="checkbox" bind:checked={voiceOn} /> Narrator on</label>
-        <button class="ghost-btn" onclick={async () => (await startAudio(), say('Welcome, mortals. Your souls are mine.'))}>Test voice</button>
+        <button class="ghost-btn" onclick={() => (menu.open = true)}>⚙ {tx('Settings', 'Réglages')} <kbd>Esc</kbd></button>
+        <button class="ghost-btn" onclick={() => (settings.lang = settings.lang === 'fr' ? 'en' : 'fr')}>{settings.lang === 'fr' ? '🇬🇧 English' : '🇫🇷 Français'}</button>
       </div>
     </div>
 
     <div class="go">
       {#if saved}
-        <button class="start alt" onclick={() => begin(true)}>Resume round {saved.round}</button>
+        <button class="start alt" onclick={() => begin(true)}>{tx(`Resume round ${saved.round}`, `Reprendre (tour ${saved.round})`)}</button>
       {/if}
-      <button class="start" disabled={!valid} onclick={() => begin(false)}>Open the gate</button>
+      <button class="start" disabled={named < 2} onclick={() => begin(false)}>{tx('Open the gate', 'Ouvrir la grille')}</button>
     </div>
   </section>
 </div>
@@ -169,7 +133,7 @@
   }
   .lede {
     font-size: clamp(18px, 1.3vw, 26px);
-    max-width: 26ch;
+    max-width: 28ch;
     color: var(--bone-dim);
     line-height: 1.35;
   }
@@ -188,9 +152,6 @@
   }
   h3 {
     font-size: 18px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
   }
   ul {
     list-style: none;
@@ -217,7 +178,7 @@
     font-size: 24px;
     cursor: pointer;
   }
-  input:not([type]) {
+  input {
     flex: 1;
     background: transparent;
     border: 0;
@@ -241,25 +202,29 @@
     padding: 16px 0;
     border-top: 1px solid rgba(242, 234, 214, 0.12);
   }
-  .note {
+  .note,
+  .status p {
     color: var(--bone-dim);
     margin: 0 0 10px;
     font-size: 15px;
     line-height: 1.4;
   }
-  code {
-    color: var(--candy);
+  .status p {
+    display: flex;
+    align-items: center;
+    gap: 8px;
   }
   .row {
     display: flex;
     gap: 10px;
-    align-items: center;
     flex-wrap: wrap;
+    margin-top: 6px;
   }
   .seg {
     display: flex;
     gap: 6px;
     margin-bottom: 8px;
+    flex-wrap: wrap;
   }
   button {
     font-family: var(--ui);
@@ -275,6 +240,9 @@
     font-size: 15px;
     cursor: pointer;
     transition: background 0.15s, transform 0.1s;
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
   }
   .seg button:hover,
   .ghost-btn:hover {
@@ -290,19 +258,18 @@
     color: var(--ink);
     border-color: var(--bone);
   }
-  .check {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    color: var(--bone-dim);
-    font-size: 15px;
-    cursor: pointer;
+  kbd {
+    font: 600 11px var(--ui);
+    padding: 2px 6px;
+    border-radius: 5px;
+    background: rgba(242, 234, 214, 0.15);
   }
   .dot {
     width: 9px;
     height: 9px;
     border-radius: 50%;
     background: #555;
+    flex-shrink: 0;
   }
   .dot.ok {
     background: var(--slime);
@@ -320,7 +287,7 @@
     border: 0;
     background: var(--blood);
     color: #fff;
-    font: 400 clamp(26px, 2vw, 38px) / 1 var(--display);
+    font: 400 clamp(24px, 1.9vw, 36px) / 1 var(--display);
     cursor: pointer;
     box-shadow: 0 0 40px rgba(255, 31, 75, 0.45);
     transition: transform 0.1s, box-shadow 0.2s;

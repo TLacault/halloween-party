@@ -6,6 +6,7 @@
   import { pawnSpot } from '../lib/layout'
   import { game, scene, current } from '../lib/state.svelte'
   import { cloneModel } from './models'
+  import { settings } from '../lib/settings.svelte'
 
   let { player }: { player: Player } = $props()
 
@@ -42,7 +43,7 @@
   let hop = 1
   let lastTarget = ''
   let jumpHeight = 0.55
-  group.position.set(from[0], 0, from[2])
+  group.position.set(from[0], from[1], from[2])
 
   const isTurn = $derived(game.started && current()?.id === player.id)
   const highlighted = $derived(scene.focus === player.id)
@@ -52,7 +53,7 @@
     const key = spot.join(',')
     if (key !== lastTarget) {
       const dist = Math.hypot(spot[0] - group.position.x, spot[2] - group.position.z)
-      from = [group.position.x, 0, group.position.z]
+      from = [group.position.x, group.position.y, group.position.z]
       hop = 0
       jumpHeight = Math.min(2.5, 0.4 + dist * 0.25)
       lastTarget = key
@@ -63,7 +64,7 @@
       const e = hop * hop * (3 - 2 * hop)
       group.position.x = from[0] + (spot[0] - from[0]) * e
       group.position.z = from[2] + (spot[2] - from[2]) * e
-      group.position.y = Math.sin(Math.PI * hop) * jumpHeight
+      group.position.y = from[1] + (spot[1] - from[1]) * e + Math.sin(Math.PI * hop) * jumpHeight
       const dx = spot[0] - from[0]
       const dz = spot[2] - from[2]
       if (Math.hypot(dx, dz) > 0.05) group.rotation.y = Math.atan2(dx, dz)
@@ -88,8 +89,9 @@
     <T.RingGeometry args={[0.36, isTurn || highlighted ? 0.5 : 0.44, 32]} />
     <T.MeshBasicMaterial color={player.color} toneMapped={false} transparent opacity={isTurn || highlighted ? 1 : 0.75} />
   </T.Mesh>
-  {#if isTurn || highlighted}
-    <T.PointLight color={player.color} intensity={6} distance={3} position.y={1.4} />
+  <!-- Always mounted: adding/removing lights makes three recompile every shader (a big stall each turn). -->
+  {#if settings.gfx !== 'low'}
+    <T.PointLight color={player.color} intensity={isTurn || highlighted ? 6 : 0} distance={3} position.y={1.4} />
   {/if}
   <HTML position.y={2.6} center pointerEvents="none" zIndexRange={[10, 0]}>
     <div class="tag" class:on={isTurn} class:hl={highlighted} style="--c:{player.color}">

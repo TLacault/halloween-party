@@ -23,11 +23,11 @@
     } else if (f) {
       const s = pawnSpot(f.pos, 0, 1)
       // Pull back toward the island centre so the board stays in frame behind the pawn.
-      wantLook.set(s[0] * 0.8, 0.6, s[2] * 0.8)
-      wantPos.set(s[0] * 0.85, 11, s[2] * 0.7 + 8.5)
+      wantLook.set(s[0] * 0.8, 0.6 + s[1], s[2] * 0.8)
+      wantPos.set(s[0] * 0.85, 11 + s[1], s[2] * 0.7 + 9)
     } else {
-      wantLook.set(Math.sin(t * 0.05) * 1.5, 0, 0.5)
-      wantPos.set(Math.sin(t * 0.07) * 4, 17 + Math.sin(t * 0.11), 21)
+      wantLook.set(Math.sin(t * 0.05) * 1.5, 0, -0.5)
+      wantPos.set(Math.sin(t * 0.07) * 4, 19 + Math.sin(t * 0.11), 22)
     }
     const k = 1 - Math.exp(-dt * (scene.diceZoom ? 3.5 : 2))
     pos.lerp(wantPos, k)

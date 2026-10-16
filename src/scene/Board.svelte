@@ -17,7 +17,7 @@
       const p = curve.getPointAt(t % 1)
       const d = curve.getTangentAt(t % 1)
       const wob = w * (1 + 0.15 * Math.sin(i * 0.9))
-      pos.push(p.x - d.z * wob, 0.012, p.z + d.x * wob, p.x + d.z * wob, 0.012, p.z - d.x * wob)
+      pos.push(p.x - d.z * wob, p.y + 0.012, p.z + d.x * wob, p.x + d.z * wob, p.y + 0.012, p.z - d.x * wob)
       if (i < n) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2)
     }
     const g = new BufferGeometry()
@@ -44,12 +44,20 @@
 </script>
 
 <T.Mesh geometry={path} receiveShadow>
-  <T.MeshStandardMaterial color="#2a1a14" roughness={1} />
+  <T.MeshStandardMaterial color="#2a1a14" roughness={1} side={2} />
 </T.Mesh>
+
+<!-- Bone bridge: stone pillars under the raised part of the path -->
+{#each tiles.filter((p) => p.y > 0.25) as p}
+  <T.Mesh position={[p.x, p.y / 2, p.z]} castShadow receiveShadow>
+    <T.CylinderGeometry args={[0.32, 0.45, p.y, 7]} />
+    <T.MeshStandardMaterial color="#4a4256" roughness={0.95} />
+  </T.Mesh>
+{/each}
 
 {#each tiles as p, i}
   {@const info = TILE_INFO[BOARD[i]]}
-  <T.Group position={[p.x, 0, p.z]}>
+  <T.Group position={[p.x, p.y, p.z]}>
     <T.Mesh position.y={0.06} receiveShadow castShadow>
       <T.CylinderGeometry args={[0.7, 0.76, 0.12, 6]} />
       <T.MeshStandardMaterial color="#1b1424" roughness={0.9} />
