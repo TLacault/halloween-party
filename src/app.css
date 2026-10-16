@@ -10,6 +10,8 @@
   --ecto: #00e5ff;
   --display: 'Rubik Wet Paint', 'Bricolage Grotesque', serif;
   --ui: 'Bricolage Grotesque', system-ui, sans-serif;
+  /* Wet paint is for big moments only; labels, numbers and buttons use Unbounded. */
+  --label: 'Unbounded', 'Bricolage Grotesque', sans-serif;
   color-scheme: dark;
 }
 

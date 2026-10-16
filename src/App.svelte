@@ -11,10 +11,12 @@
   import { installInput } from './lib/input'
   import { initVoice, voiceStatus } from './lib/voice.svelte'
   import { startSpotify } from './lib/spotify.svelte'
+  import { renderPortraits } from './scene/portraits.svelte'
 
   installInput()
   initVoice()
   startSpotify()
+  renderPortraits()
   if (import.meta.env.DEV) Object.assign(window, { mc: { game, ui, scene, voiceStatus } })
 </script>
 

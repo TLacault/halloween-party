@@ -1,15 +1,23 @@
 <script lang="ts">
   import { T, useTask } from '@threlte/core'
-  import { Vector3, type PerspectiveCamera } from 'three'
+  import { CatmullRomCurve3, Vector3, type PerspectiveCamera } from 'three'
   import { game, scene, byId } from '../lib/state.svelte'
   import { pawnSpot, ALTAR } from '../lib/layout'
 
   let cam: PerspectiveCamera | undefined = $state()
-  const pos = new Vector3(0, 18, 22)
-  const look = new Vector3(0, 0, 0)
+  const pos = new Vector3(0, 3.4, 13.8)
+  const look = new Vector3(0, 1.3, 3.8)
   const wantPos = new Vector3()
   const wantLook = new Vector3()
   let t = 0
+
+  // Setup = character select, low and close. Starting the game swoops in toward the crypt, then up over the board.
+  const SETUP_POS = new Vector3(0, 3.4, 13.8)
+  const SETUP_LOOK = new Vector3(0, 0.9, 3.6)
+  const INTRO = 2.8
+  const introPos = new CatmullRomCurve3([SETUP_POS, new Vector3(0, 2.6, 8.5), new Vector3(0, 6, 6.5), new Vector3(0, 14, 15), new Vector3(0, 19, 22)])
+  const introLook = new CatmullRomCurve3([SETUP_LOOK, new Vector3(0, 1.4, 1), new Vector3(0, 1, -1), new Vector3(0, 0.3, -0.8), new Vector3(0, 0, -0.5)])
+  const ease = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2)
   let shake = 0
   let lastShake = 0
 
@@ -17,7 +25,19 @@
     if (!cam) return
     t += dt
     const f = scene.focus && game.started ? byId(scene.focus) : null
-    if (scene.diceZoom) {
+    const intro = scene.intro ? (performance.now() - scene.intro) / 1000 / INTRO : 2
+    if (intro < 1) {
+      const e = ease(Math.max(0, intro))
+      pos.copy(introPos.getPoint(e))
+      look.copy(introLook.getPoint(e))
+      cam.position.copy(pos)
+      cam.lookAt(look)
+      return
+    }
+    if (!game.started) {
+      wantPos.copy(SETUP_POS)
+      wantLook.copy(SETUP_LOOK)
+    } else if (scene.diceZoom) {
       wantLook.set(ALTAR[0], 0.3, ALTAR[2])
       wantPos.set(ALTAR[0], 6.5, ALTAR[2] + 6.5)
     } else if (f) {
@@ -41,4 +61,4 @@
   })
 </script>
 
-<T.PerspectiveCamera makeDefault bind:ref={cam} fov={38} near={0.1} far={300} position={[0, 18, 22]} />
+<T.PerspectiveCamera makeDefault bind:ref={cam} fov={38} near={0.1} far={300} position={[0, 3.4, 13.8]} />

@@ -73,19 +73,16 @@ function drink(who: Player | Player[], d: Drink, why?: string) {
     for (const h of resolveDrink(game, p.id, d, why)) {
       const q = byId(h.id)
       const what = h.drink === 0 ? tx('blocked', 'bloqué') : drinkLabel(h.drink, fr())
-      toast(`${h.drink === 0 ? '🧄' : '🍺'} ${q.name} : ${what}${h.why ? ` · ${h.why}` : ''}`, q.color)
+      const icon = h.drink === 0 ? '🧄' : h.drink === 'shot' ? '🥃' : h.drink === 'bottoms' ? '🍻' : '🍺'
+      toast(`${icon} ${what}${h.why ? ` · ${h.why}` : ''}`, q.color, q.id)
     }
   }
 }
 
 function souls(who: Player | Player[], n: number) {
   const amount = n > 0 && game.mood === 'witching' ? n * 2 : n
-  for (const p of [who].flat()) {
-    const before = p.souls
-    p.souls = Math.max(0, p.souls + amount)
-    const d = p.souls - before
-    if (d) toast(`💀 ${d > 0 ? '+' : ''}${d} ${tx('souls', 'âmes')} · ${p.name}`, p.color)
-  }
+  // The leaderboard animates the change itself (floating +/− on the player's tombstone).
+  for (const p of [who].flat()) p.souls = Math.max(0, p.souls + amount)
 }
 
 async function move(p: Player, steps: number) {
@@ -155,7 +152,7 @@ function ctx(me: Player): Ctx {
     me, game, others: game.players.filter((p) => p !== me),
     announce, choose, confirm, pick, drink, souls,
     effect: (p, e) => p.effects.push(e),
-    handOut: (n) => ((me.given += n), toast(`🎁 ${me.name} ${tx('hands out', 'distribue')} ${n} ${tx('sips', 'gorgées')}`, me.color)),
+    handOut: (n) => ((me.given += n), toast(`🎁 ${tx('hand out', 'distribue')} ${n}`, me.color, me.id)),
     move, teleport, swap, timer, mood, scare, say,
   }
 }

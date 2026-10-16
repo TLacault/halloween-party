@@ -30,7 +30,7 @@ export type Panel =
 
 export const ui = $state({
   panel: null as Panel | null,
-  toasts: [] as { id: number; text: string; color: string }[],
+  toasts: [] as { id: number; text: string; color: string; pid?: string }[],
   subtitle: '',
 })
 
@@ -41,14 +41,28 @@ export const scene = $state({
   flash: 0, // bump for lightning
   shake: 0,
   celebrate: 0,
+  intro: 0, // performance.now() when the gate opens: the camera flies from the lineup into the board
+})
+
+export const AVATARS = ['character-vampire', 'character-skeleton', 'character-zombie', 'character-ghost', 'character-keeper']
+export const COLORS = ['#ff3b5c', '#ffb000', '#3dff8a', '#00e5ff', '#a35cff', '#ff4fd8', '#ff7a1a', '#c6ff3d', '#5c7cff', '#f2ead6']
+
+/** The setup lineup, before the game exists. `born` drives the rise-from-the-grave animation. */
+export const lobby = $state({
+  players: [
+    { key: 1, name: 'Tim', avatar: AVATARS[0], color: COLORS[0], born: 0 },
+    { key: 2, name: '', avatar: AVATARS[1], color: COLORS[1], born: 0 },
+    { key: 3, name: '', avatar: AVATARS[2], color: COLORS[2], born: 0 },
+  ],
 })
 
 let toastId = 0
-export function toast(text: string, color = '#fff') {
+/** With a player id the toast slides out of that player's leaderboard row; without, it's a general notice. */
+export function toast(text: string, color = '#fff', pid?: string) {
   const id = ++toastId
-  ui.toasts.push({ id, text, color })
-  if (ui.toasts.length > 6) ui.toasts.shift()
-  setTimeout(() => (ui.toasts = ui.toasts.filter((t) => t.id !== id)), 6000)
+  ui.toasts.push({ id, text, color, pid })
+  if (ui.toasts.length > 12) ui.toasts.shift()
+  setTimeout(() => (ui.toasts = ui.toasts.filter((t) => t.id !== id)), pid ? 4500 : 6000)
 }
 
 export const byId = (id: string) => game.players.find((p) => p.id === id)!

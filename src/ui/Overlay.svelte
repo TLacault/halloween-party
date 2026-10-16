@@ -5,6 +5,7 @@
   import { md } from './md'
   import { tx } from '../lib/settings.svelte'
   import Games from './Games.svelte'
+  import { portraits } from '../scene/portraits.svelte'
 
   const TONE = { good: '#ffb000', bad: '#ff1f4b', scary: '#a35cff', party: '#3dff8a', neutral: '#00e5ff' }
 
@@ -29,6 +30,19 @@
   const p = $derived(ui.panel)
 </script>
 
+{#snippet corners()}
+  {#each ['tl', 'tr', 'bl', 'br'] as c}
+    <svg class="corner {c}" viewBox="0 0 60 60" aria-hidden="true">
+      <path d="M5 58 V22 Q5 5 22 5 H58" fill="none" stroke="currentColor" stroke-width="2.5" />
+      <path d="M13 58 V27 Q13 13 27 13 H58" fill="none" stroke="currentColor" stroke-width="1" opacity="0.55" />
+      <path d="M22 22 Q35 23 37 37 Q23 35 22 22 Z" fill="currentColor" opacity="0.75" />
+      <circle cx="22" cy="22" r="3.5" fill="currentColor" />
+      <circle cx="44" cy="5" r="2" fill="currentColor" />
+      <circle cx="5" cy="44" r="2" fill="currentColor" />
+    </svg>
+  {/each}
+{/snippet}
+
 {#if flash}<div class="flash" out:fade={{ duration: 400 }}></div>{/if}
 
 {#if p}
@@ -36,7 +50,13 @@
     {#if p.kind === 'card'}
       <div class="scrim" transition:fade={{ duration: 150 }}></div>
       <div class="card-wrap">
-        <article class="card" style="--t:{TONE[p.tone]}; --tilt:{((p.flip ?? 0.5) - 0.5) * 6}deg" in:scale={{ start: 0.6, duration: 420, easing: backOut }} out:scale={{ start: 0.9, duration: 160 }}>
+        <div class="flipper" style="--t:{TONE[p.tone]}; --tilt:{((p.flip ?? 0.5) - 0.5) * 6}deg" out:scale={{ start: 0.9, duration: 160 }}>
+        <div class="back" aria-hidden="true">
+          {@render corners()}
+          <div class="sigil">💀</div>
+        </div>
+        <article class="card">
+          {@render corners()}
           {#if p.sub}<p class="sub">{p.sub}</p>{/if}
           <div class="icon">{p.icon}</div>
           <h1>{p.title}</h1>
@@ -50,11 +70,17 @@
             <p class="hint">{tx('Press any button', 'Appuie sur un bouton')}</p>
           {/if}
         </article>
+        </div>
       </div>
     {:else if p.kind === 'banner'}
       <div class="banner" style="--c:{p.player.color}" in:scale={{ start: 0.8, duration: 380, easing: backOut }} out:fade={{ duration: 150 }}>
-        <p class="your">{tx('your turn', 'à toi de jouer')}</p>
-        <h1>{p.player.name}</h1>
+        <div class="who">
+          <div class="portrait">{#if portraits[p.player.avatar]}<img src={portraits[p.player.avatar]} alt="" />{/if}</div>
+          <div>
+            <p class="your">{tx('your turn', 'à toi de jouer')}</p>
+            <h1>{p.player.name}</h1>
+          </div>
+        </div>
         <div class="choices">
           <div class="choice"><kbd>A</kbd>{tx('Roll the bone', 'Lancer l\'os')}</div>
           <div class="choice b"><kbd>B</kbd>{tx('Risky roll · 2 dice, a 1 = shot', 'Lancer risqué · 2 dés, un 1 = shot')}</div>
@@ -143,7 +169,69 @@
     pointer-events: none;
     perspective: 1400px;
   }
+  /* The card arrives face down and turns over. */
+  .flipper {
+    position: relative;
+    transform-style: preserve-3d;
+    animation: deal 0.75s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  @keyframes deal {
+    from {
+      transform: translateY(60px) rotateY(180deg) rotateZ(-8deg) scale(0.7);
+    }
+    to {
+      transform: rotateY(0) rotateZ(var(--tilt)) scale(1);
+    }
+  }
+  .card,
+  .back {
+    backface-visibility: hidden;
+  }
+  .back {
+    position: absolute;
+    inset: 0;
+    transform: rotateY(180deg);
+    border-radius: 28px;
+    border: 3px solid var(--t);
+    background:
+      repeating-linear-gradient(45deg, color-mix(in oklab, var(--t) 18%, transparent) 0 2px, transparent 2px 16px),
+      repeating-linear-gradient(-45deg, color-mix(in oklab, var(--t) 18%, transparent) 0 2px, transparent 2px 16px),
+      radial-gradient(circle, #2a1650, #0d0719 70%);
+    color: var(--t);
+    display: grid;
+    place-items: center;
+  }
+  .sigil {
+    font-size: clamp(90px, 8vw, 170px);
+    filter: drop-shadow(0 0 30px var(--t));
+  }
+  .corner {
+    position: absolute;
+    width: clamp(44px, 3.6vw, 70px);
+    color: var(--t);
+    pointer-events: none;
+  }
+  .corner.tl {
+    top: 10px;
+    left: 10px;
+  }
+  .corner.tr {
+    top: 10px;
+    right: 10px;
+    transform: scaleX(-1);
+  }
+  .corner.bl {
+    bottom: 10px;
+    left: 10px;
+    transform: scaleY(-1);
+  }
+  .corner.br {
+    bottom: 10px;
+    right: 10px;
+    transform: scale(-1, -1);
+  }
   .card {
+    position: relative;
     width: min(620px, 36vw);
     min-height: min(70vh, 760px);
     padding: clamp(28px, 2.5vw, 52px);
@@ -159,15 +247,13 @@
     flex-direction: column;
     align-items: center;
     text-align: center;
-    transform: rotate(var(--tilt));
   }
   .sub {
     text-transform: uppercase;
     letter-spacing: 0.25em;
-    font-size: clamp(12px, 0.85vw, 16px);
+    font: 700 clamp(11px, 0.8vw, 15px) var(--label);
     color: var(--t);
     margin: 0 0 8px;
-    font-weight: 800;
   }
   .icon {
     font-size: clamp(80px, 7vw, 150px);
@@ -240,7 +326,7 @@
     border-radius: 10px;
     background: var(--ink);
     color: var(--bone);
-    font: 400 1em var(--display);
+    font: 800 0.85em var(--label);
   }
   .choice.b kbd {
     background: var(--bone);
@@ -259,15 +345,44 @@
   .final .your {
     text-transform: uppercase;
     letter-spacing: 0.4em;
-    font-weight: 800;
+    font-family: var(--label);
+    font-weight: 700;
     color: var(--bone-dim);
     margin: 0;
     font-size: clamp(14px, 1vw, 20px);
   }
+  .banner .who {
+    display: flex;
+    align-items: center;
+    gap: clamp(16px, 1.6vw, 32px);
+    justify-content: center;
+    text-align: left;
+    margin-bottom: 14px;
+  }
+  .portrait {
+    width: clamp(110px, 9vw, 190px);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(circle at 50% 35%, color-mix(in oklab, var(--c) 70%, #fff 10%), color-mix(in oklab, var(--c) 30%, #0b0618));
+    box-shadow: 0 0 0 5px var(--c), 0 0 60px var(--c);
+    animation: pop 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+    flex-shrink: 0;
+  }
+  .portrait img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+  }
+  @keyframes pop {
+    from {
+      transform: scale(0.4) rotate(-20deg);
+      opacity: 0;
+    }
+  }
   .banner h1 {
     font-size: clamp(72px, 7vw, 160px);
     color: var(--c);
-    margin: 0 0 8px;
+    margin: 0;
     text-shadow: 0 0 60px var(--c), 0 6px 0 #000;
   }
   .banner .choices {
@@ -304,7 +419,7 @@
     border-radius: 16px;
     border: 3px solid var(--c);
     background: rgba(11, 6, 24, 0.85);
-    font: 800 clamp(20px, 1.6vw, 34px) var(--ui);
+    font: 700 clamp(18px, 1.4vw, 30px) var(--label);
     opacity: 0.55;
     transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.15s, background 0.15s;
   }
@@ -316,7 +431,7 @@
     box-shadow: 0 0 40px var(--c);
   }
   .count {
-    font: 400 clamp(140px, 14vw, 320px) / 1 var(--display);
+    font: 800 clamp(120px, 12vw, 280px) / 1 var(--label);
     color: var(--blood);
     text-shadow: 0 0 60px var(--blood);
   }
@@ -387,7 +502,7 @@
     color: var(--bone-dim);
   }
   .sl {
-    font: 400 1.6em var(--display);
+    font: 800 1.4em var(--label);
     text-align: right;
   }
 </style>

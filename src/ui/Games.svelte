@@ -183,7 +183,7 @@
     overflow: visible;
   }
   .score {
-    font: 400 clamp(80px, 7vw, 160px) / 1 var(--display);
+    font: 800 clamp(70px, 6vw, 140px) / 1 var(--label);
     color: var(--slime);
   }
   .score small {
@@ -264,7 +264,7 @@
     border-radius: 10px;
     background: var(--bone);
     color: var(--ink);
-    font: 400 clamp(22px, 1.6vw, 34px) var(--display);
+    font: 800 clamp(18px, 1.3vw, 28px) var(--label);
   }
   .dots {
     display: flex;
@@ -309,7 +309,8 @@
     border-radius: 18px;
     background: var(--c);
     color: var(--ink);
-    font: 400 clamp(40px, 3.4vw, 76px) / 1 var(--display);
+    font: 800 clamp(32px, 2.8vw, 64px) / 1 var(--label);
+    text-transform: uppercase;
     box-shadow: 0 0 50px var(--c);
   }
   .bats {
@@ -324,7 +325,7 @@
     filter: drop-shadow(0 0 10px #a35cff);
   }
   .big {
-    font: 400 clamp(180px, 18vw, 400px) / 1 var(--display);
+    font: 800 clamp(150px, 15vw, 340px) / 1 var(--label);
     color: var(--candy);
     text-shadow: 0 0 80px var(--candy);
   }
@@ -341,7 +342,7 @@
     border: 4px solid #8a8396;
     display: grid;
     place-items: center;
-    font: 400 clamp(80px, 7vw, 160px) / 1 var(--display);
+    font: 800 clamp(70px, 6vw, 140px) / 1 var(--label);
     color: var(--bone);
     box-shadow: inset 0 -20px 40px rgba(0, 0, 0, 0.4);
   }

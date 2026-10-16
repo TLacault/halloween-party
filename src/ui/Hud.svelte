@@ -2,7 +2,8 @@
   import { flip } from 'svelte/animate'
   import { fly } from 'svelte/transition'
   import { game, ui, current } from '../lib/state.svelte'
-  import { ranking, clockTime, BOARD, TILE_INFO } from '../lib/rules'
+  import { ranking, clockTime } from '../lib/rules'
+  import Tomb from './Tomb.svelte'
   import { spotify } from '../lib/spotify.svelte'
   import { tx } from '../lib/settings.svelte'
 
@@ -22,20 +23,7 @@
   <h2>{tx('Souls', 'Âmes')}</h2>
   <ol>
     {#each ranked as p, i (p.id)}
-      <li animate:flip={{ duration: 500 }} class:turn={p.id === turnId} style="--c:{p.color}">
-        <span class="rank">{i + 1}</span>
-        <div class="who">
-          <span class="name">{p.name}</span>
-          <span class="meta">
-            🍺 {p.sips}{#if p.shots}&nbsp;· 🥃 {p.shots}{/if}{#if p.bottoms}&nbsp;· 🍻 {p.bottoms}{/if}
-            · {TILE_INFO[BOARD[p.pos]].icon}
-          </span>
-          {#if p.effects.length}
-            <span class="fx">{#each p.effects as e}<em>{e.label}</em>{/each}</span>
-          {/if}
-        </div>
-        <span class="souls">{p.souls}</span>
-      </li>
+      <li animate:flip={{ duration: 500 }}><Tomb {p} rank={i + 1} turn={p.id === turnId} /></li>
     {/each}
   </ol>
 </aside>
@@ -60,7 +48,7 @@
 </aside>
 
 <div class="toasts">
-  {#each ui.toasts as t (t.id)}
+  {#each ui.toasts.filter((t) => !t.pid) as t (t.id)}
     <div class="toast" style="--c:{t.color}" in:fly={{ x: 60, duration: 300 }} out:fly={{ y: -20, duration: 300 }} animate:flip={{ duration: 300 }}>{t.text}</div>
   {/each}
 </div>
@@ -92,7 +80,9 @@
     background: linear-gradient(270deg, rgba(11, 6, 24, 0.8), rgba(11, 6, 24, 0));
   }
   h2 {
-    font: 400 clamp(28px, 2.2vw, 44px) / 1 var(--display);
+    font: 700 clamp(14px, 1vw, 20px) / 1 var(--label);
+    text-transform: uppercase;
+    letter-spacing: 0.25em;
     margin: 0;
     color: var(--candy);
   }
@@ -101,66 +91,10 @@
     padding: 0;
     margin: 0;
     display: grid;
-    gap: 8px;
+    gap: 10px;
   }
   li {
-    display: grid;
-    grid-template-columns: auto 1fr auto;
-    align-items: center;
-    gap: 12px;
-    padding: 10px 14px;
-    border-radius: 14px 14px 14px 4px;
-    background: rgba(22, 12, 42, 0.75);
-    transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), background 0.3s;
-  }
-  li.turn {
-    transform: translateX(10px) scale(1.04);
-    background: color-mix(in oklab, var(--c) 28%, rgba(22, 12, 42, 0.9));
-    box-shadow: 0 0 30px color-mix(in oklab, var(--c) 40%, transparent);
-  }
-  /* The player's colour lives on the rank disc, same as the ring under their pawn. */
-  .rank {
-    display: grid;
-    place-items: center;
-    width: 1.9em;
-    height: 1.9em;
-    border-radius: 50%;
-    background: var(--c);
-    color: var(--ink);
-    font: 800 clamp(14px, 1vw, 20px) var(--ui);
-  }
-  .who {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-  }
-  .name {
-    font: 800 clamp(18px, 1.35vw, 28px) / 1.1 var(--ui);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .meta {
-    font-size: clamp(13px, 0.85vw, 17px);
-    color: var(--bone-dim);
-  }
-  .fx {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    margin-top: 4px;
-  }
-  .fx em {
-    font-style: normal;
-    font-size: clamp(11px, 0.75vw, 14px);
-    padding: 1px 6px;
-    border-radius: 6px;
-    background: rgba(242, 234, 214, 0.1);
-  }
-  .souls {
-    font: 400 clamp(28px, 2.2vw, 46px) / 1 var(--display);
-    color: var(--bone);
-    font-variant-numeric: tabular-nums;
+    list-style: none;
   }
   .clock {
     text-align: right;
@@ -169,7 +103,7 @@
     align-items: flex-end;
   }
   .time {
-    font: 400 clamp(56px, 4.6vw, 96px) / 1 var(--display);
+    font: 800 clamp(44px, 3.8vw, 80px) / 1 var(--label);
     color: var(--bone);
     font-variant-numeric: tabular-nums;
     text-shadow: 0 0 30px rgba(255, 31, 75, 0.5);
@@ -268,8 +202,7 @@
     border-radius: 12px;
     background: rgba(11, 6, 24, 0.92);
     border: 2px solid var(--c);
-    font-weight: 800;
-    font-size: clamp(16px, 1.2vw, 26px);
+    font: 700 clamp(14px, 1vw, 20px) var(--label);
     box-shadow: 0 6px 30px rgba(0, 0, 0, 0.5);
   }
   .subtitle {
