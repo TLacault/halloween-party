@@ -3,7 +3,7 @@ import { BOARD, LAP_BONUS, TILE_INFO, drinkLabel, ranking, resolveDrink, tickRou
 import { game, ui, scene, toast, byId, current, save, clearSave, rollDice, type Tone } from './state.svelte'
 import { nextButton, nextButtonOr, type Btn } from './input'
 import { sfx, setMood as audioMood, setTension } from './audio'
-import { say } from './voice.svelte'
+import { say, speakable } from './voice.svelte'
 import { playMood } from './spotify.svelte'
 import { settings, tr, tx } from './settings.svelte'
 import * as C from './content'
@@ -23,6 +23,19 @@ const fr = () => settings.lang === 'fr'
 const tileName = (k: keyof typeof TILE_INFO) => tr(TILE_INFO[k].name)
 
 // ─── Primitives ───────────────────────────────────────────────────────────
+/**
+ * The narrator reads what's on screen: title, the action, and the A/B options. A flavour line
+ * ("Drink, Tim. Drink for the dead.") goes in front. Reading cuts off whatever was still playing.
+ */
+function readAloud(title: string, body: string, flavor?: string | false, options?: [string, string]) {
+  if (!settings.readCards) return flavor ? say(flavor) : undefined
+  const t = title === title.toUpperCase() ? title.charAt(0) + title.slice(1).toLowerCase() : title
+  let text = speakable(`${t}. ${body}`)
+  if (flavor && !body.includes(flavor)) text = `${flavor} ${text}`
+  if (options) text += ' ' + speakable(`A : ${options[0]}. B : ${options[1]}.`)
+  say(text, { interrupt: true, subtitle: false })
+}
+
 /** Ignore presses for a moment so a double-tap doesn't skip what just appeared. */
 async function waitButton() {
   await sleep(450)
@@ -32,7 +45,7 @@ async function waitButton() {
 async function announce(o: { title: string; body: string; icon: string; tone?: Tone; speak?: string | false; sub?: string }) {
   ui.panel = { kind: 'card', title: o.title, body: o.body, icon: o.icon, tone: o.tone ?? 'neutral', sub: o.sub, flip: Math.random() }
   SOUND[o.tone ?? 'neutral']()
-  if (o.speak) say(o.speak)
+  readAloud(o.title, o.body, o.speak)
   await waitButton()
   ui.panel = null
 }
@@ -40,7 +53,7 @@ async function announce(o: { title: string; body: string; icon: string; tone?: T
 async function choose(o: { title: string; body: string; icon: string; a: string; b: string; tone?: Tone; speak?: string | false; sub?: string }): Promise<Btn> {
   ui.panel = { kind: 'card', title: o.title, body: o.body, icon: o.icon, tone: o.tone ?? 'neutral', sub: o.sub, a: o.a, b: o.b, flip: Math.random() }
   SOUND[o.tone ?? 'neutral']()
-  if (o.speak) say(o.speak)
+  readAloud(o.title, o.body, o.speak, [o.a, o.b])
   const b = await waitButton()
   ui.panel = null
   return b
@@ -51,6 +64,7 @@ const confirm = async (title: string, body: string, icon: string, yes = tx('Yes'
 async function pickFrom(title: string, body: string, icon: string, ids: string[]): Promise<Player> {
   const panel = { kind: 'pick' as const, title, body, icon, ids, index: 0 }
   ui.panel = panel
+  readAloud(title, body)
   const before = scene.focus
   await sleep(350)
   for (;;) {
@@ -112,6 +126,7 @@ async function swap(a: Player, b: Player) {
 
 async function timer(title: string, body: string, icon: string, seconds: number) {
   ui.panel = { kind: 'timer', title, body, icon, seconds, start: performance.now() }
+  readAloud(title, body)
   setTension(true, 120)
   await sleep(seconds * 1000)
   setTension(game.mood === 'blackout' || game.mood === 'witching')
@@ -157,13 +172,13 @@ function ctx(me: Player): Ctx {
   }
 }
 
-async function playCard(card: Card, me: Player, kind: string) {
+async function playCard(card: Card, me: Player, kind: string, flavor?: string) {
   const body = tr(card.text).replace('{rule}', C.ruleIdea())
   const title = tr(card.title)
   const c = ctx(me)
   const b = card.choice
-    ? await choose({ title, body, icon: card.icon, a: tr(card.choice[0]), b: tr(card.choice[1]), tone: card.tone, sub: kind })
-    : (await announce({ title, body, icon: card.icon, tone: card.tone, sub: kind }), undefined)
+    ? await choose({ title, body, icon: card.icon, a: tr(card.choice[0]), b: tr(card.choice[1]), tone: card.tone, sub: kind, speak: flavor })
+    : (await announce({ title, body, icon: card.icon, tone: card.tone, sub: kind, speak: flavor }), undefined)
   await card.run(c, b)
 }
 
@@ -459,8 +474,7 @@ async function criticalRoll(p: Player) {
 
 // ─── Tiles ────────────────────────────────────────────────────────────────
 async function duel(p: Player) {
-  say(C.say.duel(p.name))
-  const rival = await pick('Duel', tx(`${p.name}, pick your rival. Winner +5 souls, loser drinks 3.`, `${p.name}, choisis ton adversaire. Le gagnant +5 âmes, le perdant boit 3.`), '⚔️', [p.id])
+  const rival = await pick('Duel', C.say.duel(p.name) + ' ' + tx(`${p.name}, pick your rival. Winner +5 souls, loser drinks 3.`, `${p.name}, choisis ton adversaire. Le gagnant +5 âmes, le perdant boit 3.`), '⚔️', [p.id])
   const kind = C.rand(['pendulum', 'reaction', 'physical', 'physical'])
   let winner: Player
   if (kind === 'physical') {
@@ -572,11 +586,9 @@ async function resolveTile(p: Player, depth = 0) {
     case 'candy':
       return candy(p)
     case 'blood':
-      say(C.say.blood(p.name))
-      return playCard(nextBlood(), p, tileName('blood'))
+      return playCard(nextBlood(), p, tileName('blood'), C.say.blood(p.name))
     case 'hex':
-      say(C.say.hex(p.name))
-      return playCard(nextHex(), p, tileName('hex'))
+      return playCard(nextHex(), p, tileName('hex'), C.say.hex(p.name))
     case 'duel':
       return duel(p)
     case 'portal':

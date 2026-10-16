@@ -114,6 +114,11 @@
           <input type="checkbox" bind:checked={settings.voiceOn} />
         </label>
         <label class="row">
+          <span class="label">{tx('Read cards aloud', 'Lire les cartes à voix haute')}</span>
+          <input type="checkbox" bind:checked={settings.readCards} />
+          <span class="note inline">{tx('Title, action and A/B choices', 'Titre, action et choix A/B')}</span>
+        </label>
+        <label class="row">
           <span class="label">{tx('Demonic voice effect', 'Effet voix démoniaque')}</span>
           <input type="checkbox" bind:checked={settings.voiceFx} />
           <span class="note inline">{tx('Off = clear voice', 'Désactivé = voix claire')}</span>

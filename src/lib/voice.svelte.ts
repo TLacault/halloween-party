@@ -59,6 +59,10 @@ function generate(text: string) {
   })
 }
 
+// Whatever is speaking right now, so a new card can cut it off.
+let stopCurrent: (() => void) | null = null
+let generation = 0
+
 async function play(buf: ArrayBuffer) {
   chains()
   const ctx = Tone.getContext().rawContext as AudioContext
@@ -70,6 +74,12 @@ async function play(buf: ArrayBuffer) {
     src.playbackRate.value = settings.voiceFx ? 0.9 : 1
     Tone.connect(src, settings.voiceFx ? creepy! : clear!)
     src.onended = () => done()
+    stopCurrent = () => {
+      try {
+        src.stop()
+      } catch {}
+      done()
+    }
     src.start()
   })
 }
@@ -82,28 +92,56 @@ function browserSay(text: string) {
     u.volume = settings.voice * settings.master
     u.rate = 0.95
     u.onend = u.onerror = () => done()
+    stopCurrent = () => (speechSynthesis.cancel(), done())
     speechSynthesis.speak(u)
-    setTimeout(done, 10000)
+    setTimeout(done, 20000)
   })
 }
 
-/** Queue a line. Stale lines are dropped if the table moves faster than the voice. */
-export function say(text: string) {
-  if (!settings.voiceOn || !text || queued > 1) return Promise.resolve()
+/** Card text → something a voice can read: no markdown, no emoji, line breaks become pauses. */
+export function speakable(s: string) {
+  return s
+    .replace(/\*\*/g, '')
+    .replace(/\p{Extended_Pictographic}|\uFE0F|\u20E3/gu, '')
+    .replace(/\s*\n+\s*/g, '. ')
+    .replace(/\s+/g, ' ')
+    .replace(/\s*·\s*/g, ', ')
+    .replace(/\s=\s/g, ' : ')
+    .replace(/\s+([.,!?])/g, '$1')
+    .replace(/([!?:])\./g, '$1')
+    .replace(/\.\s*\./g, '.')
+    .trim()
+}
+
+/**
+ * Queue a line. Stale flavour lines are dropped if the table moves faster than the voice.
+ * `interrupt` (used to read the card on screen) cuts whatever is playing and skips everything queued,
+ * so the voice always matches what people are looking at.
+ */
+export function say(text: string, opts: { interrupt?: boolean; subtitle?: boolean } = {}) {
+  if (!settings.voiceOn || !text) return Promise.resolve()
+  if (opts.interrupt) {
+    generation++
+    stopCurrent?.()
+  } else if (queued > 1) return Promise.resolve()
+  const gen = generation
   queued++
   const audio = voiceStatus.state === 'ready' ? generate(text) : null
   const job = queue.then(async () => {
     try {
+      if (gen !== generation) return
       duck(true)
       const buf = audio ? await audio : null
-      ui.subtitle = text
+      if (gen !== generation) return
+      if (opts.subtitle !== false) ui.subtitle = text
       if (buf) await play(buf)
       else await browserSay(text)
     } catch (e) {
       console.warn('[voice]', e)
     } finally {
-      duck(false)
-      ui.subtitle = ''
+      stopCurrent = null
+      if (gen === generation || !queued) duck(false)
+      if (ui.subtitle === text) ui.subtitle = ''
       queued--
     }
   })

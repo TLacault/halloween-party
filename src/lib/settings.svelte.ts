@@ -11,6 +11,7 @@ const defaults = {
   voice: 0.8,
   voiceOn: true,
   voiceFx: false, // the creepy sub-octave double; off = clear voice
+  readCards: true, // the narrator reads every card and the action to do
   moods: true, // events switch the Spotify playlist
   gfx: 'medium' as Gfx,
   fps: 30, // 0 = uncapped. 30 is plenty for a board game and keeps laptops cool
