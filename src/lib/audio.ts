@@ -1,0 +1,167 @@
+// Everything you hear that isn't Spotify or the narrator: a synthesized graveyard drone and SFX.
+import * as Tone from 'tone'
+import type { Mood } from './rules'
+
+let ready = false
+let master: Tone.Volume
+let reverb: Tone.Reverb
+let droneFilter: Tone.Filter
+let drone: Tone.PolySynth
+let droneVol: Tone.Volume
+let wind: Tone.Noise
+let heart: Tone.MembraneSynth
+let heartLoop: Tone.Loop | null = null
+let pluck: Tone.PolySynth
+let fm: Tone.FMSynth
+let noise: Tone.NoiseSynth
+let thunderNoise: Tone.NoiseSynth
+let thunderFilter: Tone.Filter
+let metal: Tone.MetalSynth
+let kick: Tone.MembraneSynth
+let wood: Tone.Synth
+let screamOsc: Tone.Oscillator
+let screamGain: Tone.Gain
+
+export async function startAudio() {
+  if (ready) return
+  await Tone.start()
+  master = new Tone.Volume(-4).toDestination()
+  reverb = new Tone.Reverb({ decay: 6, wet: 0.45 }).connect(master)
+
+  // Drone: detuned low saws through a breathing lowpass.
+  droneVol = new Tone.Volume(-22).connect(reverb)
+  droneFilter = new Tone.Filter(260, 'lowpass').connect(droneVol)
+  new Tone.LFO(0.05, 140, 520).connect(droneFilter.frequency).start()
+  drone = new Tone.PolySynth(Tone.Synth, {
+    oscillator: { type: 'fatsawtooth', count: 3, spread: 30 } as any,
+    envelope: { attack: 4, release: 6 },
+  }).connect(droneFilter)
+  drone.triggerAttack(['A1', 'E2', 'C3'])
+
+  const windFilter = new Tone.AutoFilter({ frequency: 0.07, baseFrequency: 300, octaves: 3 }).connect(new Tone.Volume(-30).connect(reverb)).start()
+  wind = new Tone.Noise('pink').connect(windFilter).start()
+
+  heart = new Tone.MembraneSynth({ pitchDecay: 0.05, octaves: 4, envelope: { attack: 0.001, decay: 0.3, sustain: 0 } }).connect(new Tone.Volume(-6).connect(master))
+  pluck = new Tone.PolySynth(Tone.Synth, { oscillator: { type: 'triangle' }, envelope: { attack: 0.005, decay: 0.25, sustain: 0, release: 0.3 } }).connect(new Tone.Volume(-12).connect(reverb))
+  fm = new Tone.FMSynth({ harmonicity: 3.01, modulationIndex: 14, envelope: { attack: 0.001, decay: 4, sustain: 0, release: 4 } }).connect(new Tone.Volume(-10).connect(reverb))
+  noise = new Tone.NoiseSynth({ noise: { type: 'white' }, envelope: { attack: 0.001, decay: 0.05, sustain: 0 } }).connect(new Tone.Volume(-14).connect(master))
+  thunderFilter = new Tone.Filter(400, 'lowpass').connect(new Tone.Volume(0).connect(reverb))
+  thunderNoise = new Tone.NoiseSynth({ noise: { type: 'brown' }, envelope: { attack: 0.02, decay: 3, sustain: 0 } }).connect(thunderFilter)
+  metal = new Tone.MetalSynth({ envelope: { attack: 0.001, decay: 1.4, release: 0.2 }, harmonicity: 5.1, modulationIndex: 32, resonance: 3000 }).connect(new Tone.Volume(-22).connect(reverb))
+  kick = new Tone.MembraneSynth().connect(new Tone.Volume(-4).connect(master))
+  wood = new Tone.Synth({ oscillator: { type: 'square' }, envelope: { attack: 0.001, decay: 0.04, sustain: 0 } }).connect(new Tone.Volume(-18).connect(master))
+
+  const dist = new Tone.Distortion(0.8).connect(new Tone.Volume(-8).connect(reverb))
+  screamGain = new Tone.Gain(0).connect(dist)
+  screamOsc = new Tone.Oscillator(600, 'sawtooth').connect(screamGain).start()
+
+  // Random far-away chimes keep the silence alive.
+  const chime = () => {
+    if (Math.random() < 0.6) metal.triggerAttackRelease(Tone.Frequency(Math.random() * 300 + 200).toFrequency(), 2, undefined, 0.3)
+    setTimeout(chime, 9000 + Math.random() * 20000)
+  }
+  setTimeout(chime, 8000)
+  ready = true
+}
+
+const now = () => Tone.now()
+const ok = () => ready
+
+export function setAmbient(level: number) {
+  if (!ok()) return
+  droneVol.volume.rampTo(level <= 0 ? -60 : -34 + level * 14, 2)
+}
+
+export function setMood(m: Mood) {
+  if (!ok()) return
+  const notes: Record<Mood, string[]> = {
+    night: ['A1', 'E2', 'C3'],
+    blood: ['F1', 'B1', 'F2'],
+    blackout: ['C1', 'F#1', 'C2'],
+    rave: ['A1', 'E2', 'A2'],
+    witching: ['D1', 'A1', 'F2'],
+  }
+  drone.releaseAll()
+  drone.triggerAttack(notes[m])
+  setTension(m === 'blackout' || m === 'witching')
+}
+
+export function setTension(on: boolean, bpm = 70) {
+  if (!ok()) return
+  heartLoop?.dispose()
+  heartLoop = null
+  if (!on) return
+  Tone.getTransport().bpm.value = bpm
+  heartLoop = new Tone.Loop((t) => {
+    heart.triggerAttackRelease('C1', '16n', t)
+    heart.triggerAttackRelease('C1', '16n', t + 0.25, 0.6)
+  }, '2n').start(0)
+  Tone.getTransport().start()
+}
+
+const raw = {
+  click(b: 'A' | 'B') {
+    if (ok()) wood.triggerAttackRelease(b === 'A' ? 'E5' : 'A4', '32n')
+  },
+  dice() {
+    if (!ok()) return
+    for (let i = 0; i < 6; i++) noise.triggerAttackRelease(0.03, now() + i * 0.07 + Math.random() * 0.04, 1 - i * 0.12)
+  },
+  hop(i = 0) {
+    if (ok()) pluck.triggerAttackRelease(['C4', 'D4', 'E4', 'G4', 'A4', 'C5'][i % 6], '16n')
+  },
+  good() {
+    if (!ok()) return
+    ;['C5', 'E5', 'G5', 'C6'].forEach((n, i) => pluck.triggerAttackRelease(n, '16n', now() + i * 0.08))
+  },
+  bad() {
+    if (!ok()) return
+    ;['A4', 'F4', 'D4', 'A3'].forEach((n, i) => pluck.triggerAttackRelease(n, '8n', now() + i * 0.12))
+  },
+  gong() {
+    if (ok()) fm.triggerAttackRelease('C2', 3)
+  },
+  bell() {
+    if (ok()) fm.triggerAttackRelease('G1', 4)
+  },
+  thunder() {
+    if (!ok()) return
+    thunderFilter.frequency.setValueAtTime(900, now())
+    thunderFilter.frequency.exponentialRampToValueAtTime(120, now() + 2.5)
+    thunderNoise.triggerAttackRelease(3)
+  },
+  scream() {
+    if (!ok()) return
+    screamOsc.frequency.setValueAtTime(1400, now())
+    screamOsc.frequency.exponentialRampToValueAtTime(180, now() + 1.2)
+    screamGain.gain.setValueAtTime(0.9, now())
+    screamGain.gain.exponentialRampToValueAtTime(0.001, now() + 1.3)
+    thunderNoise.triggerAttackRelease(0.8)
+  },
+  tick(fast = false) {
+    if (ok()) wood.triggerAttackRelease(fast ? 'C6' : 'G5', '64n')
+  },
+  boom() {
+    if (!ok()) return
+    kick.triggerAttackRelease('C1', '2n')
+    thunderNoise.triggerAttackRelease(1.2)
+  },
+  whoosh() {
+    if (!ok()) return
+    thunderFilter.frequency.setValueAtTime(200, now())
+    thunderFilter.frequency.exponentialRampToValueAtTime(2000, now() + 0.4)
+    thunderNoise.triggerAttackRelease(0.5)
+  },
+  note(i: number) {
+    if (ok()) pluck.triggerAttackRelease(['E4', 'B4'][i] ?? 'C4', '8n')
+  },
+}
+
+// Overlapping triggers on one synth make Tone throw ("start time must be strictly greater"). A dropped click beats a crash.
+export const sfx = Object.fromEntries(
+  Object.entries(raw).map(([k, fn]) => [k, (...a: any[]) => {
+    try {
+      ;(fn as any)(...a)
+    } catch {}
+  }]),
+) as typeof raw

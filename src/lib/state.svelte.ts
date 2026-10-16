@@ -1,0 +1,94 @@
+import type { Game, Player, Drink } from './rules'
+
+export const game: Game = $state({
+  players: [],
+  turn: 0,
+  round: 1,
+  rounds: 12,
+  mood: 'night',
+  moodRounds: 0,
+  lastEvent: '',
+  started: false,
+  over: false,
+})
+
+export type Tone = 'good' | 'bad' | 'scary' | 'party' | 'neutral'
+
+/** What the overlay shows. The director sets it, the UI renders it. */
+export type Panel =
+  | { kind: 'banner'; player: Player; hint: string }
+  | { kind: 'card'; title: string; body: string; icon: string; tone: Tone; sub?: string; a?: string; b?: string; flip?: number }
+  | { kind: 'pick'; title: string; body: string; ids: string[]; index: number; icon: string }
+  | { kind: 'timer'; title: string; body: string; icon: string; seconds: number; start: number }
+  | { kind: 'pendulum'; title: string; who: string; start: number; speed: number; stopped?: number; results: { name: string; score: number }[] }
+  | { kind: 'reaction'; title: string; who: string; phase: 'wait' | 'go' | 'done' | 'early'; ms?: number; results: { name: string; score: number }[] }
+  | { kind: 'seance'; title: string; who: string; seq: ('A' | 'B')[]; shown: number; lit: 'A' | 'B' | null; input: number; phase: 'show' | 'input' | 'fail' | 'win' }
+  | { kind: 'hotskull'; title: string; category: string; holder: string; start: number; fuse: number; boom: boolean }
+  | { kind: 'bats'; title: string; count: number; start: number; duration: number; reveal: boolean; seed: number }
+  | { kind: 'grave'; title: string; who: string; current: number; next?: number; streak: number; target: number; result?: 'right' | 'wrong' }
+  | { kind: 'final'; ranking: Player[] }
+
+export const ui = $state({
+  panel: null as Panel | null,
+  toasts: [] as { id: number; text: string; color: string }[],
+  subtitle: '',
+})
+
+export const scene = $state({
+  focus: null as string | null, // player id the camera follows, null = overview
+  diceZoom: false,
+  scare: 0, // bump to trigger a jumpscare
+  flash: 0, // bump for lightning
+  shake: 0,
+  celebrate: 0,
+})
+
+let toastId = 0
+export function toast(text: string, color = '#fff') {
+  const id = ++toastId
+  ui.toasts.push({ id, text, color })
+  if (ui.toasts.length > 6) ui.toasts.shift()
+  setTimeout(() => (ui.toasts = ui.toasts.filter((t) => t.id !== id)), 6000)
+}
+
+export const byId = (id: string) => game.players.find((p) => p.id === id)!
+export const current = () => game.players[game.turn]
+
+const SAVE = 'midnight-crypt-save'
+export function save() {
+  try {
+    localStorage.setItem(SAVE, JSON.stringify(game))
+  } catch {}
+}
+export function loadSave(): Game | null {
+  try {
+    const g = JSON.parse(localStorage.getItem(SAVE) ?? 'null')
+    return g?.started && !g.over ? g : null
+  } catch {
+    return null
+  }
+}
+export function clearSave() {
+  try {
+    localStorage.removeItem(SAVE)
+  } catch {}
+}
+
+export type { Drink }
+
+// Dice: the director asks, the physics scene answers once the dice settle.
+export const dice = $state({ nonce: 0, count: 1, values: [] as number[] })
+let diceResolve: ((v: number[]) => void) | null = null
+export function rollDice(count: number) {
+  return new Promise<number[]>((r) => {
+    diceResolve = r
+    dice.count = count
+    dice.values = []
+    dice.nonce++
+  })
+}
+export function settleDice(v: number[]) {
+  dice.values = v
+  diceResolve?.(v)
+  diceResolve = null
+}
