@@ -98,10 +98,12 @@
             <div class="person" class:on={i === p.index} style="--c:{q.color}">{q.name}</div>
           {/each}
         </div>
+        {#if !p.auto}
         <div class="choices">
           <div class="choice b"><kbd>B</kbd>{tx('Next', 'Suivant')}</div>
           <div class="choice"><kbd>A</kbd>{tx('Choose', 'Choisir')}</div>
         </div>
+        {/if}
       </div>
     {:else if p.kind === 'timer'}
       {@const left = Math.max(0, p.seconds - (now - p.start) / 1000)}

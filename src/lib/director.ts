@@ -8,6 +8,7 @@ import { playMood } from './spotify.svelte'
 import { settings, tr, tx } from './settings.svelte'
 import * as C from './content'
 import type { Ctx, Card } from './content'
+import { activePairs, partnersOf } from './secret.svelte'
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const nextBlood = C.deck(C.BLOOD)
@@ -17,6 +18,9 @@ const nextDare = C.deck(C.DARES)
 const nextNever = C.deck(C.NEVER)
 const nextCategory = C.deck(C.CATEGORIES)
 const nextOuija = C.deck(C.OUIJA)
+const nextPair = C.deck(C.PAIR_CHALLENGES)
+const nextClose = C.deck(C.CLOSE_TRUTHS)
+let lastPairRound = -9
 
 const SOUND: Record<Tone, () => void> = { good: sfx.good, bad: sfx.bad, scary: sfx.thunder, party: sfx.gong, neutral: () => {} }
 const fr = () => settings.lang === 'fr'
@@ -472,9 +476,59 @@ async function criticalRoll(p: Player) {
   }
 }
 
+// ─── Secret pairs ─────────────────────────────────────────────────────────
+/** Looks like a random draw: the highlight spins around the players and slows down onto `target`. */
+async function roulette(target: Player, title: string, body: string, exclude: string[] = []) {
+  const ids = game.players.filter((p) => !exclude.includes(p.id)).map((p) => p.id)
+  const panel = { kind: 'pick' as const, title, body, icon: '🔮', ids, index: 0, auto: true }
+  ui.panel = panel
+  readAloud(title, body)
+  const steps = ids.length * 2 + ids.indexOf(target.id) + 1
+  for (let i = 1; i <= steps; i++) {
+    await sleep(60 + Math.pow(i / steps, 3) * 420)
+    ;(ui.panel as typeof panel).index = i % ids.length
+    scene.focus = ids[i % ids.length]
+    sfx.tick(i > steps - 3)
+  }
+  sfx.gong()
+  await sleep(900)
+  ui.panel = null
+}
+
+export async function pairMoment(x: Player, y: Player) {
+  lastPairRound = game.round
+  const [a, b] = Math.random() < 0.5 ? [x, y] : [y, x]
+  await roulette(a, tx('The spirits choose…', 'Les esprits choisissent…'), tx('A first soul…', 'Une première âme…'))
+  await roulette(b, tx('The spirits choose…', 'Les esprits choisissent…'), tx(`…and a second one, to go with ${a.name}.`, `…et une deuxième, pour aller avec ${a.name}.`), [a.id])
+  const ch = nextPair()
+  const title = tr(ch.title)
+  const body = tr(ch.text).replaceAll('{a}', a.name).replaceAll('{b}', b.name)
+  if (ch.kind === 'duel') {
+    await announce({ title, body, icon: ch.icon, tone: 'party', sub: tx('Two souls', 'Deux âmes') })
+    const winner = await pickFrom(tx('Who won?', 'Qui a gagné ?'), title, '🏆', [a.id, b.id])
+    const loser = winner === a ? b : a
+    souls(winner, 4)
+    drink(loser, 3)
+    return
+  }
+  const done = await confirm(title, body, ch.icon, tx('Done', 'Fait'), tx('We refuse 🐔', 'On refuse 🐔'))
+  if (!done) return say(C.say.chicken(`${a.name}, ${b.name}`)), drink([a, b], 3)
+  souls([a, b], 3)
+  if (ch.icon === '🥂') drink([a, b], 3)
+  if (ch.icon === '🪦') {
+    a.effects.push({ kind: 'buddy', rounds: 1, target: b.id, label: `🩸 ${b.name}` })
+    b.effects.push({ kind: 'buddy', rounds: 1, target: a.id, label: `🩸 ${a.name}` })
+  }
+}
+
 // ─── Tiles ────────────────────────────────────────────────────────────────
 async function duel(p: Player) {
-  const rival = await pick('Duel', C.say.duel(p.name) + ' ' + tx(`${p.name}, pick your rival. Winner +5 souls, loser drinks 3.`, `${p.name}, choisis ton adversaire. Le gagnant +5 âmes, le perdant boit 3.`), '⚔️', [p.id])
+  const partners = partnersOf(p, game.players)
+  let rival: Player
+  if (partners.length && Math.random() < 0.4) {
+    rival = C.rand(partners)
+    await roulette(rival, 'Duel', tx(`The spirits pick ${p.name}'s rival…`, `Les esprits choisissent l'adversaire de ${p.name}…`), [p.id])
+  } else rival = await pick('Duel', C.say.duel(p.name) + ' ' + tx(`${p.name}, pick your rival. Winner +5 souls, loser drinks 3.`, `${p.name}, choisis ton adversaire. Le gagnant +5 âmes, le perdant boit 3.`), '⚔️', [p.id])
   const kind = C.rand(['pendulum', 'reaction', 'physical', 'physical'])
   let winner: Player
   if (kind === 'physical') {
@@ -562,13 +616,19 @@ async function confession(p: Player) {
     body: tx(`**${p.name}**, truth or dare?\nRefuse and you take **a shot**.`, `**${p.name}**, action ou vérité ?\nSi tu refuses, tu prends **un shot**.`),
     icon: '🕯️', a: tx('Truth', 'Vérité'), b: tx('Dare', 'Action'), tone: 'party', speak: C.say.confess(p.name), sub: tileName('confess'),
   })
-  const text = tr(b === 'A' ? nextTruth() : nextDare())
+  const close = b === 'A' && partnersOf(p, game.players).length && Math.random() < 0.45
+  const text = tr(b === 'A' ? (close ? nextClose() : nextTruth()) : nextDare())
   const done = await confirm(b === 'A' ? tx('Truth', 'Vérité') : tx('Dare', 'Action'), text, b === 'A' ? '🤫' : '😈', b === 'A' ? tx('Answered', 'Répondu') : tx('Done', 'Fait'), tx('Chicken out 🐔', 'Je me dégonfle 🐔'))
   if (done) souls(p, b === 'A' ? 4 : 6), sfx.good()
   else say(C.say.chicken(p.name)), drink(p, 'shot'), sfx.bad()
 }
 
 async function party(p: Player) {
+  const pairs = activePairs(game.players)
+  if (pairs.length && game.round > lastPairRound && Math.random() < 0.25) {
+    const mine = pairs.filter((pr) => pr.includes(p))
+    return pairMoment(...C.rand(mine.length ? mine : pairs))
+  }
   say(C.say.party())
   const g = C.rand(['skull', 'bats', 'ouija', 'never', 'skull'])
   if (g === 'skull') await hotSkull(p)
@@ -633,6 +693,8 @@ async function takeTurn(p: Player) {
 const EVENTS = ['blood', 'blackout', 'rave', 'train', 'tax', 'never', 'skull', 'ouija']
 
 async function roundEvent() {
+  const pairs = activePairs(game.players)
+  if (pairs.length && game.round - lastPairRound >= 2 && Math.random() < 0.45) return pairMoment(...C.rand(pairs))
   const e = C.rand(EVENTS.filter((x) => x !== game.lastEvent))
   game.lastEvent = e
   sfx.gong()

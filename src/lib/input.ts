@@ -2,6 +2,7 @@
 // usual presenter/keyboard keys plus mouse clicks are always mapped too.
 import { sfx } from './audio'
 import { menu } from './settings.svelte'
+import { secret } from './secret.svelte'
 
 export type Btn = 'A' | 'B'
 
@@ -64,6 +65,12 @@ export function installInput() {
     (e) => {
       const code = codeOf(e)
       if (learning) return e.preventDefault(), learning(code)
+      // Hidden pairs panel. Not in any menu or help text on purpose.
+      if (e.ctrlKey && e.shiftKey && code === 'KeyY') return e.preventDefault(), (secret.open = !secret.open)
+      if (secret.open) {
+        if (code === 'Escape' || e.key === 'Escape') e.preventDefault(), (secret.open = false)
+        return
+      }
       if (code === 'Escape' || e.key === 'Escape') return e.preventDefault(), (menu.open = !menu.open)
       const t = e.target as HTMLElement
       if (menu.open || t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT') return
@@ -75,7 +82,7 @@ export function installInput() {
     { capture: true },
   )
   window.addEventListener('pointerdown', (e) => {
-    if (menu.open || (e.target as HTMLElement).closest('[data-ui]')) return
+    if (menu.open || secret.open || (e.target as HTMLElement).closest('[data-ui]')) return
     if (e.button === 0) press('A')
     if (e.button === 2) press('B')
   })

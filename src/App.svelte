@@ -6,6 +6,8 @@
   import Hud from './ui/Hud.svelte'
   import Overlay from './ui/Overlay.svelte'
   import Settings from './ui/Settings.svelte'
+  import Secret from './ui/Secret.svelte'
+  import { pairMoment } from './lib/director'
   import { settings } from './lib/settings.svelte'
   import { game, ui, scene, installAutosave } from './lib/state.svelte'
   import { installInput } from './lib/input'
@@ -19,7 +21,7 @@
   initVoice()
   startSpotify()
   renderPortraits()
-  if (import.meta.env.DEV) Object.assign(window, { mc: { game, ui, scene, voiceStatus, sfx } })
+  if (import.meta.env.DEV) Object.assign(window, { mc: { game, ui, scene, voiceStatus, sfx, pairMoment } })
 </script>
 
 <div class="stage mood-{game.mood}">
@@ -43,3 +45,4 @@
   <Setup />
 {/if}
 <Settings />
+<Secret />

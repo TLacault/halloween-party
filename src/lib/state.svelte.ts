@@ -18,7 +18,7 @@ export type Tone = 'good' | 'bad' | 'scary' | 'party' | 'neutral'
 export type Panel =
   | { kind: 'banner'; player: Player; hint: string }
   | { kind: 'card'; title: string; body: string; icon: string; tone: Tone; sub?: string; a?: string; b?: string; flip?: number }
-  | { kind: 'pick'; title: string; body: string; ids: string[]; index: number; icon: string }
+  | { kind: 'pick'; title: string; body: string; ids: string[]; index: number; icon: string; auto?: boolean }
   | { kind: 'timer'; title: string; body: string; icon: string; seconds: number; start: number }
   | { kind: 'pendulum'; title: string; who: string; start: number; speed: number; stopped?: number; results: { name: string; score: number }[] }
   | { kind: 'reaction'; title: string; who: string; phase: 'wait' | 'go' | 'done' | 'early'; ms?: number; results: { name: string; score: number }[] }

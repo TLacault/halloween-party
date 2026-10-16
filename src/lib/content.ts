@@ -420,3 +420,32 @@ export const EVENT_INTRO: Record<string, [string, string]> = {
   never: ['Confess, all of you. Never have I ever.', 'Confessez-vous, tous. Je n\'ai jamais.'],
   witching: ['It is the witching hour. Every soul is worth double. This is the end.', 'C\'est l\'heure des sorcières. Chaque âme vaut double. C\'est la fin.'],
 }
+
+// ─── Secret pairs: the spirits "randomly" pick two souls ─────────────────────
+/** {a} and {b} are the two players. `duel` = someone wins; `do` = done or refused together. */
+export const PAIR_CHALLENGES: { kind: 'duel' | 'do'; icon: string; title: Tx; text: Tx }[] = [
+  { kind: 'duel', icon: '👁️', title: ['Staring Contest', 'Concours de regard'], text: ['**{a}** and **{b}**, eyes locked, 30 cm apart. First to laugh, blink or look away loses.', '**{a}** et **{b}**, les yeux dans les yeux, à 30 cm. Le premier qui rit, cligne ou détourne le regard perd.'] },
+  { kind: 'duel', icon: '🤫', title: ['Don\'t Smile', 'Interdit de sourire'], text: ['**{a}** tries to make **{b}** smile without touching. 20 seconds. Then swap.', '**{a}** doit faire sourire **{b}** sans le toucher. 20 secondes. Puis on inverse.'] },
+  { kind: 'duel', icon: '✋', title: ['Hand Slap', 'Tape-main'], text: ['**{a}** and **{b}**, palms against palms. Slap the other\'s hands before they pull away. Best of 3.', '**{a}** et **{b}**, paumes contre paumes. Tape les mains de l\'autre avant qu\'il les retire. En 3 manches.'] },
+  { kind: 'do', icon: '🥂', title: ['Arm in Arm', 'Bras dessus, bras dessous'], text: ['**{a}** and **{b}** link arms and drink **3 sips** together, eyes locked.', '**{a}** et **{b}** croisent les bras et boivent **3 gorgées** ensemble, les yeux dans les yeux.'] },
+  { kind: 'do', icon: '💬', title: ['A Secret in the Dark', 'Un secret dans le noir'], text: ['**{a}** whispers something true about **{b}** in their ear. Nobody else hears. **{b}** decides if it counts.', '**{a}** chuchote un truc vrai sur **{b}** à son oreille. Personne d\'autre n\'entend. **{b}** décide si ça compte.'] },
+  { kind: 'do', icon: '🪦', title: ['Bound Souls', 'Âmes liées'], text: ['**{a}** and **{b}** sit side by side until the next round. Whenever one drinks, the other drinks too.', '**{a}** et **{b}** s\'assoient côte à côte jusqu\'au prochain tour. Quand l\'un boit, l\'autre boit aussi.'] },
+  { kind: 'do', icon: '🌹', title: ['Honest Compliment', 'Compliment sincère'], text: ['**{a}** and **{b}**, one honest compliment each, looking at each other. No jokes allowed.', '**{a}** et **{b}**, un compliment sincère chacun, en se regardant. Interdit de plaisanter.'] },
+  { kind: 'do', icon: '🔄', title: ['Swap Your Poison', 'Échange de poison'], text: ['**{a}** and **{b}** swap drinks until the next round.', '**{a}** et **{b}** échangent leur verre jusqu\'au prochain tour.'] },
+  { kind: 'do', icon: '👉', title: ['On Three', 'À trois'], text: ['On three, **{a}** and **{b}** point at whoever in this room they\'d rather be stuck in a haunted house with. Everyone else watches.', 'À trois, **{a}** et **{b}** pointent la personne de la pièce avec qui ils préféreraient être coincés dans une maison hantée. Les autres regardent.'] },
+  { kind: 'do', icon: '💃', title: ['Danse Macabre', 'Danse macabre'], text: ['**{a}** and **{b}** slow dance for 15 seconds. The dead are watching.', '**{a}** et **{b}** dansent un slow pendant 15 secondes. Les morts regardent.'] },
+]
+
+/** Asked to one half of a pair: about "someone in this room", never naming anyone. */
+export const CLOSE_TRUTHS: [string, string][] = [
+  ['Who in this room has the best smile?', 'Qui dans cette pièce a le plus beau sourire ?'],
+  ['Who here would you go into a haunted house with, just the two of you?', 'Avec qui ici irais-tu dans une maison hantée, seul à seul ?'],
+  ['If you had to share a coffin with someone here, who?', 'Si tu devais partager un cercueil avec quelqu\'un ici, qui ?'],
+  ['Has anyone here ever made you blush? Who?', 'Quelqu\'un ici t\'a déjà fait rougir ? Qui ?'],
+  ['Who here would you watch horror movies with all night?', 'Avec qui ici tu regarderais des films d\'horreur toute la nuit ?'],
+  ['Who here would you like to get to know better?', 'Qui ici aimerais-tu mieux connaître ?'],
+  ['Who here would you save first from a zombie?', 'Qui ici sauverais-tu en premier face à un zombie ?'],
+  ['Whose texts do you answer the fastest, in this room?', 'Dans cette pièce, à qui tu réponds le plus vite par message ?'],
+  ['Who here gives the best hugs?', 'Qui ici fait les meilleurs câlins ?'],
+  ['Who here would you dress up with in a duo costume?', 'Avec qui ici ferais-tu un déguisement en duo ?'],
+]
