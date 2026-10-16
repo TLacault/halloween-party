@@ -44,7 +44,7 @@
   <div class="clock">
     <span class="time">{String(time.h).padStart(2, '0')}:{String(time.m).padStart(2, '0')}</span>
     <span class="round">{tx('Round', 'Tour')} {Math.min(game.round, game.rounds)} / {game.rounds}</span>
-    <div class="bar"><div style="width:{time.frac * 100}%"></div></div>
+    <div class="bar"><div style="transform:scaleX({time.frac})"></div></div>
   </div>
   <div class="mood mood-{game.mood}">{MOOD[game.mood].icon} {MOOD[game.mood].label}</div>
 
@@ -111,17 +111,23 @@
     padding: 10px 14px;
     border-radius: 14px 14px 14px 4px;
     background: rgba(22, 12, 42, 0.75);
-    border-left: 5px solid var(--c);
-    transition: transform 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.2), background 0.3s;
+    transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), background 0.3s;
   }
   li.turn {
     transform: translateX(10px) scale(1.04);
     background: color-mix(in oklab, var(--c) 28%, rgba(22, 12, 42, 0.9));
     box-shadow: 0 0 30px color-mix(in oklab, var(--c) 40%, transparent);
   }
+  /* The player's colour lives on the rank disc, same as the ring under their pawn. */
   .rank {
-    font: 800 clamp(16px, 1.1vw, 22px) var(--ui);
-    color: var(--bone-dim);
+    display: grid;
+    place-items: center;
+    width: 1.9em;
+    height: 1.9em;
+    border-radius: 50%;
+    background: var(--c);
+    color: var(--ink);
+    font: 800 clamp(14px, 1vw, 20px) var(--ui);
   }
   .who {
     display: flex;
@@ -183,7 +189,8 @@
   .bar div {
     height: 100%;
     background: linear-gradient(90deg, var(--candy), var(--blood));
-    transition: width 1.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+    transform-origin: left;
+    transition: transform 1.5s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
   .mood {
     padding: 8px 14px;

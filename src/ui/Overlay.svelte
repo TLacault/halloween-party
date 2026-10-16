@@ -306,7 +306,7 @@
     background: rgba(11, 6, 24, 0.85);
     font: 800 clamp(20px, 1.6vw, 34px) var(--ui);
     opacity: 0.55;
-    transition: transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.5), opacity 0.15s, background 0.15s;
+    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.15s, background 0.15s;
   }
   .person.on {
     opacity: 1;
@@ -363,7 +363,6 @@
     padding: 14px 22px;
     border-radius: 16px;
     background: rgba(22, 12, 42, 0.85);
-    border-left: 6px solid var(--c);
     font-size: clamp(18px, 1.4vw, 28px);
   }
   .final li:first-child {
@@ -371,8 +370,15 @@
     box-shadow: 0 0 40px color-mix(in oklab, var(--c) 50%, transparent);
   }
   .pos {
-    font-size: 1.4em;
-    text-align: center;
+    display: grid;
+    place-items: center;
+    width: 1.9em;
+    height: 1.9em;
+    border-radius: 50%;
+    background: var(--c);
+    color: var(--ink);
+    font-size: 1.2em;
+    font-weight: 800;
   }
   .nm {
     font-weight: 800;

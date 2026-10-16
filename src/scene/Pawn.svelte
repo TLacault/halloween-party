@@ -116,7 +116,7 @@
     font: 700 clamp(13px, 0.9vw, 20px) / 1 'Bricolage Grotesque', sans-serif;
     white-space: nowrap;
     opacity: 0.85;
-    transition: transform 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.4), opacity 0.2s;
+    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s;
   }
   .tag.on,
   .tag.hl {
