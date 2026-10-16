@@ -60,8 +60,9 @@
 
 <!-- The crypt in the middle, with fire baskets -->
 <Model name="crypt-large" position={[0, 0, -1.6]} scale={2.6} />
-<Model name="crypt-large-roof" position={[0, 0, -1.6]} scale={2.6} />
-<Model name="crypt-large-door" position={[0, 0, -1.6]} scale={2.6} />
+<!-- Kenney pieces all sit at y=0: the roof goes on top of the 1-unit walls, the door on the front face. -->
+<Model name="crypt-large-roof" position={[0, 2.6, -1.6]} scale={2.6} />
+<Model name="crypt-large-door" position={[0, 0, -1.6 + 1.2 * 2.6]} scale={2.6} />
 {#each [[-2.4, 1.6], [2.4, 1.6]] as [x, z]}
   <Model name="fire-basket" position={[x, 0, z]} scale={2} />
   <T.PointLight position={[x, 1.6, z]} color="#ff5a1a" intensity={8} distance={7} decay={1.6} />

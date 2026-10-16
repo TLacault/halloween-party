@@ -5,10 +5,22 @@
   import { spotify } from '../lib/spotify.svelte'
   import { settings, menu, tx } from '../lib/settings.svelte'
   import { runGame } from '../lib/director'
+  import { onButton } from '../lib/input'
+  import { ranking, clockTime } from '../lib/rules'
+  import { scale, fade } from 'svelte/transition'
+  import { onMount } from 'svelte'
 
   let rounds = $state(12)
   const saved = loadSave()
   let opening = $state(false)
+  let resumeAsk = $state(!!saved)
+
+  function fresh() {
+    clearSave()
+    resumeAsk = false
+  }
+  // The remote works on the resume prompt too: A resumes, B starts over.
+  onMount(() => onButton((b) => resumeAsk && (b === 'A' ? begin(true) : fresh())))
 
   const named = $derived(lobby.players.filter((r) => r.name.trim()).length)
   const minutes = (r: number) => Math.round((r * Math.max(2, named) * 75) / 60)
@@ -41,7 +53,24 @@
   }
 </script>
 
-{#if !opening}
+{#if resumeAsk && saved && !opening}
+  {@const t = clockTime(saved.round, saved.rounds)}
+  <div class="veil" transition:fade={{ duration: 200 }} data-ui></div>
+  <div class="resume" data-ui in:scale={{ start: 0.92, duration: 300 }}>
+    <p class="kicker">{tx('A game is still running', 'Une partie est en cours')}</p>
+    <h2 class="big">{String(t.h).padStart(2, '0')}:{String(t.m).padStart(2, '0')}</h2>
+    <p class="sub">{tx(`Round ${saved.round} of ${saved.rounds}`, `Tour ${saved.round} sur ${saved.rounds}`)} · {tx('next up', 'au tour de')} <strong>{saved.players[saved.turn]?.name}</strong></p>
+    <ol>
+      {#each ranking(saved.players) as p}
+        <li style="--c:{p.color}"><span class="dot"></span>{p.name}<b>{p.souls}</b></li>
+      {/each}
+    </ol>
+    <div class="actions">
+      <button class="start" onclick={() => begin(true)}><kbd>A</kbd> {tx('Resume', 'Reprendre')}</button>
+      <button class="ghost" onclick={fresh}><kbd>B</kbd> {tx('New game', 'Nouvelle partie')}</button>
+    </div>
+  </div>
+{:else if !opening}
   <div class="logo" data-ui>
     <p class="kicker">{tx('A drinking game for the living', 'Un jeu à boire pour les vivants')}</p>
     <h1>Midnight <span>Crypt</span></h1>
@@ -79,9 +108,6 @@
       <button class="ghost" onclick={() => (settings.lang = settings.lang === 'fr' ? 'en' : 'fr')}>{settings.lang === 'fr' ? 'EN' : 'FR'}</button>
     </div>
 
-    {#if saved}
-      <button class="start alt" onclick={() => begin(true)}>{tx(`Resume · round ${saved.round}`, `Reprendre · tour ${saved.round}`)}</button>
-    {/if}
     <button class="start" disabled={named < 2} onclick={() => begin(false)}>{tx('Open the gate', 'Ouvrir la grille')}</button>
     {#if named < 2}<p class="need">{tx('Name at least 2 mortals', 'Nomme au moins 2 mortels')}</p>{/if}
   </aside>
@@ -255,15 +281,84 @@
   .start:active {
     transform: scale(0.97);
   }
-  .start.alt {
-    background: transparent;
-    border: 2px solid var(--blood);
-    box-shadow: none;
-    font: 700 16px var(--label);
-  }
   .start:disabled {
     opacity: 0.35;
     cursor: not-allowed;
+  }
+  .veil {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: rgba(5, 2, 12, 0.6);
+    backdrop-filter: blur(4px);
+  }
+  .resume {
+    position: fixed;
+    z-index: 41;
+    left: 50%;
+    top: 50%;
+    translate: -50% -50%;
+    width: min(520px, 90vw);
+    padding: 28px;
+    border-radius: 24px;
+    background: linear-gradient(180deg, #1c1033, #0d0719);
+    border: 2px solid rgba(255, 31, 75, 0.5);
+    box-shadow: 0 30px 100px rgba(0, 0, 0, 0.6), 0 0 60px rgba(255, 31, 75, 0.2);
+    text-align: center;
+  }
+  .resume .big {
+    font: 800 clamp(56px, 5vw, 88px) / 1 var(--label);
+    margin: 4px 0;
+    letter-spacing: 0;
+    color: var(--bone);
+    text-transform: none;
+  }
+  .resume .sub {
+    color: var(--bone-dim);
+    margin: 0 0 18px;
+  }
+  .resume ol {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 22px;
+    display: grid;
+    gap: 6px;
+    text-align: left;
+  }
+  .resume li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 14px;
+    border-radius: 10px;
+    background: rgba(242, 234, 214, 0.05);
+    font: 700 15px var(--label);
+  }
+  .resume li .dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--c);
+    box-shadow: 0 0 10px var(--c);
+  }
+  .resume li b {
+    margin-left: auto;
+  }
+  .actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .actions .start,
+  .actions .ghost {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+  }
+  .actions .ghost {
+    padding: 14px;
+    font-size: 16px;
   }
   .need {
     margin: -8px 0 0;

@@ -48,13 +48,19 @@ export const AVATARS = ['character-vampire', 'character-skeleton', 'character-zo
 export const COLORS = ['#ff3b5c', '#ffb000', '#3dff8a', '#00e5ff', '#a35cff', '#ff4fd8', '#ff7a1a', '#c6ff3d', '#5c7cff', '#f2ead6']
 
 /** The setup lineup, before the game exists. `born` drives the rise-from-the-grave animation. */
-export const lobby = $state({
-  players: [
+const LOBBY = 'midnight-crypt-lobby'
+function loadLobby() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(LOBBY) ?? 'null')
+    if (Array.isArray(saved) && saved.length >= 2) return saved.map((p, i) => ({ ...p, key: i + 1, born: 0 }))
+  } catch {}
+  return [
     { key: 1, name: 'Tim', avatar: AVATARS[0], color: COLORS[0], born: 0 },
     { key: 2, name: '', avatar: AVATARS[1], color: COLORS[1], born: 0 },
     { key: 3, name: '', avatar: AVATARS[2], color: COLORS[2], born: 0 },
-  ],
-})
+  ]
+}
+export const lobby = $state({ players: loadLobby() as { key: number; name: string; avatar: string; color: string; born: number }[] })
 
 let toastId = 0
 /** With a player id the toast slides out of that player's leaderboard row; without, it's a general notice. */
@@ -86,6 +92,42 @@ export function clearSave() {
   try {
     localStorage.removeItem(SAVE)
   } catch {}
+}
+
+/**
+ * Saves the game on every change (debounced) and once more when the tab goes away, and asks the
+ * browser to confirm before closing a tab with a game in progress. Resuming replays the current
+ * player's turn from its start.
+ */
+export function installAutosave() {
+  const live = () => game.started && !game.over
+  let timer = 0
+  $effect.root(() => {
+    $effect(() => {
+      const json = JSON.stringify(game)
+      if (!live()) return
+      clearTimeout(timer)
+      timer = setTimeout(() => {
+        try {
+          localStorage.setItem(SAVE, json)
+        } catch {}
+      }, 300) as unknown as number
+    })
+    $effect(() => {
+      const json = JSON.stringify(lobby.players.map(({ name, avatar, color }) => ({ name, avatar, color })))
+      try {
+        localStorage.setItem(LOBBY, json)
+      } catch {}
+    })
+  })
+  addEventListener('pagehide', () => live() && save())
+  addEventListener('visibilitychange', () => document.hidden && live() && save())
+  addEventListener('beforeunload', (e) => {
+    if (!live()) return
+    save()
+    e.preventDefault()
+    e.returnValue = ''
+  })
 }
 
 export type { Drink }

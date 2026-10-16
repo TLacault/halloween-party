@@ -7,17 +7,19 @@
   import Overlay from './ui/Overlay.svelte'
   import Settings from './ui/Settings.svelte'
   import { settings } from './lib/settings.svelte'
-  import { game, ui, scene } from './lib/state.svelte'
+  import { game, ui, scene, installAutosave } from './lib/state.svelte'
   import { installInput } from './lib/input'
   import { initVoice, voiceStatus } from './lib/voice.svelte'
+  import { sfx } from './lib/audio'
   import { startSpotify } from './lib/spotify.svelte'
   import { renderPortraits } from './scene/portraits.svelte'
 
   installInput()
+  installAutosave()
   initVoice()
   startSpotify()
   renderPortraits()
-  if (import.meta.env.DEV) Object.assign(window, { mc: { game, ui, scene, voiceStatus } })
+  if (import.meta.env.DEV) Object.assign(window, { mc: { game, ui, scene, voiceStatus, sfx } })
 </script>
 
 <div class="stage mood-{game.mood}">

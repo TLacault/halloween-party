@@ -18,7 +18,6 @@ let fm: Tone.FMSynth
 let noise: Tone.NoiseSynth
 let thunderNoise: Tone.NoiseSynth
 let thunderFilter: Tone.Filter
-let metal: Tone.MetalSynth
 let kick: Tone.MembraneSynth
 let wood: Tone.Synth
 let screamOsc: Tone.Oscillator
@@ -51,7 +50,6 @@ export async function startAudio() {
   noise = new Tone.NoiseSynth({ noise: { type: 'white' }, envelope: { attack: 0.001, decay: 0.05, sustain: 0 } }).connect(new Tone.Volume(-14).connect(master))
   thunderFilter = new Tone.Filter(400, 'lowpass').connect(new Tone.Volume(0).connect(reverb))
   thunderNoise = new Tone.NoiseSynth({ noise: { type: 'brown' }, envelope: { attack: 0.02, decay: 3, sustain: 0 } }).connect(thunderFilter)
-  metal = new Tone.MetalSynth({ envelope: { attack: 0.001, decay: 1.4, release: 0.2 }, harmonicity: 5.1, modulationIndex: 32, resonance: 3000 }).connect(new Tone.Volume(-22).connect(reverb))
   kick = new Tone.MembraneSynth().connect(new Tone.Volume(-4).connect(master))
   wood = new Tone.Synth({ oscillator: { type: 'square' }, envelope: { attack: 0.001, decay: 0.04, sustain: 0 } }).connect(new Tone.Volume(-18).connect(master))
 
@@ -59,12 +57,6 @@ export async function startAudio() {
   screamGain = new Tone.Gain(0).connect(dist)
   screamOsc = new Tone.Oscillator(600, 'sawtooth').connect(screamGain).start()
 
-  // Random far-away chimes keep the silence alive.
-  const chime = () => {
-    if (Math.random() < 0.6) metal.triggerAttackRelease(Tone.Frequency(Math.random() * 300 + 200).toFrequency(), 2, undefined, 0.3)
-    setTimeout(chime, 9000 + Math.random() * 20000)
-  }
-  setTimeout(chime, 8000)
   ready = true
   applyVolumes()
 }

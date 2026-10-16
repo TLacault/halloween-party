@@ -44,6 +44,7 @@
 
   const fullscreen = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())
   function quit() {
+    game.over = true // so the close-tab warning doesn't fire on purpose
     clearSave()
     location.reload()
   }
