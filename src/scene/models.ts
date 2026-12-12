@@ -1,7 +1,8 @@
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { clone as skeletonClone } from 'three/examples/jsm/utils/SkeletonUtils.js'
-import { CanvasTexture, SRGBColorSpace, type Object3D, type Mesh } from 'three'
-import { wearHat } from './xmas'
+import { Box3, CanvasTexture, SRGBColorSpace, Vector3, type Object3D, type Mesh } from 'three'
+import { HW } from '../lib/theme'
+import { christmasCharacter } from './cast'
 
 const loader = new GLTFLoader()
 const cache = new Map<string, Promise<GLTF>>()
@@ -11,17 +12,24 @@ export const loadModel = (name: string) => {
   return cache.get(name)!
 }
 
-/** A fresh copy of a Kenney model, shadows on. Skinned characters need the skeleton-aware clone. */
-export async function cloneModel(name: string) {
+/** A fresh copy of a Kenney model, shadows on. Skinned characters need the skeleton-aware clone.
+ *  At Christmas, a player slot (`character-*`) gives that slot's Christmas character instead,
+ *  unless `monster` is set (Kramptus' jumpscare is still a monster). */
+export async function cloneModel(name: string, monster = false): Promise<{ object: Object3D; animations: import('three').AnimationClip[] }> {
+  if (!HW && !monster && name.startsWith('character-')) return christmasCharacter(name, await monsterHeight(), async (n) => (await cloneModel(n)).object)
   const g = await loadModel(name)
   const o = skeletonClone(g.scene) as Object3D
   o.traverse((c) => {
     const m = c as Mesh
     if (m.isMesh) (m.castShadow = true), (m.receiveShadow = true)
   })
-  if (name.startsWith('character-')) wearHat(name, o)
   return { object: o, animations: g.animations }
 }
+
+let height: Promise<number> | null = null
+/** How tall the Kenney monsters stand, so the Christmas cast fits the same seats and nameplates. */
+const monsterHeight = () =>
+  (height ??= cloneModel('character-vampire', true).then(({ object }) => new Box3().setFromObject(object).getSize(new Vector3()).y))
 
 const emojiCache = new Map<string, CanvasTexture>()
 /** Emoji (or text) drawn into a texture, for tile icons and dice. */

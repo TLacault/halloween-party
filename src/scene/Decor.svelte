@@ -6,16 +6,9 @@
   import { Shape } from 'three'
   import { ALTAR } from '../lib/layout'
   import { seeded } from './models'
-  import { present, snowman, candyCane, bigTree } from './xmas'
   import { HW } from '../lib/theme'
   import { game } from '../lib/state.svelte'
 
-  // Procedural props by name; everything else is a Kenney model.
-  const PROC: Record<string, () => import('three').Object3D> = {
-    present: () => present(rnd(), 0.6),
-    snowman: () => snowman(),
-    cane: () => candyCane(1.6),
-  }
   import { settings } from '../lib/settings.svelte'
 
   const lite = settings.gfx === 'low'
@@ -62,9 +55,10 @@
     scatter(['gravestone-round', 'gravestone-cross', 'gravestone-bevel', 'gravestone-broken', 'gravestone-wide', 'gravestone-roof', 'gravestone-decorative', 'cross', 'cross-wood', 'grave', 'grave-border'], n(50), 4.5, 11, 0.95, [0.9, 1.3])
     scatter(['pumpkin', 'pumpkin-carved', 'pumpkin-tall-carved', 'hay-bale', 'rocks', 'debris', 'urn-round', 'coffin-old', 'shovel-dirt', 'candle-multiple', 'lantern-candle'], n(28), 3.5, 11, 1, [0.9, 1.3])
   } else {
-    scatter(['pine', 'pine-crooked', 'pine', 'pine-crooked'], n(55), 9.8, 16, 1.6, [2.2, 3.4], true)
-    scatter(['present', 'present', 'present', 'cane', 'snowman', 'present', 'cane'], n(46), 4.5, 11, 0.95, [0.9, 1.3])
-    scatter(['hay-bale', 'rocks', 'bench', 'lantern-candle', 'candle-multiple', 'fence', 'trunk', 'present'], n(24), 3.5, 11, 1, [0.9, 1.3])
+    // Kenney Holiday Kit (models/holiday)
+    scatter(['holiday/tree-snow-a', 'holiday/tree-snow-b', 'holiday/tree-snow-c', 'holiday/tree-snow-a'], n(55), 9.8, 16, 1.6, [2.4, 3.6], true)
+    scatter(['holiday/present-a-cube', 'holiday/present-b-round', 'holiday/present-a-rectangle', 'holiday/candy-cane-red', 'holiday/snowman', 'holiday/present-b-cube', 'holiday/candy-cane-green', 'holiday/snow-pile'], n(46), 4.5, 11, 0.95, [1.6, 2.4])
+    scatter(['holiday/lantern', 'holiday/bench', 'holiday/sock-red-cane', 'holiday/sock-green-cane', 'holiday/snow-bunker', 'holiday/rocks-medium', 'holiday/nutcracker', 'holiday/gingerbread-woman'], n(24), 3.5, 11, 1, [1, 1.4])
   }
   scatter(['rocks-tall', 'trunk', 'trunk-long', 'rocks'], n(12), 8, 13, 1.4, [1.2, 1.8], true)
 
@@ -82,11 +76,7 @@
 </script>
 
 {#each props as p}
-  {#if PROC[p.name]}
-    <T is={PROC[p.name]()} position={p.p} rotation.y={p.r} scale={p.s} />
-  {:else}
-    <Model name={p.name} position={p.p} rotation={p.r} scale={p.s} />
-  {/if}
+  <Model name={p.name} position={p.p} rotation={p.r} scale={p.s} />
 {/each}
 
 {#each glows as g, i}
@@ -105,9 +95,9 @@
   <Model name="crypt-large-roof" position={[0, 2.6, -1.6]} scale={2.6} />
   <Model name="crypt-large-door" position={[0, 0, -1.6 + 1.2 * 2.6]} scale={2.6} />
 {:else}
-  <T is={bigTree()} position={[0, 0, -1.6]} scale={1.15} />
+  <Model name="holiday/tree-decorated-snow" position={[0, 0, -1.6]} scale={4.2} />
   {#each [0, 1, 2, 3, 4, 5, 6, 7] as k}
-    <T is={present(k * 0.17 + 0.05, 0.7)} position={[Math.cos(k * 0.8 + 0.4) * 2.6, 0, -1.6 + Math.sin(k * 0.8 + 0.4) * 2.2]} rotation.y={k} />
+    <Model name={['holiday/present-a-cube', 'holiday/present-b-round', 'holiday/present-a-rectangle', 'holiday/present-b-cube'][k % 4]} position={[Math.cos(k * 0.8 + 0.4) * 2.7, 0, -1.6 + Math.sin(k * 0.8 + 0.4) * 2.3]} rotation={k} scale={2.4} />
   {/each}
 {/if}
 {#each [[-2.4, 1.6], [2.4, 1.6]] as [x, z]}

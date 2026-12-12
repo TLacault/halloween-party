@@ -3,8 +3,6 @@
   // with a present at the end of the line to unwrap another player.
   import { HTML } from '@threlte/extras'
   import LobbyPawn from './LobbyPawn.svelte'
-  import { T } from '@threlte/core'
-  import { present } from './xmas'
   import Model from './Model.svelte'
   import { HW } from '../lib/theme'
   import { lobby, AVATARS, COLORS } from '../lib/state.svelte'
@@ -46,7 +44,7 @@
     <Model name="grave" position={[g[0], 0, g[2]]} rotation={Math.PI} scale={1.6} />
     <Model name="gravestone-round" position={[g[0], 0, g[2] - 0.7]} scale={1.6} />
   {:else}
-    <T is={present(0.42, 1.1)} position={[g[0], 0, g[2] - 0.3]} rotation.y={0.4} />
+    <Model name="holiday/present-b-cube" position={[g[0], 0, g[2] - 0.3]} rotation={0.4} scale={3} />
   {/if}
   <HTML position={[g[0], 0.4, g[2] + 0.3]} center zIndexRange={[50, 10]}>
     <button class="summon" data-ui onclick={summon}>+ {HW ? tx('Summon a mortal', 'Invoquer un mortel') : tx('Unwrap an elf', 'Déballer un lutin')}</button>

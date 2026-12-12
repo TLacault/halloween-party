@@ -21,14 +21,6 @@ function mesh(geo: ConstructorParameters<typeof Mesh>[0], m: MeshStandardMateria
   return o
 }
 
-/** Where the hat goes on each Kenney monster: the node it rides on, the top of that node's mesh, the hat radius. */
-const HAT: Record<string, [string, number, number]> = {
-  'character-vampire': ['head', 0.33, 0.2],
-  'character-skeleton': ['head', 0.26, 0.16],
-  'character-zombie': ['head', 0.38, 0.2],
-  'character-ghost': ['torso', 0.5, 0.2],
-  'character-keeper': ['head', 0.42, 0.24],
-}
 export function santaHat(r = 0.2) {
   const g = new Group()
   const brim = mesh(new TorusGeometry(r, r * 0.28, 6, 14), mat('#f6f1e4'))
@@ -40,105 +32,6 @@ export function santaHat(r = 0.2) {
   g.add(brim, cone, pom)
   return g
 }
-/** Christmas costumes: each monster becomes a different character (tint + accessories riding the head
- *  bone, so they follow the animation). Halloween keeps the monsters as they are. */
-const COSTUME: Record<string, { tint: string; dress: (r: number) => Object3D[] }> = {
-  // Santa: red suit, hat, big white beard
-  'character-vampire': { tint: '#ff7a7a', dress: (r) => [santaHat(r), at(beard(r), 0, -r * 1.35, r * 0.8)] },
-  // Snowman: white, top hat, carrot nose, red scarf
-  'character-skeleton': { tint: '#ffffff', dress: (r) => [topHat(r), at(carrot(r), 0, -r * 0.75, r * 0.9), at(scarf(r), 0, -r * 1.55, 0)] },
-  // Elf: bright green, pointy hat with a bell, pointy ears
-  'character-zombie': { tint: '#7dff8a', dress: (r) => [elfHat(r), ...[-1, 1].map((s) => at(ear(s, r), s * r * 1.05, -r * 0.7, 0))] },
-  // Christmas angel: golden, halo, wings
-  'character-ghost': { tint: '#ffe39a', dress: (r) => [at(halo(r), 0, r * 0.6, 0), ...[-1, 1].map((s) => at(wing(s, r), s * r * 0.9, -r * 1.2, -r * 0.8))] },
-  // Reindeer: brown, antlers, glowing red nose
-  'character-keeper': { tint: '#c58b5a', dress: (r) => [...[-1, 1].map((s) => at(antler(s, r), s * r * 0.55, 0, 0)), at(mesh(new SphereGeometry(r * 0.28, 8, 6), mat('#ff2a2a', 1.2)), 0, -r * 0.8, r * 1.0)] },
-}
-function at(o: Object3D, x: number, y: number, z: number) {
-  o.position.set(x, y, z)
-  return o
-}
-const beard = (r: number) => {
-  const b = mesh(new SphereGeometry(r * 0.6, 8, 6), mat('#f6f1e4'))
-  b.scale.set(1, 1.1, 0.55)
-  return b
-}
-const topHat = (r: number) => {
-  const g = new Group()
-  g.add(mesh(new CylinderGeometry(r * 1.1, r * 1.1, r * 0.12, 12), mat('#15101c')), mesh(new CylinderGeometry(r * 0.7, r * 0.7, r * 1.3, 12), mat('#15101c'), 0, r * 0.7, 0), mesh(new CylinderGeometry(r * 0.72, r * 0.72, r * 0.2, 12), mat('#d8162f'), 0, r * 0.25, 0))
-  return g
-}
-const carrot = (r: number) => {
-  const c = mesh(new ConeGeometry(r * 0.16, r * 0.8, 6), mat('#ff7a1a'))
-  c.rotation.x = Math.PI / 2
-  return c
-}
-const scarf = (r: number) => {
-  const g = new Group()
-  const t = mesh(new TorusGeometry(r * 0.85, r * 0.22, 6, 14), mat('#d8162f'))
-  t.rotation.x = Math.PI / 2
-  g.add(t, mesh(new BoxGeometry(r * 0.35, r * 0.9, r * 0.12), mat('#d8162f'), r * 0.5, -r * 0.45, r * 0.8))
-  return g
-}
-const elfHat = (r: number) => {
-  const g = new Group()
-  const brim = mesh(new TorusGeometry(r, r * 0.22, 6, 14), mat('#d8162f'))
-  brim.rotation.x = Math.PI / 2
-  const cone = mesh(new ConeGeometry(r * 0.95, r * 3, 10), mat('#1fbf5f'), r * 0.3, r * 1.4, 0)
-  cone.rotation.z = -0.45
-  g.add(brim, cone, mesh(new SphereGeometry(r * 0.25, 8, 6), mat('#ffc531', 0.6), r * 1.05, r * 2.6, 0))
-  return g
-}
-const ear = (side: number, r: number) => {
-  const e = mesh(new ConeGeometry(r * 0.18, r * 0.7, 5), mat('#7dff8a'))
-  e.rotation.z = -side * 1.2
-  return e
-}
-const halo = (r: number) => {
-  const h = mesh(new TorusGeometry(r * 0.75, r * 0.1, 6, 20), mat('#ffd23f', 1.5))
-  h.rotation.x = Math.PI / 2
-  return h
-}
-const wing = (side: number, r: number) => {
-  const w = mesh(new SphereGeometry(r * 1.1, 8, 6), mat('#ffffff', 0.3))
-  w.scale.set(0.9, 1.3, 0.2)
-  w.rotation.z = side * 0.5
-  return w
-}
-const antler = (side: number, r: number) => {
-  const g = new Group()
-  const m = mat('#6b4423')
-  const main = mesh(new CylinderGeometry(r * 0.07, r * 0.1, r * 1.4, 5), m, side * r * 0.2, r * 0.6, 0)
-  main.rotation.z = -side * 0.4
-  const tine = mesh(new CylinderGeometry(r * 0.05, r * 0.07, r * 0.7, 5), m, side * r * 0.55, r * 0.9, 0)
-  tine.rotation.z = -side * 1.1
-  g.add(main, tine)
-  return g
-}
-const tinted = new Map<string, MeshStandardMaterial>()
-/** Dresses a cloned character for the theme. */
-export function wearHat(avatar: string, root: Object3D) {
-  if (HW) return
-  const spec = HAT[avatar]
-  const c = COSTUME[avatar]
-  if (!spec || !c) return
-  root.traverse((o) => {
-    const m = o as Mesh
-    if (!m.isMesh) return
-    const base = m.material as MeshStandardMaterial
-    if (!tinted.has(avatar)) tinted.set(avatar, base.clone())
-    const t = tinted.get(avatar)!
-    t.color.set(c.tint)
-    m.material = t
-  })
-  const node = root.getObjectByName(spec[0])
-  if (!node) return
-  const g = new Group()
-  g.position.y = spec[1]
-  for (const o of c.dress(spec[2])) g.add(o)
-  node.add(g)
-}
-
 /** Halloween's ride: an open-top vintage hearse on four wheels, a coffin strapped on the back. */
 export function hearse(rows: number) {
   const g = new Group()
@@ -240,77 +133,6 @@ export function present(seed = Math.random(), size = 0.5) {
   return g
 }
 
-export function snowman() {
-  const g = new Group()
-  const snow = mat('#f2f6ff')
-  g.add(mesh(new SphereGeometry(0.55, 10, 8), snow, 0, 0.5, 0))
-  g.add(mesh(new SphereGeometry(0.4, 10, 8), snow, 0, 1.2, 0))
-  g.add(mesh(new SphereGeometry(0.28, 10, 8), snow, 0, 1.72, 0))
-  const nose = mesh(new ConeGeometry(0.06, 0.3, 6), mat('#ff7a1a'), 0, 1.72, 0.38)
-  nose.rotation.x = Math.PI / 2
-  g.add(nose)
-  for (const x of [-0.1, 0.1]) g.add(mesh(new SphereGeometry(0.035, 5, 4), mat('#111'), x, 1.8, 0.25))
-  for (const y of [1.05, 1.25, 1.45]) g.add(mesh(new SphereGeometry(0.04, 5, 4), mat('#111'), 0, y, 0.39 - Math.abs(y - 1.25) * 0.2))
-  g.add(mesh(new CylinderGeometry(0.2, 0.2, 0.3, 10), mat('#1a1a22'), 0, 2.05, 0))
-  g.add(mesh(new CylinderGeometry(0.32, 0.32, 0.04, 12), mat('#1a1a22'), 0, 1.92, 0))
-  const scarf = mesh(new TorusGeometry(0.3, 0.07, 5, 12), mat('#d8162f'), 0, 1.5, 0)
-  scarf.rotation.x = Math.PI / 2
-  g.add(scarf)
-  return g
-}
-
-let caneTex: CanvasTexture | null = null
-function stripes() {
-  if (caneTex) return caneTex
-  const c = document.createElement('canvas')
-  c.width = 64
-  c.height = 64
-  const x = c.getContext('2d')!
-  x.fillStyle = '#fff'
-  x.fillRect(0, 0, 64, 64)
-  x.fillStyle = '#d8162f'
-  for (let i = -64; i < 128; i += 22) {
-    x.beginPath()
-    x.moveTo(i, 0)
-    x.lineTo(i + 10, 0)
-    x.lineTo(i + 10 + 64, 64)
-    x.lineTo(i + 64, 64)
-    x.fill()
-  }
-  caneTex = new CanvasTexture(c)
-  caneTex.colorSpace = SRGBColorSpace
-  caneTex.wrapS = caneTex.wrapT = RepeatWrapping
-  caneTex.repeat.set(8, 1)
-  return caneTex
-}
-export function candyCane(h = 2) {
-  const path = new CatmullRomCurve3([
-    new Vector3(0, 0, 0), new Vector3(0, h * 0.7, 0), new Vector3(0, h * 0.92, 0), new Vector3(h * 0.12, h, 0), new Vector3(h * 0.25, h * 0.92, 0), new Vector3(h * 0.27, h * 0.8, 0),
-  ])
-  return mesh(new TubeGeometry(path, 40, h * 0.05, 8), new MeshStandardMaterial({ map: stripes(), roughness: 0.35 }))
-}
-
-/** A big decorated fir: stacked cones, baubles, and the gold star on top. */
-export function bigTree() {
-  const g = new Group()
-  g.add(mesh(new CylinderGeometry(0.35, 0.45, 1, 8), mat('#5a3a22'), 0, 0.5, 0))
-  const green = mat('#17733f')
-  const tiers = [[2.6, 2.4, 1.6], [2.1, 2.2, 2.9], [1.6, 2, 4.1], [1.05, 1.7, 5.2]] as const
-  const baubleCols = ['#d8162f', '#ffc531', '#2f6bff', '#f6f1e4', '#ff4fd8']
-  tiers.forEach(([r, h, y], t) => {
-    g.add(mesh(new ConeGeometry(r, h, 9), green, 0, y, 0))
-    g.add(mesh(new ConeGeometry(r * 0.98, h * 0.18, 9), mat('#f2f6ff'), 0, y + h * 0.42, 0))
-    for (let i = 0; i < 7; i++) {
-      const a = (i / 7) * Math.PI * 2 + t
-      const rr = r * 0.82
-      g.add(mesh(new SphereGeometry(0.14, 8, 6), mat(baubleCols[(i + t) % baubleCols.length], 0.6), Math.cos(a) * rr, y - h * 0.3, Math.sin(a) * rr))
-    }
-  })
-  const star = mesh(starGeometry(0.55, 0.22, 0.15), mat('#ffd23f', 1.4), 0, 6.45, 0)
-  g.add(star)
-  return g
-}
-
 export function starGeometry(outer = 0.5, inner = 0.2, depth = 0.12) {
   const s = new Shape()
   for (let i = 0; i < 10; i++) {
@@ -322,10 +144,6 @@ export function starGeometry(outer = 0.5, inner = 0.2, depth = 0.12) {
   const geo = new ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 1 })
   geo.center()
   return geo
-}
-
-export function coal() {
-  return mesh(new DodecahedronGeometry(0.22, 0), mat('#1d1d24'))
 }
 
 /** Santa's sleigh, sized for `seats` rows of two. Faces +z. */

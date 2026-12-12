@@ -10,7 +10,7 @@
   const group = new Group()
   group.visible = false
   let model = $state<Object3D>()
-  cloneModel('character-ghost').then((m) => (model = m.object))
+  cloneModel('character-ghost', true).then((m) => (model = m.object))
 
   let last = 0
   let t = 1

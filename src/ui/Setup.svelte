@@ -81,7 +81,7 @@
     {:else}
       <h1>{tx('Midnight', 'Le Traîneau')} <span>{tx('Sleigh', 'de Minuit')}</span></h1>
     {/if}
-    <p class="hint">{tx('Name your monsters on their tags · ◀ ▶ to change', 'Nomme tes monstres sur leur étiquette · ◀ ▶ pour changer')}</p>
+    <p class="hint">{HW ? tx('Name your monsters on their tags · ◀ ▶ to change', 'Nomme tes monstres sur leur étiquette · ◀ ▶ pour changer') : tx('Name your crew on their tags · ◀ ▶ to change', 'Nomme ta troupe sur leur étiquette · ◀ ▶ pour changer')}</p>
   </div>
 
   <aside class="card" data-ui>
