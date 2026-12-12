@@ -3,7 +3,7 @@
   import { RigidBody, Collider } from '@threlte/rapier'
   import type { RigidBody as RB } from '@dimforge/rapier3d-compat'
   import { MeshStandardMaterial, Quaternion, Vector3 } from 'three'
-  import { dice, settleDice } from '../lib/state.svelte'
+  import { dice, settleDice, rng3d } from '../lib/state.svelte'
   import { sfx } from '../lib/audio'
   import { dieFace, numberFace } from './models'
   import { ALTAR } from '../lib/layout'
@@ -110,7 +110,7 @@
     <T.Group position={[ALTAR[0] - 0.5 + i * 1, 0.5, ALTAR[2]]} rotation={[0, i * 0.7, 0]}>
       <RigidBody type="dynamic" ccd oncreate={(rb) => created(rb, i)} oncollisionenter={() => rolling && sfx.tick()}>
         <Collider shape="roundCuboid" args={[0.3, 0.3, 0.3, 0.05]} mass={0.3} friction={0.6} restitution={0.35} />
-        <T.Mesh castShadow material={materials}>
+        <T.Mesh castShadow material={materials} visible={!rng3d.type}>
           <T.BoxGeometry args={[0.7, 0.7, 0.7]} />
         </T.Mesh>
       </RigidBody>

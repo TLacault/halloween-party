@@ -9,7 +9,7 @@
   import Secret from './ui/Secret.svelte'
   import { pairMoment } from './lib/director'
   import { settings } from './lib/settings.svelte'
-  import { game, ui, scene, installAutosave } from './lib/state.svelte'
+  import { game, ui, scene, installAutosave, rng3d } from './lib/state.svelte'
   import { installInput } from './lib/input'
   import { initVoice, voiceStatus } from './lib/voice.svelte'
   import { sfx } from './lib/audio'
@@ -21,7 +21,7 @@
   initVoice()
   startSpotify()
   renderPortraits()
-  if (import.meta.env.DEV) Object.assign(window, { mc: { game, ui, scene, voiceStatus, sfx, pairMoment } })
+  if (import.meta.env.DEV) Object.assign(window, { mc: { game, ui, scene, rng3d, voiceStatus, sfx, pairMoment } })
 </script>
 
 <div class="stage mood-{game.mood}">

@@ -1,14 +1,24 @@
 import { CatmullRomCurve3, Vector3 } from 'three'
 import { BOARD } from './rules'
 
-// A winding path: hooks in toward the crypt on both sides, and a bone bridge rising behind it.
-// [x, z, height]
-const CTRL: [number, number, number][] = [
-  [5, 7.2, 0], [9, 7.4, 0], [12.5, 6, 0], [13.8, 3, 0], [11.5, 1.2, 0], [8.5, 1.5, 0], [7, -0.8, 0], [9, -3, 0],
-  [12.5, -3.8, 0], [14, -6.5, 0.4], [11.5, -9, 1.2], [7.5, -9.2, 1.8], [4, -7.8, 2.2], [0, -8.6, 2.4], [-4, -7.8, 2.2],
-  [-7.5, -9.2, 1.8], [-11.5, -9, 1.2], [-14, -6.5, 0.4], [-12.5, -3.8, 0], [-9, -3, 0], [-7, -0.8, 0], [-8.5, 1.5, 0],
-  [-11.5, 1.2, 0], [-13.8, 3, 0], [-12.5, 6, 0], [-9, 7.4, 0], [-5, 7.2, 0], [-2, 8.2, 0], [2, 8.2, 0],
-]
+// A five-pointed star, top point at the back (raised like a bridge), around the tree in the middle.
+// Two extra points per edge keep the edges straight and the tips sharp. [x, z, height]
+const STAR_R = 13, STAR_r = 6.6, STAR_Z = -0.6
+const CTRL: [number, number, number][] = (() => {
+  const v = Array.from({ length: 10 }, (_, k) => {
+    const a = Math.PI / 2 + (k * Math.PI) / 5 // k = 0: the inner corner at the front
+    const r = k % 2 ? STAR_R : STAR_r
+    return [Math.cos(a) * r * 1.22, Math.sin(a) * r + STAR_Z] as const
+  })
+  return v.flatMap(([x, z], k) => {
+    const [x2, z2] = v[(k + 1) % 10]
+    return [0, 1 / 3, 2 / 3].map((f) => {
+      const px = x + (x2 - x) * f
+      const pz = z + (z2 - z) * f
+      return [px, pz, Math.max(0, (-pz - 5.5) / 3.2)] as [number, number, number]
+    })
+  })
+})()
 export const curve = new CatmullRomCurve3(CTRL.map(([x, z, y]) => new Vector3(x, y, z)), true, 'centripetal')
 export const tiles = curve.getSpacedPoints(BOARD.length).slice(0, BOARD.length)
 
@@ -22,7 +32,7 @@ export function pawnSpot(tile: number, slot: number, crowd: number): [number, nu
 }
 
 /** Dice land on the stone altar at the front of the island. */
-export const ALTAR: [number, number, number] = [0, 0, 3.2]
+export const ALTAR: [number, number, number] = [0, 0, 2.7]
 
 /** Where the sleigh is drawn right now (it glides between tiles). The camera and spotlight follow it. */
 export const sleighAt = new Vector3(tiles[0].x, tiles[0].y, tiles[0].z)

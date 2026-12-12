@@ -3,7 +3,9 @@
 A 3D Christmas drinking board game for one big screen and a 2-button remote. 2–10 players, hot-seat.
 Krampus stole Santa's sleigh and the monsters are all aboard: take turns at the reins, grab the gifts on
 the road, buy stars, and at midnight the one with the fewest stars goes bottoms up.
-French by default, English in the settings. The Halloween version (Midnight Crypt) is tagged `halloween-v1`.
+French by default, English in the settings. Pick the theme on the setup screen: **Christmas** (Le Traîneau de Minuit) or **Halloween** (La Crypte de Minuit, a hearse, candies and golden pumpkins). Same rules, different skin: `src/lib/theme.ts` (vocabulary, icons) and `src/lib/content.halloween.ts` (decks). The original Halloween version is tagged `halloween-v1`.
+
+**Every card and challenge** is listed in game: Esc → *Toutes les cartes*.
 
 ## Run it
 

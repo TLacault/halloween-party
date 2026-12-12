@@ -5,7 +5,8 @@
   import { tiles, curve } from '../lib/layout'
   import { game } from '../lib/state.svelte'
   import { emojiTexture } from './models'
-  import { present, coal, starGeometry } from './xmas'
+  import { present, coal, starGeometry, pumpkin } from './xmas'
+  import { HW } from '../lib/theme'
 
   // Gifts and coal lying on the road. Built on demand, cached by tile and size.
   const pileCache = new Map<string, Object3D>()
@@ -20,7 +21,7 @@
       g.add(a, b)
     }
     for (let k = 0; k < n; k++) {
-      const p = present(i * 0.13 + k * 0.29, 0.34)
+      const p = HW ? pumpkin(0.17 + ((i + k) % 3) * 0.03) : present(i * 0.13 + k * 0.29, 0.34)
       p.position.set(Math.cos(k * 2.1) * 0.22, k === 2 ? 0.3 : 0, Math.sin(k * 2.1) * 0.22)
       p.rotation.y = k * 0.8 + i
       g.add(p)
@@ -32,7 +33,8 @@
   }
   const piles = $derived(game.piles.map((n, i) => ({ i, n })).filter((p) => p.n !== 0 && game.started))
   const star = starGeometry(0.75, 0.32, 0.22)
-  let starRef: Mesh | undefined = $state()
+  const golden = pumpkin(0.55, true)
+  let starRef: Object3D | undefined = $state()
 
   // Dirt path ribbon under the tiles.
   const path = (() => {
@@ -60,7 +62,7 @@
   let t = 0
   useTask((dt) => {
     t += dt
-    if (starRef) (starRef.rotation.y += dt * 1.4), (starRef.position.y = 2.1 + Math.sin(t * 2) * 0.15)
+    if (starRef) (starRef.rotation.y += dt * 1.4), (starRef.position.y = (HW ? 1.6 : 2.1) + Math.sin(t * 2) * 0.15)
     const active = game.started ? game.pos : -1
     for (let i = 0; i < mats.length; i++) {
       const m = mats[i]
@@ -73,14 +75,14 @@
 </script>
 
 <T.Mesh geometry={path} receiveShadow>
-  <T.MeshStandardMaterial color="#8ea2c0" roughness={0.6} side={2} />
+  <T.MeshStandardMaterial color={HW ? '#4a3a2a' : '#8ea2c0'} roughness={0.6} side={2} />
 </T.Mesh>
 
 <!-- Ice bridge: frozen pillars under the raised part of the path -->
 {#each tiles.filter((p) => p.y > 0.25) as p}
   <T.Mesh position={[p.x, p.y / 2, p.z]} castShadow receiveShadow>
     <T.CylinderGeometry args={[0.32, 0.45, p.y, 7]} />
-    <T.MeshStandardMaterial color="#9ec9ea" roughness={0.3} />
+    <T.MeshStandardMaterial color={HW ? '#d8ccb0' : '#9ec9ea'} roughness={HW ? 0.9 : 0.3} />
   </T.Mesh>
 {/each}
 
@@ -89,7 +91,7 @@
   <T.Group position={[p.x, p.y, p.z]}>
     <T.Mesh position.y={0.06} receiveShadow castShadow>
       <T.CylinderGeometry args={[0.7, 0.76, 0.12, 6]} />
-      <T.MeshStandardMaterial color="#22304a" roughness={0.9} />
+      <T.MeshStandardMaterial color={HW ? '#2a2236' : '#22304a'} roughness={0.9} />
     </T.Mesh>
     <T.Mesh position.y={0.125} receiveShadow>
       <T.CylinderGeometry args={[0.62, 0.62, 0.02, 6]} />
@@ -109,9 +111,13 @@
 {#if game.started}
   {@const c = tiles[game.star]}
   <T.Group position={[c.x, c.y, c.z]}>
-    <T.Mesh bind:ref={starRef} geometry={star} position.y={2.1} castShadow>
-      <T.MeshStandardMaterial color="#ffd23f" emissive="#ffb000" emissiveIntensity={1.6} metalness={0.6} roughness={0.3} />
-    </T.Mesh>
+    {#if HW}
+      <T is={golden} position.y={1.6} oncreate={(o) => { starRef = o }} />
+    {:else}
+      <T.Mesh oncreate={(o) => { starRef = o }} geometry={star} position.y={2.1} castShadow>
+        <T.MeshStandardMaterial color="#ffd23f" emissive="#ffb000" emissiveIntensity={1.6} metalness={0.6} roughness={0.3} />
+      </T.Mesh>
+    {/if}
     <T.Mesh position.y={1}>
       <T.CylinderGeometry args={[0.15, 0.7, 2, 16, 1, true]} />
       <T.MeshBasicMaterial color="#ffd23f" transparent opacity={0.18} depthWrite={false} toneMapped={false} side={2} />

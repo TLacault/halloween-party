@@ -3,6 +3,7 @@ import {
   BoxGeometry, CanvasTexture, CatmullRomCurve3, ConeGeometry, CylinderGeometry, DodecahedronGeometry, ExtrudeGeometry, Group, Mesh,
   MeshStandardMaterial, RepeatWrapping, SRGBColorSpace, Shape, SphereGeometry, TorusGeometry, TubeGeometry, Vector3, type Object3D,
 } from 'three'
+import { HW } from '../lib/theme'
 
 const mats = new Map<string, MeshStandardMaterial>()
 /** Shared flat-shaded material per colour (and glow). */
@@ -41,6 +42,7 @@ export function santaHat(r = 0.2) {
 }
 /** Puts a Santa hat on a cloned character so it follows the head when animated. */
 export function wearHat(avatar: string, root: Object3D) {
+  if (HW) return
   const spec = HAT[avatar]
   if (!spec) return
   const node = root.getObjectByName(spec[0])
@@ -163,11 +165,24 @@ export function coal() {
 }
 
 /** Santa's sleigh, sized for `seats` rows of two. Faces +z. */
+/** A low-poly pumpkin (Halloween piles and the golden pumpkin trophy). */
+export function pumpkin(size = 0.4, gold = false) {
+  const g = new Group()
+  const body = new Mesh(new SphereGeometry(size, 10, 8), gold ? new MeshStandardMaterial({ color: '#ffd23f', emissive: '#ffb000', emissiveIntensity: 1.4, metalness: 0.6, roughness: 0.3, flatShading: true }) : mat('#ff7a1a', 0.15))
+  body.scale.y = 0.75
+  body.position.y = size * 0.75
+  body.castShadow = true
+  const stem = new Mesh(new CylinderGeometry(size * 0.08, size * 0.12, size * 0.35, 5), mat('#3a6b1f'))
+  stem.position.y = size * 1.55
+  g.add(body, stem)
+  return g
+}
+
 export function sleigh(rows: number) {
   const g = new Group()
   const L = 1.1 + rows * 0.95
-  const red = mat('#c3102b')
-  const gold = mat('#ffc531', 0.25)
+  const red = mat(HW ? '#1a1024' : '#c3102b')
+  const gold = mat(HW ? '#a35cff' : '#ffc531', 0.25)
   // runners: a curl at the front
   for (const x of [-0.75, 0.75]) {
     const path = new CatmullRomCurve3([
@@ -186,7 +201,7 @@ export function sleigh(rows: number) {
   dash.rotation.x = -0.35
   g.add(dash)
   // seat cushions
-  for (let i = 0; i < rows; i++) g.add(mesh(new BoxGeometry(1.5, 0.12, 0.6), mat('#1fbf5f'), 0, 0.88, L / 2 - 0.75 - i * 0.95))
+  for (let i = 0; i < rows; i++) g.add(mesh(new BoxGeometry(1.5, 0.12, 0.6), mat(HW ? '#5a1030' : '#1fbf5f'), 0, 0.88, L / 2 - 0.75 - i * 0.95))
   // a sack of presents in the back
   g.add(mesh(new SphereGeometry(0.55, 9, 7), mat('#8a5a33'), 0, 1.35, -L / 2 - 0.35))
   for (let i = 0; i < 3; i++) {
@@ -196,47 +211,4 @@ export function sleigh(rows: number) {
     g.add(p)
   }
   return { group: g, length: L }
-}
-
-/** A low-poly reindeer facing +z. Returns the legs so they can gallop. */
-export function reindeer(redNose = false) {
-  const g = new Group()
-  const fur = mat('#8a5a33')
-  const light = mat('#d9b48a')
-  g.add(mesh(new BoxGeometry(0.55, 0.55, 1.2), fur, 0, 1.05, 0))
-  g.add(mesh(new BoxGeometry(0.45, 0.25, 0.9), light, 0, 0.82, 0))
-  const neck = mesh(new BoxGeometry(0.3, 0.6, 0.3), fur, 0, 1.45, 0.55)
-  neck.rotation.x = 0.5
-  g.add(neck)
-  g.add(mesh(new BoxGeometry(0.36, 0.36, 0.55), fur, 0, 1.75, 0.8))
-  g.add(mesh(new SphereGeometry(0.09, 8, 6), redNose ? mat('#ff2030', 2) : mat('#1a1010'), 0, 1.72, 1.09))
-  for (const s of [-1, 1]) {
-    g.add(mesh(new SphereGeometry(0.04, 5, 4), mat('#111'), s * 0.13, 1.85, 1.05))
-    const ear = mesh(new BoxGeometry(0.2, 0.06, 0.1), fur, s * 0.25, 1.9, 0.7)
-    ear.rotation.z = s * 0.4
-    g.add(ear)
-    // antlers: a main beam and two tines
-    const beam = mesh(new CylinderGeometry(0.03, 0.04, 0.6, 5), mat('#e8d6b0'), s * 0.2, 2.15, 0.7)
-    beam.rotation.z = -s * 0.5
-    const t1 = mesh(new CylinderGeometry(0.025, 0.03, 0.3, 5), mat('#e8d6b0'), s * 0.32, 2.3, 0.82)
-    t1.rotation.x = 0.6
-    const t2 = mesh(new CylinderGeometry(0.025, 0.03, 0.25, 5), mat('#e8d6b0'), s * 0.42, 2.38, 0.66)
-    g.add(beam, t1, t2)
-  }
-  const tail = mesh(new SphereGeometry(0.1, 6, 5), light, 0, 1.15, -0.62)
-  g.add(tail)
-  const legs: Group[] = []
-  for (const [x, z] of [[-0.18, 0.45], [0.18, 0.45], [-0.18, -0.45], [0.18, -0.45]]) {
-    const pivot = new Group()
-    pivot.position.set(x, 0.85, z)
-    pivot.add(mesh(new BoxGeometry(0.12, 0.85, 0.12), fur, 0, -0.42, 0))
-    pivot.add(mesh(new BoxGeometry(0.14, 0.1, 0.16), mat('#2a1a10'), 0, -0.82, 0.02))
-    g.add(pivot)
-    legs.push(pivot)
-  }
-  // a red harness with a bell
-  const harness = mesh(new TorusGeometry(0.33, 0.05, 5, 12), mat('#c3102b'), 0, 1.25, 0.45)
-  g.add(harness)
-  g.add(mesh(new SphereGeometry(0.08, 8, 6), mat('#ffc531', 0.5), 0, 0.98, 0.5))
-  return { group: g, legs }
 }

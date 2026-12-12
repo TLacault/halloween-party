@@ -6,6 +6,7 @@
   import Decor from './Decor.svelte'
   import Sled from './Sled.svelte'
   import Snow from './Snow.svelte'
+  import Rng3D from './Rng3D.svelte'
   import Dice from './Dice.svelte'
   import Ghost from './Ghost.svelte'
   import Clock from './Clock.svelte'
@@ -14,6 +15,7 @@
   import Lineup from './Lineup.svelte'
   import { game } from '../lib/state.svelte'
   import { settings } from '../lib/settings.svelte'
+  import { HW } from '../lib/theme'
 </script>
 
 <CameraRig />
@@ -22,9 +24,10 @@
 <Decor />
 <Clock />
 <Ghost />
-<Snow />
+{#if !HW}<Snow />{/if}
 {#if game.started}
   <Sled />
+  <Rng3D />
   <World gravity={[0, -22, 0]}>
     <Dice />
   </World>

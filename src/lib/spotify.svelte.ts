@@ -1,6 +1,7 @@
 // Spotify through Brain Web's loopback proxy (Vite forwards /spotify to it). Controls whatever device
 // is active (the desktop app). Every call is best-effort: the game never waits on Spotify.
 import type { Mood } from './rules'
+import { HW } from './theme'
 import { settings } from './settings.svelte'
 
 export const spotify = $state({
@@ -81,7 +82,12 @@ export const previous = () => api('POST', '/me/player/previous').then(poll)
 export const skip = () => api('POST', '/me/player/next').then(poll)
 export const toggle = () => api('PUT', spotify.playing ? '/me/player/pause' : '/me/player/play').then(poll)
 
-const MOOD_QUERY: Partial<Record<Mood, string>> = {
+const MOOD_QUERY: Partial<Record<Mood, string>> = HW ? {
+  mulled: 'halloween metal',
+  aurora: 'halloween party hits',
+  midnight: 'horror movie themes',
+  blizzard: 'dark ambient horror',
+} : {
   mulled: 'christmas jazz',
   aurora: 'christmas party hits',
   midnight: 'epic christmas',
@@ -92,7 +98,7 @@ const MOOD_QUERY: Partial<Record<Mood, string>> = {
 async function findPlaylist(q: string, random = true) {
   const j = await api('GET', '/search', { q, type: 'playlist', limit: '10' })
   const lists = (j?.data?.playlists?.items ?? []).filter(Boolean)
-  const spooky = lists.filter((p: any) => /christmas|noël|noel|xmas|holiday|winter|jingle|santa/i.test(p.name))
+  const spooky = lists.filter((p: any) => (HW ? /hallow|spook|horror|scary|haunt|witch|metal|dark|monster/i : /christmas|noël|noel|xmas|holiday|winter|jingle|santa/i).test(p.name))
   const pool = spooky.length ? spooky : lists
   return pool[random ? Math.floor(Math.random() * Math.min(pool.length, 4)) : 0] as { uri: string } | undefined
 }
@@ -115,7 +121,7 @@ export async function playMood(m: Mood) {
 export async function ensureMusic() {
   await poll()
   if (spotify.playing) return
-  const pick = await findPlaylist('christmas party', false)
+  const pick = await findPlaylist(HW ? 'halloween party' : 'christmas party', false)
   if (pick) {
     homeContext = pick.uri
     await api('PUT', '/me/player/play', undefined, { context_uri: pick.uri })

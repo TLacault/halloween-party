@@ -93,7 +93,7 @@
     gap: 0.3em;
     padding: 0.15em 0.6em;
     border-radius: 999px;
-    background: color-mix(in oklab, var(--c) 30%, #08101f 80%);
+    background: color-mix(in oklab, var(--c) 30%, var(--ink) 80%);
     border: 2px solid var(--c);
     color: #f5efe0;
     font: 700 clamp(13px, 0.9vw, 20px) / 1 'Bricolage Grotesque', sans-serif;

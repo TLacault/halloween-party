@@ -2,6 +2,7 @@
 import * as Tone from 'tone'
 import type { Mood } from './rules'
 import { settings } from './settings.svelte'
+import { HW } from './theme'
 
 let ready = false
 let master: Tone.Volume
@@ -40,7 +41,7 @@ export async function startAudio() {
     oscillator: { type: 'fatsawtooth', count: 3, spread: 30 } as any,
     envelope: { attack: 4, release: 6 },
   }).connect(droneFilter)
-  drone.triggerAttack(['C2', 'G2', 'E3'])
+  drone.triggerAttack(HW ? ['A1', 'E2', 'C3'] : ['C2', 'G2', 'E3'])
 
   const windFilter = new Tone.AutoFilter({ frequency: 0.07, baseFrequency: 300, octaves: 3 }).connect(new Tone.Volume(-30).connect(ambientVerb)).start()
   wind = new Tone.Noise('pink').connect(windFilter).start()
@@ -79,7 +80,13 @@ const ok = () => ready
 
 export function setMood(m: Mood) {
   if (!ok()) return
-  const notes: Record<Mood, string[]> = {
+  const notes: Record<Mood, string[]> = HW ? {
+    night: ['A1', 'E2', 'C3'],
+    mulled: ['F1', 'B1', 'F2'],
+    blizzard: ['C1', 'F#1', 'C2'],
+    aurora: ['A1', 'E2', 'A2'],
+    midnight: ['D1', 'A1', 'F2'],
+  } : {
     night: ['C2', 'G2', 'E3'],
     mulled: ['F1', 'C2', 'A2'],
     blizzard: ['C1', 'F#1', 'C2'],
@@ -114,6 +121,7 @@ const raw = {
   },
   hop(i = 0) {
     if (!ok()) return
+    if (HW) return pluck.triggerAttackRelease(['C4', 'D4', 'E4', 'G4', 'A4', 'C5'][i % 6], '16n')
     pluck.triggerAttackRelease(['E4', 'E4', 'E4', 'G4', 'C4', 'D4'][i % 6], '16n')
     for (let k = 0; k < 3; k++) bells.triggerAttackRelease('32n', now() + k * 0.06, 0.6 - k * 0.15)
   },

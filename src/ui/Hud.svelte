@@ -20,7 +20,7 @@
 </script>
 
 <aside class="rail left">
-  <h2>{tx('Stars', 'Étoiles')}</h2>
+  <h2>{tx('Ranking', 'Classement')} <small>⭐ {tx('then', 'puis')} 🎁</small></h2>
   <ol>
     {#each ranked as p, i (p.id)}
       <li animate:flip={{ duration: 500 }}><Tomb {p} rank={i + 1} turn={p.id === turnId} /></li>
@@ -62,7 +62,7 @@
     position: fixed;
     top: 0;
     bottom: 0;
-    width: clamp(260px, 17vw, 400px);
+    width: clamp(290px, 19vw, 430px);
     padding: clamp(16px, 1.6vw, 32px);
     display: flex;
     flex-direction: column;
@@ -72,12 +72,18 @@
   }
   .left {
     left: 0;
-    background: linear-gradient(90deg, rgba(8, 16, 31, 0.85), rgba(8, 16, 31, 0));
+    background: linear-gradient(90deg, color-mix(in oklab, var(--ink) 85%, transparent), color-mix(in oklab, var(--ink) 0%, transparent));
   }
   .right {
     right: 0;
     align-items: flex-end;
-    background: linear-gradient(270deg, rgba(8, 16, 31, 0.8), rgba(8, 16, 31, 0));
+    background: linear-gradient(270deg, color-mix(in oklab, var(--ink) 80%, transparent), color-mix(in oklab, var(--ink) 0%, transparent));
+  }
+  h2 small {
+    font-size: 0.75em;
+    letter-spacing: 0.05em;
+    color: var(--bone-dim);
+    margin-left: 8px;
   }
   h2 {
     font: 700 clamp(14px, 1vw, 20px) / 1 var(--label);
@@ -200,7 +206,7 @@
   .toast {
     padding: 10px 18px;
     border-radius: 12px;
-    background: rgba(8, 16, 31, 0.92);
+    background: color-mix(in oklab, var(--ink) 92%, transparent);
     border: 2px solid var(--c);
     font: 700 clamp(14px, 1vw, 20px) var(--label);
     box-shadow: 0 6px 30px rgba(0, 0, 0, 0.5);

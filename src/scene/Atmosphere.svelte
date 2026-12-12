@@ -8,12 +8,19 @@
   import { sfx } from '../lib/audio'
   import type { Mood } from '../lib/rules'
   import { settings } from '../lib/settings.svelte'
+  import { HW } from '../lib/theme'
 
   const lite = settings.gfx === 'low'
   const shadowSize = settings.gfx === 'high' ? 2048 : 1024
 
   type Look = { sky: string; ground: string; hemi: number; moonCol: string; moon: number; fog: string; density: number; moonBall: string; spot: number }
-  const LOOKS: Record<Mood, Look> = {
+  const LOOKS: Record<Mood, Look> = HW ? {
+    night: { sky: '#8a7bff', ground: '#2c1a48', hemi: 1.7, moonCol: '#c4d0ff', moon: 3, fog: '#1a0d33', density: 0.022, moonBall: '#fff2c8', spot: 30 },
+    mulled: { sky: '#ff3030', ground: '#300008', hemi: 1.2, moonCol: '#ff4a3a', moon: 2.6, fog: '#3a0010', density: 0.03, moonBall: '#ff2a1a', spot: 30 },
+    blizzard: { sky: '#7a8a7a', ground: '#101810', hemi: 0.4, moonCol: '#a0b0a0', moon: 0.3, fog: '#3a4a40', density: 0.07, moonBall: '#c0d0c0', spot: 80 },
+    aurora: { sky: '#ff3df2', ground: '#1b0040', hemi: 1.5, moonCol: '#3dfff2', moon: 1.8, fog: '#2a0855', density: 0.016, moonBall: '#ff7af5', spot: 40 },
+    midnight: { sky: '#3dff8a', ground: '#001a0a', hemi: 1.1, moonCol: '#8affc0', moon: 1.8, fog: '#021a0c', density: 0.03, moonBall: '#b8ffd8', spot: 40 },
+  } : {
     night: { sky: '#9fb8ff', ground: '#3a4a6a', hemi: 1.7, moonCol: '#cfe0ff', moon: 2.6, fog: '#14203d', density: 0.02, moonBall: '#fff6dc', spot: 30 },
     mulled: { sky: '#ff7a4a', ground: '#3a1008', hemi: 1.4, moonCol: '#ff9a5a', moon: 2.4, fog: '#3a1210', density: 0.026, moonBall: '#ff8a3a', spot: 30 },
     blizzard: { sky: '#c8d4ea', ground: '#5a6a80', hemi: 0.5, moonCol: '#d0dcf0', moon: 0.4, fog: '#aebbd2', density: 0.075, moonBall: '#e8eef8', spot: 80 },
@@ -22,9 +29,9 @@
   }
 
   const { scene: threeScene } = useThrelte()
-  const fog = new FogExp2('#14203d', 0.02)
+  const fog = new FogExp2(HW ? '#1a0d33' : '#14203d', 0.02)
   threeScene.fog = fog
-  threeScene.background = new Color('#14203d')
+  threeScene.background = new Color(HW ? '#0b0618' : '#14203d')
 
   let hemi: HemisphereLight | undefined = $state()
   let moon: DirectionalLight | undefined = $state()
@@ -69,10 +76,10 @@
 
     // Gusts of the blizzard flash the sky white.
     nextBolt -= dt
-    if (nextBolt < 0 && game.mood === 'blizzard') {
+    if (nextBolt < 0 && (HW ? game.mood !== 'aurora' && game.mood !== 'blizzard' : game.mood === 'blizzard')) {
       flash = 1
-      nextBolt = 4 + Math.random() * 6
-      setTimeout(() => sfx.whoosh(), 100)
+      nextBolt = HW ? 18 + Math.random() * 30 : 4 + Math.random() * 6
+      setTimeout(() => (HW ? sfx.thunder() : sfx.whoosh()), HW ? 300 + Math.random() * 900 : 100)
     }
     if (scene.flash !== lastFlash) (lastFlash = scene.flash), (flash = 1)
     flash = Math.max(0, flash - dt * 3.5)
@@ -119,7 +126,7 @@
 {#if !lite}
   <Stars radius={90} depth={40} count={3000} factor={4} fade speed={0.5} />
   <Sparkles count={160} scale={[34, 4, 22]} position={[0, 1.6, 0]} size={5} speed={0.3} color="#ffd36b" opacity={0.9} />
-  <Sparkles count={60} scale={[30, 2, 18]} position={[0, 0.4, 0]} size={3} speed={0.15} color="#ffffff" opacity={0.7} />
+  <Sparkles count={60} scale={[30, 2, 18]} position={[0, 0.4, 0]} size={3} speed={0.15} color={HW ? '#a35cff' : '#ffffff'} opacity={0.7} />
 {:else}
   <Stars radius={90} depth={40} count={800} factor={4} fade speed={0} />
 {/if}
@@ -127,5 +134,5 @@
 <!-- Ground -->
 <T.Mesh rotation.x={-Math.PI / 2} receiveShadow>
   <T.CircleGeometry args={[60, 64]} />
-  <T.MeshStandardMaterial color="#cdd8e8" roughness={1} />
+  <T.MeshStandardMaterial color={HW ? '#26351f' : '#cdd8e8'} roughness={1} />
 </T.Mesh>

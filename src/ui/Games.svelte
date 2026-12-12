@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { HW } from '../lib/theme'
   import { scale, fade } from 'svelte/transition'
   import { backOut } from 'svelte/easing'
   import type { Panel } from '../lib/state.svelte'
@@ -6,8 +7,8 @@
   import { pendulumAngle } from '../lib/director'
   import { seeded } from '../scene/models'
   import { tx } from '../lib/settings.svelte'
-  import { WHEEL, cardLabel } from '../lib/rules'
   import { md } from './md'
+  import { portraits } from '../scene/portraits.svelte'
 
   let { panel: p, now }: { panel: Panel; now: number } = $props()
 
@@ -30,7 +31,9 @@
   })
 </script>
 
-<div class="scrim" class:dark={p.kind === 'reaction'} transition:fade={{ duration: 150 }}></div>
+{#if p.kind !== 'rng'}
+  <div class="scrim" class:dark={p.kind === 'reaction'} class:light={p.kind === 'hits'} transition:fade={{ duration: 150 }}></div>
+{/if}
 
 {#if p.kind === 'pendulum'}
   {@const a = p.stopped ?? pendulumAngle(p.start, p.speed, now)}
@@ -138,55 +141,32 @@
     <div class="dots">{#each Array(p.target) as _, i}<span class:done={i < p.streak}></span>{/each}</div>
   </div>
 {:else if p.kind === 'rng'}
-  {@const T = { coin: 2200, wheel: 3600, card: 1500, d20: 2400 }[p.type]}
-  {@const k = Math.min(1, (now - p.start) / T)}
-  {@const e = 1 - Math.pow(1 - k, 3)}
-  <div class="game" in:scale={{ start: 0.85, duration: 250, easing: backOut }}>
-    <p class="sub">{p.title || p.who}</p>
-    {#if p.type === 'coin'}
-      <div class="coin-stage">
-        <div class="coin" style="transform: translateY({-Math.sin(Math.PI * k) * 26}vh) rotateX({e * (360 * 8 + (p.value ? 0 : 180))}deg)">
-          <div class="side heads">🎅<small>{tx('HEADS', 'FACE')}</small></div>
-          <div class="side tails">🦌<small>{tx('TAILS', 'PILE')}</small></div>
-        </div>
-      </div>
-    {:else if p.type === 'wheel'}
-      <div class="wheel-wrap">
-        <div class="pointer">▼</div>
-        <svg viewBox="-110 -110 220 220" class="wheel" style="transform: rotate({e * (360 * 5 + 360 - (p.value * 36 + 18))}deg)">
-          {#each WHEEL as seg, i}
-            {@const a0 = ((i * 36 - 90) * Math.PI) / 180}
-            {@const a1 = (((i + 1) * 36 - 90) * Math.PI) / 180}
-            {@const am = (((i + 0.5) * 36 - 90) * Math.PI) / 180}
-            <path d="M0 0 L{Math.cos(a0) * 100} {Math.sin(a0) * 100} A100 100 0 0 1 {Math.cos(a1) * 100} {Math.sin(a1) * 100} Z" fill={seg.drink === 'shot' ? '#1a1020' : seg.gifts ? '#1fbf5f' : i % 2 ? '#e01e3c' : '#f2ead6'} stroke="#ffc531" stroke-width="1.5" />
-            <text x={Math.cos(am) * 68} y={Math.sin(am) * 68} transform="rotate({(i + 0.5) * 36} {Math.cos(am) * 68} {Math.sin(am) * 68})" class="seg" fill={i % 2 || seg.drink === 'shot' || seg.gifts ? '#fff' : '#3a0a12'}>{seg.steps}</text>
-            <text x={Math.cos(am) * 40} y={Math.sin(am) * 40} transform="rotate({(i + 0.5) * 36} {Math.cos(am) * 40} {Math.sin(am) * 40})" class="segi">{seg.drink === 'shot' ? '🥃' : seg.drink ? '🍺' : seg.gifts ? '🎁' : ''}</text>
-          {/each}
-          <circle r="14" fill="#ffc531" stroke="#3a0a12" stroke-width="3" />
-        </svg>
-      </div>
-    {:else if p.type === 'card'}
-      {@const red = p.suit === '♥' || p.suit === '♦'}
-      <div class="pcard-stage">
-        <div class="pcard" style="transform: rotateY({180 - e * 180}deg) translateY({(1 - e) * 20}px)">
-          <div class="pface" class:red>
-            <span class="corner-tl">{cardLabel(p.value)}<br />{p.suit}</span>
-            <span class="mid">{p.suit}</span>
-            <span class="corner-br">{cardLabel(p.value)}<br />{p.suit}</span>
-          </div>
-          <div class="pback">🎄</div>
-        </div>
-      </div>
-    {:else}
-      {@const shown = p.done ? p.value : 1 + (Math.floor(now / (40 + k * k * 260)) * 7919) % 20}
-      <div class="d20" class:crit={p.done && (p.value === 20 || p.value === 1)} style="transform: rotate({(1 - e) * 720}deg) scale({0.8 + e * 0.2})">
-        <svg viewBox="-100 -100 200 200"><polygon points="0,-95 82,-47 82,47 0,95 -82,47 -82,-47" /><polygon class="in" points="0,-58 50,29 -50,29" /></svg>
-        <span>{shown}</span>
-      </div>
+  <!-- The object itself is 3D on the altar: only the label and the result here. -->
+  <div class="rng-top" in:fade={{ duration: 200 }}>{p.title || p.who}</div>
+  {#if p.done}
+    <div class="rng-out" in:scale={{ start: 1.4, duration: 280, easing: backOut }}>{p.outcome}</div>
+  {/if}
+{:else if p.kind === 'hits'}
+  <div class="game hits" in:scale={{ start: 0.85, duration: 280, easing: backOut }} out:fade={{ duration: 150 }}>
+    {#if p.title}
+      <div class="htitle">{#if p.icon}<span>{p.icon}</span>{/if}{p.title}</div>
     {/if}
-    {#if p.done}
-      <div class="outcome" in:scale={{ start: 1.4, duration: 260, easing: backOut }}>{p.outcome}</div>
-    {/if}
+    {#each p.items as h, i}
+      {@const q = byId(h.pid)}
+      <div class="hit {h.tone}" style="--c:{q.color}; animation-delay:{i * 90}ms">
+        <span class="hface">{#if portraits[q.avatar]}<img src={portraits[q.avatar]} alt="" />{/if}</span>
+        <span class="hname">{q.name}</span>
+        <span class="hwhat"><i>{h.icon}</i>{h.text}</span>
+      </div>
+    {/each}
+  </div>
+{:else if p.kind === 'pass'}
+  <div class="game pass" in:scale={{ start: 0.8, duration: 340, easing: backOut }} out:fade={{ duration: 150 }} style="--c:{p.player.color}">
+    <p class="sub">{p.icon} {p.title}</p>
+    <div class="pface">{#if portraits[p.player.avatar]}<img src={portraits[p.player.avatar]} alt="" />{/if}</div>
+    <p class="ptxt">{tx('Remote to', 'Télécommande à')}</p>
+    <h1 class="pname">{p.player.name}</h1>
+    <p class="hint">{tx('Press when ready', 'Appuie quand tu es prêt')}</p>
   </div>
 {:else if p.kind === 'menu'}
   <div class="game menu" in:scale={{ start: 0.9, duration: 260, easing: backOut }}>
@@ -210,7 +190,7 @@
   {@const left = Math.max(0, p.duration - (now - p.start))}
   <div class="game">
     <p class="sub">{p.title} · {p.who}</p>
-    <div class="present" style="--w:{Math.min(1, p.count / 45)}; transform: scale({1 + Math.min(0.6, p.count / 80)}) rotate({Math.sin(now / 40) * Math.min(8, p.count / 4)}deg)">🎁</div>
+    <div class="present" style="--w:{Math.min(1, p.count / 45)}; transform: scale({1 + Math.min(0.6, p.count / 80)}) rotate({Math.sin(now / 40) * Math.min(8, p.count / 4)}deg)">{HW ? '🧟' : '🎁'}</div>
     <div class="big">{p.count}</div>
     <div class="fuse"><div style="width:{(left / p.duration) * 100}%"></div></div>
     <div class="results">{#each p.results as r}<span>{r.name}: <b>{r.score}</b></span>{/each}</div>
@@ -255,7 +235,7 @@
     position: fixed;
     inset: 0;
     z-index: 15;
-    background: radial-gradient(ellipse at center, rgba(8, 16, 31, 0.4), rgba(8, 16, 31, 0.85));
+    background: radial-gradient(ellipse at center, color-mix(in oklab, var(--ink) 40%, transparent), color-mix(in oklab, var(--ink) 85%, transparent));
     pointer-events: none;
   }
   .scrim.dark {
@@ -496,161 +476,146 @@
     background: var(--bone);
     color: var(--ink);
   }
-  /* ─── randomizers ─── */
-  .coin-stage {
-    perspective: 900px;
-    margin: 40px 0 10px;
-  }
-  .coin {
-    position: relative;
-    width: clamp(220px, 16vw, 340px);
-    aspect-ratio: 1;
-    transform-style: preserve-3d;
-  }
-  .side {
-    position: absolute;
-    inset: 0;
-    border-radius: 50%;
-    display: grid;
-    place-items: center;
-    align-content: center;
-    font-size: clamp(90px, 7vw, 150px);
-    line-height: 1;
-    backface-visibility: hidden;
-    background: radial-gradient(circle at 35% 30%, #fff3b0, #ffc531 45%, #b37400);
-    border: 10px solid #e0a100;
-    box-shadow: inset 0 0 0 6px #ffe27a, 0 20px 60px rgba(0, 0, 0, 0.5);
-  }
-  .side small {
-    font: 800 clamp(16px, 1.2vw, 24px) var(--label);
-    color: #5a3a00;
-    letter-spacing: 0.2em;
-  }
-  .side.tails {
-    transform: rotateX(180deg);
-  }
-  .wheel-wrap {
-    position: relative;
-    margin: 10px 0;
-  }
-  .wheel {
-    width: min(58vh, 640px);
-    display: block;
-    filter: drop-shadow(0 20px 50px rgba(0, 0, 0, 0.6));
-  }
-  .pointer {
-    position: absolute;
-    top: -14px;
+  /* ─── randomizers (the objects are 3D) ─── */
+  .rng-top {
+    position: fixed;
+    top: 6vh;
     left: 50%;
     translate: -50% 0;
-    z-index: 2;
-    font-size: clamp(40px, 3vw, 64px);
-    color: #ffc531;
-    text-shadow: 0 0 20px #ffc531, 0 3px 0 #000;
+    z-index: 20;
+    font: 800 clamp(18px, 1.4vw, 30px) var(--label);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--candy);
+    text-shadow: 0 2px 0 #000, 0 0 20px rgba(0, 0, 0, 0.8);
+    pointer-events: none;
   }
-  .seg {
-    font: 800 18px var(--label);
-    text-anchor: middle;
-    dominant-baseline: middle;
-  }
-  .segi {
-    font-size: 14px;
-    text-anchor: middle;
-    dominant-baseline: middle;
-  }
-  .pcard-stage {
-    perspective: 1000px;
-    margin: 20px 0;
-  }
-  .pcard {
-    position: relative;
-    width: clamp(220px, 15vw, 320px);
-    aspect-ratio: 0.7;
-    transform-style: preserve-3d;
-  }
-  .pface,
-  .pback {
-    position: absolute;
-    inset: 0;
+  .rng-out {
+    position: fixed;
+    bottom: 9vh;
+    left: 50%;
+    translate: -50% 0;
+    z-index: 20;
+    padding: 18px 40px;
     border-radius: 22px;
-    backface-visibility: hidden;
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
-  }
-  .pface {
-    background: #fbf7ee;
-    color: #15101c;
-    font: 800 clamp(30px, 2.4vw, 52px) / 1 var(--label);
-  }
-  .pface.red {
-    color: #d0102e;
-  }
-  .corner-tl,
-  .corner-br {
-    position: absolute;
-    text-align: center;
-  }
-  .corner-tl {
-    top: 14px;
-    left: 16px;
-  }
-  .corner-br {
-    bottom: 14px;
-    right: 16px;
-    rotate: 180deg;
-  }
-  .mid {
-    position: absolute;
-    inset: 0;
-    display: grid;
-    place-items: center;
-    font-size: clamp(110px, 8vw, 180px);
-  }
-  .pback {
-    transform: rotateY(180deg);
-    display: grid;
-    place-items: center;
-    font-size: 110px;
-    background: repeating-linear-gradient(45deg, #e01e3c 0 14px, #b0122b 14px 28px);
-    border: 8px solid #fbf7ee;
-  }
-  .d20 {
-    position: relative;
-    width: clamp(240px, 17vw, 360px);
-    aspect-ratio: 1;
-    display: grid;
-    place-items: center;
-    margin: 20px 0;
-  }
-  .d20 svg {
-    position: absolute;
-    inset: 0;
-    fill: #5b2bbf;
-    stroke: #d9c8ff;
-    stroke-width: 4;
-    stroke-linejoin: round;
-    filter: drop-shadow(0 20px 40px rgba(0, 0, 0, 0.6));
-  }
-  .d20 svg .in {
-    fill: #7a4ae0;
-  }
-  .d20 span {
-    position: relative;
-    font: 800 clamp(60px, 5vw, 110px) / 1 var(--label);
-    color: #fff;
-    text-shadow: 0 4px 0 rgba(0, 0, 0, 0.5);
-  }
-  .d20.crit svg {
-    fill: #ffc531;
-    filter: drop-shadow(0 0 60px #ffc531);
-  }
-  .outcome {
-    margin-top: 10px;
-    padding: 14px 30px;
-    border-radius: 18px;
     background: var(--bone);
     color: var(--ink);
-    font: 800 clamp(24px, 2vw, 44px) / 1.1 var(--label);
-    box-shadow: 0 0 50px rgba(255, 197, 49, 0.5);
+    font: 800 clamp(30px, 2.6vw, 56px) / 1.1 var(--label);
+    white-space: nowrap;
+    box-shadow: 0 0 60px rgba(255, 197, 49, 0.55), 0 20px 40px rgba(0, 0, 0, 0.5);
+    pointer-events: none;
+  }
+  /* ─── what just happened ─── */
+  .scrim.light {
+    background: radial-gradient(ellipse at center, color-mix(in oklab, var(--ink) 55%, transparent), color-mix(in oklab, var(--ink) 75%, transparent));
+  }
+  .hits {
+    gap: 14px;
+  }
+  .htitle {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 10px;
+    font: 400 clamp(44px, 4vw, 90px) / 1 var(--display);
+    color: var(--bone);
+    text-shadow: 0 4px 0 #000;
+  }
+  .hit {
+    display: grid;
+    grid-template-columns: auto auto auto;
+    align-items: center;
+    gap: 22px;
+    padding: 12px 34px 12px 12px;
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--ink) 92%, transparent);
+    box-shadow: 0 0 0 3px var(--c), 0 16px 40px rgba(0, 0, 0, 0.5);
+    animation: slam 0.42s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+  }
+  @keyframes slam {
+    from {
+      transform: scale(1.6);
+      opacity: 0;
+    }
+  }
+  .hface {
+    width: clamp(64px, 5vw, 104px);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: color-mix(in oklab, var(--c) 45%, var(--ink));
+    box-shadow: 0 0 0 4px var(--c);
+    overflow: hidden;
+  }
+  .hface img {
+    width: 100%;
+    height: 100%;
+  }
+  .hname {
+    font: 800 clamp(30px, 2.6vw, 58px) / 1 var(--label);
+    color: var(--c);
+    text-transform: uppercase;
+  }
+  .hwhat {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 24px;
+    border-radius: 999px;
+    font: 800 clamp(28px, 2.4vw, 54px) / 1 var(--label);
+    background: var(--bone);
+    color: var(--ink);
+  }
+  .hwhat i {
+    font-style: normal;
+  }
+  .hit.drink .hwhat {
+    background: #ffc531;
+    box-shadow: 0 0 40px rgba(255, 197, 49, 0.7);
+    animation: wobble 0.9s ease-in-out 0.4s 2;
+  }
+  .hit.loss .hwhat {
+    background: var(--blood);
+    color: #fff;
+  }
+  .hit.gain .hwhat {
+    background: var(--slime);
+  }
+  .hit.block .hwhat {
+    background: #5cc8ff;
+  }
+  @keyframes wobble {
+    25% {
+      transform: rotate(-4deg) scale(1.06);
+    }
+    75% {
+      transform: rotate(4deg) scale(1.06);
+    }
+  }
+  .pass .pface {
+    width: clamp(150px, 12vw, 260px);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    margin: 18px 0 6px;
+    background: color-mix(in oklab, var(--c) 45%, var(--ink));
+    box-shadow: 0 0 0 6px var(--c), 0 0 80px var(--c);
+    overflow: hidden;
+  }
+  .pass .pface img {
+    width: 100%;
+    height: 100%;
+  }
+  .ptxt {
+    margin: 10px 0 0;
+    font: 700 clamp(18px, 1.3vw, 28px) var(--label);
+    text-transform: uppercase;
+    letter-spacing: 0.25em;
+    color: var(--bone-dim);
+  }
+  .pname {
+    color: var(--c);
+    margin: 0 0 10px;
+    font-size: clamp(80px, 8vw, 180px);
+    text-shadow: 0 0 60px var(--c), 0 6px 0 #000;
   }
   /* ─── menu ─── */
   .menu {

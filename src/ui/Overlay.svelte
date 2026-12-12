@@ -1,8 +1,9 @@
 <script lang="ts">
+  import { I } from '../lib/theme'
   import { scale, fade } from 'svelte/transition'
   import { backOut } from 'svelte/easing'
   import { ui, scene, byId, game } from '../lib/state.svelte'
-  import { md } from './md'
+  import { md, splitCard } from './md'
   import { tx, tr } from '../lib/settings.svelte'
   import { BOARD, TILE_INFO, superDie } from '../lib/rules'
   import { RNG_INFO } from '../lib/director'
@@ -56,14 +57,15 @@
         <div class="flipper" style="--t:{TONE[p.tone]}; --tilt:{((p.flip ?? 0.5) - 0.5) * 6}deg" out:scale={{ start: 0.9, duration: 160 }}>
         <div class="back" aria-hidden="true">
           {@render corners()}
-          <div class="sigil">🎄</div>
+          <div class="sigil">{I.back}</div>
         </div>
         <article class="card">
           {@render corners()}
           {#if p.sub}<p class="sub">{p.sub}</p>{/if}
           <div class="icon">{p.icon}</div>
           <h1>{p.title}</h1>
-          <p class="body">{@html md(p.body)}</p>
+          {#if splitCard(p.body, !!p.a).flavor}<p class="flavor">{splitCard(p.body, !!p.a).flavor}</p>{/if}
+          <div class="body"><p>{@html md(splitCard(p.body, !!p.a).action)}</p></div>
           {#if p.a}
             <div class="choices">
               <div class="choice"><kbd>A</kbd>{p.a}</div>
@@ -83,7 +85,7 @@
         <div class="who">
           <div class="portrait">{#if portraits[p.player.avatar]}<img src={portraits[p.player.avatar]} alt="" />{/if}</div>
           <div>
-            <p class="your">{tx('at the reins', 'aux rênes')} · {p.player.stars} ⭐ · {p.player.gifts} 🎁{#if p.player.items.length} · {p.player.items.map((k) => ITEMS[k].icon).join(' ')}{/if}</p>
+            <p class="your">{tx('at the reins', 'aux rênes')} · {p.player.stars} {I.star} · {p.player.gifts} {I.gift}{#if p.player.items.length} · {p.player.items.map((k) => ITEMS[k].icon).join(' ')}{/if}</p>
             <h1>{p.player.name}</h1>
           </div>
         </div>
@@ -94,10 +96,10 @@
             <div class="rt" class:star={i === game.star} style="--tc:{info.color}">
               <span class="rn">{k + 1}</span>
               <span class="ri">{info.icon}</span>
-              <span class="rp">{i === game.star ? '⭐' : game.piles[i] > 0 ? `🎁${game.piles[i]}` : game.piles[i] < 0 ? '🪨' : ''}</span>
+              <span class="rp">{i === game.star ? I.star : game.piles[i] > 0 ? `${I.gift}${game.piles[i]}` : game.piles[i] < 0 ? I.coal : ''}</span>
             </div>
           {/each}
-          {#if toStar > 12}<div class="far">⭐ {tx(`in ${toStar}`, `dans ${toStar}`)}</div>{/if}
+          {#if toStar > 12}<div class="far">{I.star} {tx(`in ${toStar}`, `dans ${toStar}`)}</div>{/if}
         </div>
         <div class="choices">
           <div class="choice"><kbd>A</kbd><span class="opt">🎲 {tx('Your die', 'Ton dé')}<small>{faces.join(' · ')}</small></span></div>
@@ -144,7 +146,7 @@
               <span class="pos">{i === 0 ? '👑' : i === p.ranking.length - 1 ? '🪨' : i + 1}</span>
               <span class="nm">{q.name}</span>
               <span class="st">🍺 {q.sips} · 🥃 {q.shots} · 🍻 {q.bottoms}</span>
-              <span class="sl">{q.stars} ⭐ · {q.gifts} 🎁</span>
+              <span class="sl">{q.stars} {I.star} · {q.gifts} {I.gift}</span>
             </li>
           {/each}
         </ol>
@@ -174,11 +176,11 @@
     position: fixed;
     inset: 0;
     z-index: 15;
-    background: radial-gradient(ellipse at center, rgba(8, 16, 31, 0.35), rgba(8, 16, 31, 0.8));
+    background: radial-gradient(ellipse at center, color-mix(in oklab, var(--ink) 35%, transparent), color-mix(in oklab, var(--ink) 80%, transparent));
     pointer-events: none;
   }
   .scrim.light {
-    background: radial-gradient(ellipse at center, rgba(8, 16, 31, 0), rgba(8, 16, 31, 0.55));
+    background: radial-gradient(ellipse at center, color-mix(in oklab, var(--ink) 0%, transparent), color-mix(in oklab, var(--ink) 55%, transparent));
   }
   .card-wrap {
     position: fixed;
@@ -252,8 +254,8 @@
   }
   .card {
     position: relative;
-    width: min(620px, 36vw);
-    min-height: min(70vh, 760px);
+    width: min(600px, 34vw);
+    min-height: min(52vh, 560px);
     padding: clamp(28px, 2.5vw, 52px);
     border-radius: 28px;
     background:
@@ -276,7 +278,7 @@
     margin: 0 0 8px;
   }
   .icon {
-    font-size: clamp(80px, 7vw, 150px);
+    font-size: clamp(56px, min(7vw, 12vh), 150px);
     line-height: 1.1;
     filter: drop-shadow(0 0 30px color-mix(in oklab, var(--t, #fff) 60%, transparent));
     animation: bob 3s ease-in-out infinite;
@@ -290,18 +292,31 @@
     }
   }
   h1 {
-    font: 400 clamp(38px, 3.2vw, 72px) / 0.95 var(--display);
+    font: 400 clamp(30px, min(3.2vw, 7vh), 72px) / 0.95 var(--display);
     margin: 12px 0 16px;
     color: var(--bone);
     text-wrap: balance;
   }
+  .flavor {
+    margin: 0 0 14px;
+    font-size: clamp(14px, 1vw, 20px);
+    font-style: italic;
+    color: var(--bone-dim);
+    text-wrap: balance;
+  }
   .body {
-    font-size: clamp(20px, 1.55vw, 34px);
-    line-height: 1.35;
-    color: #e6dcc6;
-    margin: 0;
+    font: 600 clamp(20px, min(1.8vw, 3.6vh), 40px) / 1.25 var(--label);
+    color: var(--bone);
     flex: 1;
-    text-wrap: pretty;
+    display: grid;
+    place-items: center;
+    text-wrap: balance;
+  }
+  .body p {
+    margin: 0;
+  }
+  .body :global(strong) {
+    color: var(--t);
   }
   .hint {
     margin: 24px 0 0;
@@ -383,7 +398,7 @@
     width: clamp(110px, 9vw, 190px);
     aspect-ratio: 1;
     border-radius: 50%;
-    background: radial-gradient(circle at 50% 35%, color-mix(in oklab, var(--c) 70%, #fff 10%), color-mix(in oklab, var(--c) 30%, #08101f));
+    background: radial-gradient(circle at 50% 35%, color-mix(in oklab, var(--c) 70%, #fff 10%), color-mix(in oklab, var(--c) 30%, var(--ink)));
     box-shadow: 0 0 0 5px var(--c), 0 0 60px var(--c);
     animation: pop 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
     flex-shrink: 0;
@@ -432,7 +447,7 @@
     width: clamp(54px, 4.2vw, 84px);
     padding: 6px 0 8px;
     border-radius: 12px;
-    background: color-mix(in oklab, var(--tc) 22%, #08101f 85%);
+    background: color-mix(in oklab, var(--tc) 22%, var(--ink) 85%);
     border-bottom: 4px solid var(--tc);
   }
   .rt.star {
@@ -490,7 +505,7 @@
     padding: 14px 26px;
     border-radius: 16px;
     border: 3px solid var(--c);
-    background: rgba(8, 16, 31, 0.85);
+    background: color-mix(in oklab, var(--ink) 85%, transparent);
     font: 700 clamp(18px, 1.4vw, 30px) var(--label);
     opacity: 0.55;
     transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.15s, background 0.15s;

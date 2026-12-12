@@ -6,7 +6,7 @@ import {
   drinkLabel, placeStar, ranking, resolveDrink, scatterPiles, steal as stealRule, superDie, tickRound, walk,
   type Drink, type Item, type Mood, type Player, type Rng, type Segment,
 } from './rules'
-import { game, ui, scene, toast, byId, current, save, clearSave, rollDice, type Tone, type Result } from './state.svelte'
+import { game, ui, scene, toast, byId, current, save, clearSave, rollDice, rng3d, type Tone, type Result, type Hit } from './state.svelte'
 import { nextButton, nextButtonOr, type Btn } from './input'
 import { sfx, setMood as audioMood, setTension } from './audio'
 import { say, speakable } from './voice.svelte'
@@ -55,8 +55,29 @@ async function waitButton() {
   return nextButton()
 }
 
+// ─── What just happened: every drink, gift, theft and item lands in a queue, shown big on screen ──
+let pending: Hit[] = []
+const queue = (p: Player, icon: string, text: string, tone: Hit['tone']) => pending.push({ pid: p.id, icon: tr(icon), text, tone })
+
+/** Shows everything queued since the last popup, then moves on (or on a button press). */
+async function flush(title?: string, icon?: string) {
+  if (!pending.length && !title) return
+  const items = pending
+  pending = []
+  ui.panel = { kind: 'hits', title, icon: icon && tr(icon), items }
+  if (items.some((h) => h.tone === 'drink')) sfx.bad()
+  else if (items.some((h) => h.tone === 'gain' || h.tone === 'item')) sfx.good()
+  const drinks = items.filter((h) => h.tone === 'drink').map((h) => `${byId(h.pid).name} : ${h.text}`)
+  if (drinks.length && settings.readCards) say(speakable(drinks.join('. ')), { interrupt: true, subtitle: false })
+  await sleep(350)
+  await nextButtonOr(1600 + items.length * 650)
+  ui.panel = null
+  await sleep(150)
+}
+
 async function announce(o: { title: string; body: string; icon: string; tone?: Tone; speak?: string | false; sub?: string }) {
-  ui.panel = { kind: 'card', title: o.title, body: o.body, icon: o.icon, tone: o.tone ?? 'neutral', sub: o.sub, flip: Math.random() }
+  await flush()
+  ui.panel = { kind: 'card', title: o.title, body: o.body, icon: tr(o.icon), tone: o.tone ?? 'neutral', sub: o.sub, flip: Math.random() }
   SOUND[o.tone ?? 'neutral']()
   readAloud(o.title, o.body, o.speak)
   await waitButton()
@@ -64,7 +85,8 @@ async function announce(o: { title: string; body: string; icon: string; tone?: T
 }
 
 async function choose(o: { title: string; body: string; icon: string; a: string; b: string; tone?: Tone; speak?: string | false; sub?: string }): Promise<Btn> {
-  ui.panel = { kind: 'card', title: o.title, body: o.body, icon: o.icon, tone: o.tone ?? 'neutral', sub: o.sub, a: o.a, b: o.b, flip: Math.random() }
+  await flush()
+  ui.panel = { kind: 'card', title: o.title, body: o.body, icon: tr(o.icon), tone: o.tone ?? 'neutral', sub: o.sub, a: o.a, b: o.b, flip: Math.random() }
   SOUND[o.tone ?? 'neutral']()
   readAloud(o.title, o.body, o.speak, [o.a, o.b])
   const b = await waitButton()
@@ -75,6 +97,7 @@ async function choose(o: { title: string; body: string; icon: string; a: string;
 const confirm = async (title: string, body: string, icon: string, yes = tx('Yes', 'Oui'), no = tx('No', 'Non')) => (await choose({ title, body, icon, a: yes, b: no })) === 'A'
 
 async function pickFrom(title: string, body: string, icon: string, ids: string[]): Promise<Player> {
+  await flush()
   const panel = { kind: 'pick' as const, title, body, icon, ids, index: 0 }
   ui.panel = panel
   readAloud(title, body)
@@ -97,6 +120,7 @@ const pick = (title: string, body: string, icon: string, exclude: string[] = [])
 
 /** A vertical list: B moves down, A takes it. Options marked `off` are skipped. Returns the index. */
 async function menu(title: string, body: string, icon: string, options: { icon: string; label: string; sub?: string; off?: boolean }[]) {
+  await flush()
   const first = options.findIndex((o) => !o.off)
   const panel = { kind: 'menu' as const, title, body, icon, options, index: Math.max(0, first) }
   ui.panel = panel
@@ -118,9 +142,9 @@ function drink(who: Player | Player[], d: Drink, why?: string) {
   for (const p of [who].flat()) {
     for (const h of resolveDrink(game, p.id, d, why)) {
       const q = byId(h.id)
-      const what = h.drink === 0 ? tx('blocked', 'bloqué') : drinkLabel(h.drink, fr())
+      const what = h.drink === 0 ? tx('blocked by the stocking', 'bloqué par la chaussette') : drinkLabel(h.drink, fr())
       const icon = h.drink === 0 ? '🧦' : h.drink === 'shot' ? '🥃' : h.drink === 'bottoms' ? '🍻' : '🍺'
-      toast(`${icon} ${what}${h.why ? ` · ${h.why}` : ''}`, q.color, q.id)
+      queue(q, icon, `${what}${h.why ? ` · ${h.why}` : ''}`, h.drink === 0 ? 'block' : 'drink')
     }
   }
 }
@@ -128,24 +152,29 @@ function drink(who: Player | Player[], d: Drink, why?: string) {
 function gifts(who: Player | Player[], n: number) {
   const amount = n > 0 && game.mood === 'midnight' ? n * 2 : n
   // The leaderboard animates the change itself (floating +/− on the player's tag).
-  for (const p of [who].flat()) p.gifts = Math.max(0, p.gifts + amount)
+  for (const p of [who].flat()) {
+    const before = p.gifts
+    p.gifts = Math.max(0, p.gifts + amount)
+    const d = p.gifts - before
+    if (d) queue(p, '🎁', `${d > 0 ? '+' : '−'}${Math.abs(d)}`, d > 0 ? 'gain' : 'loss')
+  }
 }
 
 function steal(from: Player, to: Player, n: number) {
   const k = stealRule(from, to, n)
-  if (k) sfx.whoosh(), toast(`🫳 ${to.name} ← ${G(k)}`, to.color, to.id)
-  else if (n > 0) toast(`🧦 ${tx('blocked', 'bloqué')}`, from.color, from.id)
+  if (k) sfx.whoosh(), queue(to, '🫳', tx(`steals ${G(k)} from ${from.name}`, `vole ${G(k)} à ${from.name}`), 'gain')
+  else if (n > 0) queue(from, '🧦', tx('theft blocked', 'vol bloqué'), 'block')
   return k
 }
 
 function give(p: Player, item: Item) {
   if (item === 'stocking') {
     p.effects.push({ kind: 'shield', rounds: 99, label: tx('🧦 Stocking', '🧦 Chaussette') })
-    return toast(`🧦 ${tx('shield', 'bouclier')}`, p.color, p.id)
+    return queue(p, '🧦', tx('Armoured stocking: next drink or theft blocked', 'Chaussette blindée : prochaine boisson ou vol bloqué'), 'item')
   }
-  if (p.items.length >= MAX_ITEMS) return gifts(p, 3), toast(`🎒 ${tx('full: +3 gifts', 'plein : +3 cadeaux')}`, p.color, p.id)
+  if (p.items.length >= MAX_ITEMS) return gifts(p, 3)
   p.items.push(item)
-  toast(`${C.ITEMS[item].icon} ${tr(C.ITEMS[item].name)}`, p.color, p.id)
+  queue(p, C.ITEMS[item].icon, tr(C.ITEMS[item].name), 'item')
 }
 
 function scare() {
@@ -178,18 +207,17 @@ async function move(steps: number, driver = current()) {
     if (pile > 0) {
       game.piles[game.pos] = 0
       gifts(driver, pile)
-      sfx.good()
-      toast(`🎁 +${pile}`, driver.color, driver.id)
+      await flush(tx('Gifts on the road!', 'Des cadeaux sur la route !'), '🎁')
     } else if (pile < 0) {
       game.piles[game.pos] = 0
       gifts(driver, -2)
       drink(driver, 2, '🪨')
-      sfx.bad()
       say(C.say.coal(driver.name))
+      await flush(tx('Coal!', 'Du charbon !'), '🪨')
     }
     if (game.pos === game.star) await starStop(driver)
   }
-  if (lapped) say(C.say.lap(driver.name)), gifts(driver, LAP_BONUS)
+  if (lapped) say(C.say.lap(driver.name)), gifts(driver, LAP_BONUS), await flush(tx('North Pole lap', 'Tour du Pôle Nord'), '🏠')
   await sleep(250)
 }
 
@@ -224,6 +252,7 @@ async function starStop(p: Player) {
 }
 
 async function moveStar() {
+  await flush()
   placeStar(game)
   sfx.whoosh()
   toast(`⭐ ${tx('the star moved', 'l\'étoile a bougé')}`, '#ffd23f')
@@ -231,24 +260,34 @@ async function moveStar() {
 }
 
 async function teleport(pos: number) {
+  await flush()
   sfx.whoosh()
   game.pos = pos
   await sleep(1100)
 }
 
 // ─── On-screen randomizers ─────────────────────────────────────────────────
-const SPIN_MS = { coin: 2200, wheel: 3600, card: 1500, d20: 2400 }
+const SPIN_MS = { coin: 2400, wheel: 4200, card: 1800, d20: 2600 }
 
+/** The 3D coin, roulette, card or d20 on the altar. The camera zooms in, the result shows underneath. */
 async function showRng(type: 'coin' | 'wheel' | 'card' | 'd20', value: number, outcome: string, who = current().name, title = '', suit?: (typeof SUITS)[number]) {
-  ui.panel = { kind: 'rng', title, who, type, value, suit, start: performance.now(), done: false, outcome }
+  await flush()
+  scene.diceZoom = true
+  await sleep(600)
+  Object.assign(rng3d, { type, value, suit: suit ?? '♥', start: performance.now(), duration: SPIN_MS[type] })
+  ui.panel = { kind: 'rng', title, who, done: false, outcome }
   sfx.dice()
   const ticker = setInterval(() => sfx.tick(), type === 'wheel' ? 140 : 220)
   await sleep(SPIN_MS[type])
   clearInterval(ticker)
   ;(ui.panel as { done: boolean }).done = true
   sfx.gong()
-  await sleep(1700)
+  await sleep(500)
+  await nextButtonOr(2200)
   ui.panel = null
+  rng3d.type = null
+  scene.diceZoom = false
+  await sleep(300)
 }
 
 async function coin(title: string) {
@@ -310,6 +349,7 @@ async function roll(p: Player, rng: Rng, twice = false): Promise<number> {
     const cursed = game.players.filter((x) => x.effects.some((e) => e.kind === 'six'))
     if (cursed.length) say(C.say.six()), drink(cursed, 2, '6️⃣')
   }
+  await flush()
   return seg.steps
 }
 
@@ -351,7 +391,7 @@ function ctx(me: Player): Ctx {
     me, game, others: game.players.filter((p) => p !== me),
     announce, choose, confirm, pick, drink, gifts, steal, give,
     effect: (p, e) => p.effects.push(e),
-    handOut: (n) => ((me.given += n), toast(`🎁 ${tx('hand out', 'distribue')} ${n}`, me.color, me.id)),
+    handOut: (n) => ((me.given += n), queue(me, '🍺', tx(`hands out ${n} sips`, `distribue ${n} gorgées`), 'item')),
     move: (n) => move(n, me), teleport, moveStar, coin, d20, timer, mood, scare, say,
   }
 }
@@ -367,12 +407,15 @@ async function playCard(card: Card, me: Player, kind: string, flavor?: string) {
 }
 
 // ─── Mini-games: one player at a time, the remote goes round ──────────────
-const passTo = (p: Player, g: Minigame) =>
-  announce({
-    title: tr(C.MINIGAMES[g].title),
-    body: tx(`Remote to **${p.name}**.\n${tr(C.MINIGAMES[g].text)}`, `Télécommande à **${p.name}**.\n${tr(C.MINIGAMES[g].text)}`),
-    icon: C.MINIGAMES[g].icon, speak: tx(`${p.name}. Your go.`, `${p.name}. À toi.`), sub: tx('Press when ready', 'Appuie quand tu es prêt'),
-  })
+/** "Remote to Tim": just the name and the game, the rules were on the intro card. */
+async function passTo(p: Player, g: Minigame) {
+  await flush()
+  ui.panel = { kind: 'pass', player: p, title: tr(C.MINIGAMES[g].title), icon: C.MINIGAMES[g].icon }
+  say(tx(`${p.name}. Your go.`, `${p.name}. À toi.`), { interrupt: true })
+  await waitButton()
+  ui.panel = null
+  await sleep(200)
+}
 
 export const pendulumAngle = (start: number, speed: number, t: number) => Math.sin(((t - start) / 1000) * speed) * 1.1
 
@@ -923,7 +966,7 @@ async function naughty(p: Player) {
     scare()
     gifts(p, -3)
     drink(p, 'shot')
-    if (n === 1 && p.stars > 0) p.stars--, toast(`⭐ −1`, p.color, p.id)
+    if (n === 1 && p.stars > 0) p.stars--, queue(p, '⭐', tx('Krampus takes a star', 'Krampus prend une étoile'), 'loss')
   }
 }
 
@@ -988,6 +1031,7 @@ async function resolveTile(p: Player, depth = 0) {
       return duel(p)
     case 'chimney':
       say(C.say.chimney(p.name))
+      await flush(tx('Down the chimney! The sleigh pops out somewhere else', 'Par la cheminée ! Le traîneau ressort ailleurs'), '🧱')
       await teleport(C.randInt(1, BOARD.length - 1))
       if (depth < 1) return resolveTile(p, depth + 1)
       return
@@ -1046,8 +1090,10 @@ async function takeTurn(p: Player) {
     await announce({ title: tx('The reindeer refuse', 'Les rennes refusent'), body: tx('**0.** The sleigh doesn\'t move.', '**0.** Le traîneau ne bouge pas.'), icon: '🦌', tone: 'bad' })
     return
   }
+  await flush(tx(`The sleigh moves ${steps}`, `Le traîneau avance de ${steps}`), '🛷')
   await move(steps, p)
   await resolveTile(p)
+  await flush()
 }
 
 const EVENTS = ['mulled', 'blizzard', 'aurora', 'avalanche', 'tax', 'santa', 'never', 'bauble', 'vote', 'star']
@@ -1063,7 +1109,7 @@ async function roundEvent() {
   if (e === 'aurora') return mood('aurora', 1)
   if (e === 'avalanche') {
     const intro = tr(C.EVENT_INTRO.avalanche)
-    await announce({ title: tx('Avalanche', 'Avalanche'), body: intro + tx('\n**The sleigh is thrown somewhere else.**', '\n**Le traîneau est projeté ailleurs.**'), icon: '🏔️', tone: 'scary', speak: intro })
+    await announce({ title: tx('Avalanche', 'Avalanche'), body: tx('**The sleigh is thrown somewhere else.**', '**Le traîneau est projeté ailleurs.**'), icon: '🏔️', tone: 'scary', speak: intro })
     scene.shake++
     return teleport(C.randInt(1, BOARD.length - 1))
   }
@@ -1104,6 +1150,7 @@ async function roundEvent() {
 async function endRound() {
   const before = game.mood
   await roundMinigame()
+  await flush()
   tickRound(game)
   if (before !== 'night' && game.mood === 'night') audioMood('night'), playMood('night')
   game.round++
@@ -1114,6 +1161,7 @@ async function endRound() {
   toast(`🕰️ ${String(t.h).padStart(2, '0')}:${String(t.m).padStart(2, '0')} · ${tx('round', 'tour')} ${game.round}/${game.rounds}`, '#ffd27a')
   if (game.round === game.rounds) return mood('midnight', 1)
   if (game.round > 1 && Math.random() < 0.35) await roundEvent()
+  await flush()
 }
 
 /** Mario Party style: three bonus stars handed out before the count. Ties all get it. */
@@ -1149,6 +1197,7 @@ async function finale() {
     icon: '🪨', tone: 'bad', speak: tx(`${last.name}. Into the sack. Bottoms up.`, `${last.name}. Dans le sac. Cul sec.`),
   })
   drink(last, 'bottoms')
+  await flush()
   scene.celebrate++
   sfx.good()
   say(tx(`${r[0].name} rules the sleigh.`, `${r[0].name} est le roi du traîneau.`))
@@ -1169,8 +1218,8 @@ export async function runGame() {
     await announce({
       title: tx('Krampus Stole the Sleigh', 'Krampus a volé le traîneau'),
       body: tx(
-        `It's **9 PM**, everyone's aboard. Take turns at the reins: the driver grabs every 🎁 on the road and dodges the 🪨 coal.\nBuy **⭐ stars** for **${STAR_PRICE} 🎁**. At **midnight**, most stars wins and the last one goes **bottoms up**.\n**A**: your character die · **B**: the wild randomizer of the moment.`,
-        `Il est **21 h**, tout le monde est à bord. Chacun son tour aux rênes : le conducteur ramasse les 🎁 sur la route et évite le 🪨 charbon.\nAchetez des **⭐ étoiles** pour **${STAR_PRICE} 🎁**. À **minuit**, le plus d'étoiles gagne et le dernier boit **cul sec**.\n**A** : ton dé de personnage · **B** : le hasard sauvage du moment.`,
+        `Grab the 🎁 on the road. **${STAR_PRICE} 🎁 = 1 ⭐.** Most ⭐ at midnight wins, last one goes **bottoms up**.\n**A** your die · **B** the wild one`,
+        `Ramasse les 🎁 sur la route. **${STAR_PRICE} 🎁 = 1 ⭐.** Le plus de ⭐ à minuit gagne, le dernier boit **cul sec**.\n**A** ton dé · **B** le hasard sauvage`,
       ),
       icon: '🛷', tone: 'party',
       speak: tx('Welcome aboard, little elves. At midnight, I count the stars. The poorest one goes in my sack.', 'Bienvenue à bord, petits lutins. À minuit, je compte les étoiles. Le plus pauvre finit dans mon sac.'),

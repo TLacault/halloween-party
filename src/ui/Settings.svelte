@@ -7,8 +7,9 @@
   import { spotify, ensureMusic, skip, previous, toggle, setMusicVolume } from '../lib/spotify.svelte'
   import { learnKey, learnedKeys } from '../lib/input'
   import { game, clearSave } from '../lib/state.svelte'
+  import Catalog from './Catalog.svelte'
 
-  let tab = $state<'general' | 'audio' | 'music' | 'gfx'>('general')
+  let tab = $state<'general' | 'audio' | 'music' | 'gfx' | 'cards'>('general')
   let keys = $state({ ...learnedKeys() })
   let learning = $state<'' | 'A' | 'B'>('')
   let quitting = $state(false)
@@ -40,6 +41,7 @@
     ['audio', tx('Sound', 'Son')],
     ['music', tx('Music', 'Musique')],
     ['gfx', tx('Graphics', 'Graphismes')],
+    ['cards', tx('All cards', 'Toutes les cartes')],
   ] as const)
 
   const fullscreen = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())
@@ -135,6 +137,8 @@
             <button class="btn" onclick={async () => (await startAudio(), say(tx('Ho ho ho. Welcome aboard, little elves.', 'Ho ho ho. Bienvenue à bord, petits lutins.')))}>{tx('Test voice', 'Tester la voix')}</button>
           </div>
         </div>
+      {:else if tab === 'cards'}
+        <Catalog />
       {:else if tab === 'music'}
         <div class="music">
           {#if spotify.art}<img src={spotify.art} alt="" />{:else}<div class="noart">♪</div>{/if}
@@ -203,7 +207,7 @@
     overflow: auto;
     padding: clamp(20px, 2.4vw, 40px);
     border-radius: 24px;
-    background: linear-gradient(180deg, #1c1033, #0d0719);
+    background: linear-gradient(180deg, var(--ink-2), var(--ink));
     border: 2px solid rgba(163, 92, 255, 0.5);
     box-shadow: 0 30px 100px rgba(0, 0, 0, 0.6), 0 0 60px rgba(163, 92, 255, 0.2);
     color: var(--bone);

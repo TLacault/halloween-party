@@ -1,10 +1,12 @@
 // Everything the host can tweak from the Escape menu. Persisted per browser.
 export type Lang = 'fr' | 'en'
 export type Gfx = 'low' | 'medium' | 'high'
+export type Theme = 'xmas' | 'halloween'
 
 const KEY = 'midnight-crypt-settings'
 const defaults = {
   lang: 'fr' as Lang,
+  theme: 'xmas' as Theme, // fixed for the page's life: changing it reloads (see theme.ts)
   master: 0.8,
   sfx: 0.8,
   ambient: 0.6,
@@ -36,5 +38,8 @@ export function persist() {
 
 /** A string in both languages: [english, french]. */
 export type Tx = string | readonly [string, string]
-export const tr = (t: Tx) => (typeof t === 'string' ? t : t[settings.lang === 'fr' ? 1 : 0])
-export const tx = (en: string, fr: string) => (settings.lang === 'fr' ? fr : en)
+/** The theme's vocabulary (theme.ts), applied to every displayed string. Christmas is the source language. */
+let skin = (s: string) => s
+export const setSkin = (f: (s: string) => string) => (skin = f)
+export const tr = (t: Tx) => skin(typeof t === 'string' ? t : t[settings.lang === 'fr' ? 1 : 0])
+export const tx = (en: string, fr: string) => skin(settings.lang === 'fr' ? fr : en)

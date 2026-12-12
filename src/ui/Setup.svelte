@@ -1,9 +1,10 @@
 <script lang="ts">
+  import { I, HW, THEME, THEMES, setTheme } from '../lib/theme'
   import { game, lobby, loadSave, clearSave, scene } from '../lib/state.svelte'
   import { startAudio, sfx } from '../lib/audio'
   import { voiceStatus, say } from '../lib/voice.svelte'
   import { spotify } from '../lib/spotify.svelte'
-  import { settings, menu, tx } from '../lib/settings.svelte'
+  import { settings, menu, tx, tr } from '../lib/settings.svelte'
   import { runGame } from '../lib/director'
   import { onButton } from '../lib/input'
   import { ranking, clockTime, BOARD } from '../lib/rules'
@@ -64,7 +65,7 @@
     <p class="sub">{tx(`Round ${saved.round} of ${saved.rounds}`, `Tour ${saved.round} sur ${saved.rounds}`)} · {tx('next up', 'au tour de')} <strong>{saved.players[saved.turn]?.name}</strong></p>
     <ol>
       {#each ranking(saved.players) as p}
-        <li style="--c:{p.color}"><span class="dot"></span>{p.name}<b>{p.stars} ⭐ {p.gifts} 🎁</b></li>
+        <li style="--c:{p.color}"><span class="dot"></span>{p.name}<b>{p.stars} {I.star} {p.gifts} {I.gift}</b></li>
       {/each}
     </ol>
     <div class="actions">
@@ -75,11 +76,24 @@
 {:else if !opening}
   <div class="logo" data-ui>
     <p class="kicker">{tx('A Christmas drinking game · everyone in one sleigh', 'Un jeu à boire de Noël · tout le monde dans le traîneau')}</p>
-    <h1>{tx('Midnight', 'Le Traîneau')} <span>{tx('Sleigh', 'de Minuit')}</span></h1>
+    {#if HW}
+      <h1>{tx('Midnight', 'La Crypte')} <span>{tx('Crypt', 'de Minuit')}</span></h1>
+    {:else}
+      <h1>{tx('Midnight', 'Le Traîneau')} <span>{tx('Sleigh', 'de Minuit')}</span></h1>
+    {/if}
     <p class="hint">{tx('Name your monsters on their tags · ◀ ▶ to change', 'Nomme tes monstres sur leur étiquette · ◀ ▶ pour changer')}</p>
   </div>
 
   <aside class="card" data-ui>
+    <h2>{tx('Theme', 'Thème')}</h2>
+    <div class="themes">
+      {#each THEMES as th}
+        <button class="theme" class:on={THEME === th.id} onclick={() => setTheme(th.id)}>
+          <span>{th.icon}</span>{tr(th.name)}
+        </button>
+      {/each}
+      <button class="theme soon" disabled><span>✨</span>{tx('More soon', 'Bientôt')}</button>
+    </div>
     <h2>{tx('Until midnight', 'Jusqu\'à minuit')}</h2>
     <div class="clocks">
       {#each [6, 8, 10, 12] as n}
@@ -116,6 +130,40 @@
 {/if}
 
 <style>
+  .themes {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 18px;
+  }
+  .theme {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 10px 4px;
+    border-radius: 14px;
+    border: 1px solid rgba(242, 234, 214, 0.12);
+    background: rgba(242, 234, 214, 0.03);
+    color: var(--bone);
+    font: 700 13px var(--label);
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, transform 0.12s;
+  }
+  .theme span {
+    font-size: 30px;
+  }
+  .theme:hover:not(:disabled) {
+    transform: translateY(-2px);
+  }
+  .theme.on {
+    border-color: var(--candy);
+    background: color-mix(in oklab, var(--candy) 18%, transparent);
+  }
+  .theme.soon {
+    opacity: 0.4;
+    cursor: default;
+  }
   .logo {
     position: fixed;
     top: clamp(20px, 3vh, 48px);

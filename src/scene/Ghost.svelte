@@ -3,6 +3,7 @@
   import { T, useTask, useThrelte } from '@threlte/core'
   import { Group, Vector3, type Object3D } from 'three'
   import { scene } from '../lib/state.svelte'
+  import { HW } from '../lib/theme'
   import { cloneModel } from './models'
 
   const { camera } = useThrelte()
@@ -31,11 +32,11 @@
 
 <T is={group}>
   {#if model}<T is={model} />{/if}
-  {#each [-1, 1] as side}
+  {#each HW ? [] : [-1, 1] as side}
     <T.Mesh position={[side * 0.2, 0.95, 0]} rotation.z={-side * 0.5}>
       <T.ConeGeometry args={[0.07, 0.45, 6]} />
       <T.MeshStandardMaterial color="#2a1408" flatShading />
     </T.Mesh>
   {/each}
-  <T.PointLight color="#ff2a1a" intensity={24} distance={6} position={[0, 1, 1]} />
+  <T.PointLight color={HW ? '#7dffcf' : '#ff2a1a'} intensity={24} distance={6} position={[0, 1, 1]} />
 </T>

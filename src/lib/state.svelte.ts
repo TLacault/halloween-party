@@ -18,11 +18,15 @@ export const game: Game = $state({
 
 export type Tone = 'good' | 'bad' | 'scary' | 'party' | 'neutral'
 export type Result = { name: string; score: string }
+/** One line of the on-screen "what just happened" popup. */
+export type Hit = { pid: string; icon: string; text: string; tone: 'drink' | 'gain' | 'loss' | 'block' | 'item' }
 
 /** What the overlay shows. The director sets it, the UI renders it. */
 export type Panel =
   | { kind: 'banner'; player: Player; wild: Rng }
-  | { kind: 'rng'; title: string; who: string; type: 'coin' | 'wheel' | 'card' | 'd20'; value: number; suit?: Suit; start: number; done: boolean; outcome: string }
+  | { kind: 'rng'; title: string; who: string; done: boolean; outcome: string }
+  | { kind: 'hits'; title?: string; icon?: string; items: Hit[] }
+  | { kind: 'pass'; player: Player; title: string; icon: string }
   | { kind: 'menu'; title: string; body: string; icon: string; options: { icon: string; label: string; sub?: string; off?: boolean }[]; index: number }
   | { kind: 'mash'; title: string; who: string; start: number; duration: number; count: number; results: Result[] }
   | { kind: 'alt'; title: string; who: string; start: number; duration: number; count: number; want: 'A' | 'B'; slip: number; results: Result[] }
@@ -144,6 +148,9 @@ export function installAutosave() {
 export type { Drink }
 
 // Dice: the director asks, the physics scene answers once the dice settle.
+/** The coin, roulette, card and d20 drawn in 3D on the altar. `type` null = nothing showing. */
+export const rng3d = $state({ type: null as null | 'coin' | 'wheel' | 'card' | 'd20', value: 0, suit: '♥' as Suit, start: 0, duration: 0 })
+
 /** `faces`: what the six faces read (a character die); null = classic pips. */
 export const dice = $state({ nonce: 0, count: 1, values: [] as number[], faces: null as number[] | null })
 let diceResolve: ((v: number[]) => void) | null = null
