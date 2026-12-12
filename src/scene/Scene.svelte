@@ -9,7 +9,6 @@
   import Rng3D from './Rng3D.svelte'
   import Dice from './Dice.svelte'
   import Ghost from './Ghost.svelte'
-  import Clock from './Clock.svelte'
   import Effects from './Effects.svelte'
   import FrameLimiter from './FrameLimiter.svelte'
   import Lineup from './Lineup.svelte'
@@ -22,7 +21,6 @@
 <Atmosphere />
 <Board />
 <Decor />
-<Clock />
 <Ghost />
 {#if !HW}<Snow />{/if}
 {#if game.started}
