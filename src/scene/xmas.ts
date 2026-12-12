@@ -40,17 +40,181 @@ export function santaHat(r = 0.2) {
   g.add(brim, cone, pom)
   return g
 }
-/** Puts a Santa hat on a cloned character so it follows the head when animated. */
+/** Christmas costumes: each monster becomes a different character (tint + accessories riding the head
+ *  bone, so they follow the animation). Halloween keeps the monsters as they are. */
+const COSTUME: Record<string, { tint: string; dress: (r: number) => Object3D[] }> = {
+  // Santa: red suit, hat, big white beard
+  'character-vampire': { tint: '#ff7a7a', dress: (r) => [santaHat(r), at(beard(r), 0, -r * 1.35, r * 0.8)] },
+  // Snowman: white, top hat, carrot nose, red scarf
+  'character-skeleton': { tint: '#ffffff', dress: (r) => [topHat(r), at(carrot(r), 0, -r * 0.75, r * 0.9), at(scarf(r), 0, -r * 1.55, 0)] },
+  // Elf: bright green, pointy hat with a bell, pointy ears
+  'character-zombie': { tint: '#7dff8a', dress: (r) => [elfHat(r), ...[-1, 1].map((s) => at(ear(s, r), s * r * 1.05, -r * 0.7, 0))] },
+  // Christmas angel: golden, halo, wings
+  'character-ghost': { tint: '#ffe39a', dress: (r) => [at(halo(r), 0, r * 0.6, 0), ...[-1, 1].map((s) => at(wing(s, r), s * r * 0.9, -r * 1.2, -r * 0.8))] },
+  // Reindeer: brown, antlers, glowing red nose
+  'character-keeper': { tint: '#c58b5a', dress: (r) => [...[-1, 1].map((s) => at(antler(s, r), s * r * 0.55, 0, 0)), at(mesh(new SphereGeometry(r * 0.28, 8, 6), mat('#ff2a2a', 1.2)), 0, -r * 0.8, r * 1.0)] },
+}
+function at(o: Object3D, x: number, y: number, z: number) {
+  o.position.set(x, y, z)
+  return o
+}
+const beard = (r: number) => {
+  const b = mesh(new SphereGeometry(r * 0.6, 8, 6), mat('#f6f1e4'))
+  b.scale.set(1, 1.1, 0.55)
+  return b
+}
+const topHat = (r: number) => {
+  const g = new Group()
+  g.add(mesh(new CylinderGeometry(r * 1.1, r * 1.1, r * 0.12, 12), mat('#15101c')), mesh(new CylinderGeometry(r * 0.7, r * 0.7, r * 1.3, 12), mat('#15101c'), 0, r * 0.7, 0), mesh(new CylinderGeometry(r * 0.72, r * 0.72, r * 0.2, 12), mat('#d8162f'), 0, r * 0.25, 0))
+  return g
+}
+const carrot = (r: number) => {
+  const c = mesh(new ConeGeometry(r * 0.16, r * 0.8, 6), mat('#ff7a1a'))
+  c.rotation.x = Math.PI / 2
+  return c
+}
+const scarf = (r: number) => {
+  const g = new Group()
+  const t = mesh(new TorusGeometry(r * 0.85, r * 0.22, 6, 14), mat('#d8162f'))
+  t.rotation.x = Math.PI / 2
+  g.add(t, mesh(new BoxGeometry(r * 0.35, r * 0.9, r * 0.12), mat('#d8162f'), r * 0.5, -r * 0.45, r * 0.8))
+  return g
+}
+const elfHat = (r: number) => {
+  const g = new Group()
+  const brim = mesh(new TorusGeometry(r, r * 0.22, 6, 14), mat('#d8162f'))
+  brim.rotation.x = Math.PI / 2
+  const cone = mesh(new ConeGeometry(r * 0.95, r * 3, 10), mat('#1fbf5f'), r * 0.3, r * 1.4, 0)
+  cone.rotation.z = -0.45
+  g.add(brim, cone, mesh(new SphereGeometry(r * 0.25, 8, 6), mat('#ffc531', 0.6), r * 1.05, r * 2.6, 0))
+  return g
+}
+const ear = (side: number, r: number) => {
+  const e = mesh(new ConeGeometry(r * 0.18, r * 0.7, 5), mat('#7dff8a'))
+  e.rotation.z = -side * 1.2
+  return e
+}
+const halo = (r: number) => {
+  const h = mesh(new TorusGeometry(r * 0.75, r * 0.1, 6, 20), mat('#ffd23f', 1.5))
+  h.rotation.x = Math.PI / 2
+  return h
+}
+const wing = (side: number, r: number) => {
+  const w = mesh(new SphereGeometry(r * 1.1, 8, 6), mat('#ffffff', 0.3))
+  w.scale.set(0.9, 1.3, 0.2)
+  w.rotation.z = side * 0.5
+  return w
+}
+const antler = (side: number, r: number) => {
+  const g = new Group()
+  const m = mat('#6b4423')
+  const main = mesh(new CylinderGeometry(r * 0.07, r * 0.1, r * 1.4, 5), m, side * r * 0.2, r * 0.6, 0)
+  main.rotation.z = -side * 0.4
+  const tine = mesh(new CylinderGeometry(r * 0.05, r * 0.07, r * 0.7, 5), m, side * r * 0.55, r * 0.9, 0)
+  tine.rotation.z = -side * 1.1
+  g.add(main, tine)
+  return g
+}
+const tinted = new Map<string, MeshStandardMaterial>()
+/** Dresses a cloned character for the theme. */
 export function wearHat(avatar: string, root: Object3D) {
   if (HW) return
   const spec = HAT[avatar]
-  if (!spec) return
+  const c = COSTUME[avatar]
+  if (!spec || !c) return
+  root.traverse((o) => {
+    const m = o as Mesh
+    if (!m.isMesh) return
+    const base = m.material as MeshStandardMaterial
+    if (!tinted.has(avatar)) tinted.set(avatar, base.clone())
+    const t = tinted.get(avatar)!
+    t.color.set(c.tint)
+    m.material = t
+  })
   const node = root.getObjectByName(spec[0])
   if (!node) return
-  const hat = santaHat(spec[2])
-  hat.position.y = spec[1]
-  hat.rotation.z = 0.12
-  node.add(hat)
+  const g = new Group()
+  g.position.y = spec[1]
+  for (const o of c.dress(spec[2])) g.add(o)
+  node.add(g)
+}
+
+/** Halloween's ride: an open-top vintage hearse on four wheels, a coffin strapped on the back. */
+export function hearse(rows: number) {
+  const g = new Group()
+  const L = 1.1 + rows * 0.95
+  const body = mat('#1a1024')
+  const trim = mat('#a35cff', 0.5)
+  const chrome = new MeshStandardMaterial({ color: '#d8d8e0', metalness: 0.9, roughness: 0.25 })
+  g.add(mesh(new BoxGeometry(1.7, 0.5, L), body, 0, 0.62, 0))
+  g.add(mesh(new BoxGeometry(1.76, 0.08, L + 0.05), trim, 0, 0.9, 0))
+  // long hood with a chrome grille and a skull ornament
+  g.add(mesh(new BoxGeometry(1.5, 0.45, 1.1), body, 0, 0.6, L / 2 + 0.5))
+  g.add(mesh(new BoxGeometry(1.2, 0.35, 0.06), chrome, 0, 0.6, L / 2 + 1.06))
+  g.add(mesh(new SphereGeometry(0.14, 8, 6), mat('#f2ead6'), 0, 0.92, L / 2 + 0.95))
+  for (const x of [-0.5, 0.5]) g.add(mesh(new SphereGeometry(0.1, 8, 6), mat('#fff2a8', 1.5), x, 0.62, L / 2 + 1.07))
+  // high back with purple lanterns on posts
+  g.add(mesh(new BoxGeometry(1.7, 0.8, 0.15), body, 0, 1.15, -L / 2 + 0.08))
+  for (const x of [-0.8, 0.8]) {
+    g.add(mesh(new CylinderGeometry(0.04, 0.04, 0.9, 6), chrome, x, 1.3, -L / 2 + 0.08))
+    g.add(mesh(new BoxGeometry(0.18, 0.24, 0.18), mat('#c77dff', 1.6), x, 1.85, -L / 2 + 0.08))
+  }
+  // a coffin strapped on the back
+  const coffin = mesh(new BoxGeometry(0.7, 0.3, 1.2), mat('#5a3420'), 0, 0.75, -L / 2 - 0.55)
+  g.add(coffin, mesh(new BoxGeometry(0.15, 0.32, 0.5), mat('#c9a227'), 0, 0.76, -L / 2 - 0.55))
+  for (let i = 0; i < rows; i++) g.add(mesh(new BoxGeometry(1.5, 0.12, 0.6), mat('#5a1030'), 0, 0.92, L / 2 - 0.75 - i * 0.95))
+  // wheels: spun by the caller while moving (rotation.x)
+  const wheels: Group[] = []
+  for (const [x, z] of [[-0.88, L / 2 + 0.5], [0.88, L / 2 + 0.5], [-0.88, -L / 2 + 0.35], [0.88, -L / 2 + 0.35]]) {
+    const w = new Group()
+    w.position.set(x, 0.38, z)
+    const tyre = mesh(new CylinderGeometry(0.38, 0.38, 0.22, 14), mat('#0a0a0f'))
+    tyre.rotation.z = Math.PI / 2
+    const rim = mesh(new CylinderGeometry(0.22, 0.22, 0.24, 8), chrome)
+    rim.rotation.z = Math.PI / 2
+    w.add(tyre, rim)
+    wheels.push(w)
+    g.add(w)
+  }
+  return { group: g, length: L, wheels }
+}
+
+/** A road pickup worth n (Christmas: presents of three sizes; Halloween: candy, lollipop, pumpkin bucket). */
+export function pickup(n: number, seed: number) {
+  const g = new Group()
+  if (!HW) {
+    const p = present(seed, n <= 2 ? 0.32 : n === 3 ? 0.42 : 0.55)
+    if (n >= 4) p.add(mesh(new TorusGeometry(0.18, 0.05, 6, 12), mat('#ffd23f', 1.2), 0, 0.6, 0))
+    g.add(p)
+    return g
+  }
+  const COL = ['#ff4fd8', '#3dff8a', '#ffb000', '#00e5ff']
+  const c = COL[Math.floor(seed * 97) % COL.length]
+  if (n <= 2) {
+    // wrapped candy
+    const body = mesh(new SphereGeometry(0.18, 10, 8), mat(c, 0.5), 0, 0.2, 0)
+    body.scale.set(1.3, 1, 1)
+    g.add(body)
+    for (const s of [-1, 1]) {
+      const w = mesh(new ConeGeometry(0.12, 0.22, 6), mat(c, 0.5), s * 0.32, 0.2, 0)
+      w.rotation.z = s * Math.PI / 2
+      g.add(w)
+    }
+  } else if (n === 3) {
+    // lollipop: striped disc on a stick
+    g.add(mesh(new CylinderGeometry(0.03, 0.03, 0.55, 6), mat('#f2ead6'), 0, 0.27, 0))
+    const disc = mesh(new CylinderGeometry(0.28, 0.28, 0.08, 16), mat(c, 0.5), 0, 0.72, 0)
+    disc.rotation.x = Math.PI / 2
+    const swirl = mesh(new TorusGeometry(0.16, 0.04, 6, 16), mat('#ffffff', 0.4), 0, 0.72, 0.045)
+    g.add(disc, swirl)
+  } else {
+    // pumpkin bucket overflowing with candy
+    g.add(pumpkin(0.32))
+    const handle = mesh(new TorusGeometry(0.3, 0.025, 5, 16, Math.PI), mat('#15101c'), 0, 0.45, 0)
+    g.add(handle)
+    for (let k = 0; k < 3; k++) g.add(mesh(new SphereGeometry(0.08, 6, 5), mat(COL[k], 0.6), Math.cos(k * 2) * 0.12, 0.55, Math.sin(k * 2) * 0.12))
+  }
+  return g
 }
 
 const PAPER = ['#d8162f', '#1fbf5f', '#2f6bff', '#ffc531', '#a35cff', '#f6f1e4', '#ff4fd8']

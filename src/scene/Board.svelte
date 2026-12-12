@@ -5,33 +5,18 @@
   import { tiles, curve } from '../lib/layout'
   import { game } from '../lib/state.svelte'
   import { emojiTexture } from './models'
-  import { present, coal, starGeometry, pumpkin } from './xmas'
+  import { starGeometry, pumpkin, pickup } from './xmas'
   import { HW } from '../lib/theme'
 
-  // Gifts and coal lying on the road. Built on demand, cached by tile and size.
-  const pileCache = new Map<string, Object3D>()
-  function pile(i: number, n: number) {
+  // Pickups float above their tile, spin and glow, so nobody mistakes them for decoration.
+  const pickCache = new Map<string, Object3D>()
+  function pick(i: number, n: number) {
     const key = `${i}:${n}`
-    if (pileCache.has(key)) return pileCache.get(key)!
-    const g = new Group()
-    if (n < 0) {
-      const a = coal()
-      const b = coal()
-      b.position.set(0.25, 0, 0.1)
-      g.add(a, b)
-    }
-    for (let k = 0; k < n; k++) {
-      const p = HW ? pumpkin(0.17 + ((i + k) % 3) * 0.03) : present(i * 0.13 + k * 0.29, 0.34)
-      p.position.set(Math.cos(k * 2.1) * 0.22, k === 2 ? 0.3 : 0, Math.sin(k * 2.1) * 0.22)
-      p.rotation.y = k * 0.8 + i
-      g.add(p)
-    }
-    const c = tiles[i]
-    g.position.set(c.x, c.y + 0.14, c.z)
-    pileCache.set(key, g)
-    return g
+    if (!pickCache.has(key)) pickCache.set(key, pickup(n, (i * 0.137) % 1))
+    return pickCache.get(key)!
   }
-  const piles = $derived(game.piles.map((n, i) => ({ i, n })).filter((p) => p.n !== 0 && game.started))
+  const floats: Object3D[] = []
+  const piles = $derived(game.piles.map((n, i) => ({ i, n })).filter((p) => p.n > 0 && game.started))
   const star = starGeometry(0.75, 0.32, 0.22)
   const golden = pumpkin(0.55, true)
   let starRef: Object3D | undefined = $state()
@@ -63,6 +48,7 @@
   useTask((dt) => {
     t += dt
     if (starRef) (starRef.rotation.y += dt * 1.4), (starRef.position.y = (HW ? 1.6 : 2.1) + Math.sin(t * 2) * 0.15)
+    floats.forEach((f, k) => f && ((f.rotation.y += dt * 1.2), (f.position.y = 0.75 + Math.sin(t * 2.2 + k) * 0.12)))
     const active = game.started ? game.pos : -1
     for (let i = 0; i < mats.length; i++) {
       const m = mats[i]
@@ -104,8 +90,23 @@
   </T.Group>
 {/each}
 
-{#each piles as p (`${p.i}:${p.n}`)}
-  <T is={pile(p.i, p.n)} />
+{#each piles as p, k (`${p.i}:${p.n}`)}
+  {@const c = tiles[p.i]}
+  <T.Group position={[c.x, c.y, c.z]}>
+    <T is={pick(p.i, p.n)} oncreate={(o) => { floats[k] = o }} />
+    <!-- glow ring on the tile and a faint beam -->
+    <T.Mesh position.y={0.24} rotation.x={-Math.PI / 2}>
+      <T.RingGeometry args={[0.5, 0.66, 24]} />
+      <T.MeshBasicMaterial color={HW ? '#ffb000' : '#ffd23f'} transparent opacity={0.85} toneMapped={false} />
+    </T.Mesh>
+    <T.Mesh position.y={0.8}>
+      <T.CylinderGeometry args={[0.35, 0.55, 1.2, 16, 1, true]} />
+      <T.MeshBasicMaterial color={HW ? '#ffb000' : '#ffd23f'} transparent opacity={0.12} depthWrite={false} toneMapped={false} side={2} />
+    </T.Mesh>
+    <T.Sprite position.y={1.55} scale={0.5}>
+      <T.SpriteMaterial map={emojiTexture(`+${p.n}`, 128)} transparent depthWrite={false} toneMapped={false} />
+    </T.Sprite>
+  </T.Group>
 {/each}
 
 {#if game.started}

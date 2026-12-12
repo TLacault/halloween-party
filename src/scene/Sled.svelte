@@ -7,11 +7,12 @@
   import { game } from '../lib/state.svelte'
   import { BOARD } from '../lib/rules'
   import { curve, sleighAt } from '../lib/layout'
-  import { sleigh } from './xmas'
+  import { sleigh, hearse } from './xmas'
+  import { HW } from '../lib/theme'
 
   const N = BOARD.length
   const rows = $derived(1 + Math.ceil((game.players.length - 1) / 2))
-  const built = $derived(sleigh(rows))
+  const built = $derived<{ group: Group; length: number; wheels?: Group[] }>(HW ? hearse(rows) : sleigh(rows))
 
   /** Seat of the k-th rider: the driver (k = 0) alone up front, then rows of two. */
   function seat(k: number, L: number): [number, number, number] {
@@ -39,6 +40,7 @@
     const moving = Math.abs(d) > 0.01
     lift += ((far ? 6 : 0) - lift) * Math.min(1, dt * (far ? 4 : 2))
     bounce += moving ? dt * 7 : 0
+    for (const w of built.wheels ?? []) w.rotation.x += step * 4.5
 
     const p = curve.getPointAt(u / N)
     const ahead = curve.getPointAt(((u + 0.4) % N) / N)

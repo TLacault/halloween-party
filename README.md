@@ -3,7 +3,7 @@
 A 3D Christmas drinking board game for one big screen and a 2-button remote. 2–10 players, hot-seat.
 Krampus stole Santa's sleigh and the monsters are all aboard: take turns at the reins, grab the gifts on
 the road, buy stars, and at midnight the one with the fewest stars goes bottoms up.
-French by default, English in the settings. Pick the theme on the setup screen: **Christmas** (Le Traîneau de Minuit) or **Halloween** (La Crypte de Minuit, a hearse, candies and golden pumpkins). Same rules, different skin: `src/lib/theme.ts` (vocabulary, icons) and `src/lib/content.halloween.ts` (decks). The original Halloween version is tagged `halloween-v1`.
+French by default, English in the settings. Pick the theme on the setup screen: **Christmas** (Le Traîneau de Minuit) or **Halloween** (La Crypte de Minuit, a hearse, candies and golden pumpkins). Same rules, different world: Christmas is a star-shaped road around the tree, ridden in Santa's sleigh by Santa, a snowman, an elf, an angel and a reindeer; Halloween is a skull-shaped road (green-fire eye sockets, the dice altar in the nose, gravestone teeth) ridden in an open hearse by the monsters. Code: `src/lib/theme.ts` (vocabulary, icons) and `src/lib/content.halloween.ts` (decks). The original Halloween version is tagged `halloween-v1`.
 
 **Every card and challenge** is listed in game: Esc → *Toutes les cartes*.
 
@@ -41,7 +41,7 @@ The game saves after every turn. If the page dies, reload and press **Resume**.
 ## How it plays
 
 - **One sleigh for everyone** (Mario Party 9 style). The driver (whoever's turn it is) moves it, picks up
-  every 🎁 pile and 🪨 coal it passes, and gets the tile's effect. The driver sits up front.
+  every floating 🎁 it passes (worth 1 to 4: three sizes of present, or candy / lollipop / pumpkin bucket at Halloween), and gets the tile's effect. The driver sits up front.
 - **Stars**: one ⭐ waits on the road and costs 15 🎁 when the sleigh passes it, then flies elsewhere.
   Ranking is stars, then gifts. Three **bonus stars** at midnight (biggest thief, minigame champion, biggest drinker).
 - **Randomizers**: every turn the driver picks one of six (B cycles, A rolls), free: their monster's own die (all sum to 21, different gambles: skeleton 3-3-3-4-4-4,

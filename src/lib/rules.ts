@@ -216,7 +216,7 @@ export function ranking(players: Player[]) {
 }
 
 /** Tops up the road: gift piles and coal on empty tiles, never on the North Pole or under the star. */
-export function scatterPiles(g: Game, gifts = 10, coal = 4, rnd = Math.random) {
+export function scatterPiles(g: Game, gifts = 10, coal = 0, rnd = Math.random) {
   const free = () => {
     const ids = g.piles.map((v, i) => (v === 0 && i !== 0 && i !== g.star && i !== g.pos ? i : -1)).filter((i) => i >= 0)
     return ids[Math.floor(rnd() * ids.length)]
@@ -224,7 +224,7 @@ export function scatterPiles(g: Game, gifts = 10, coal = 4, rnd = Math.random) {
   while (g.piles.filter((v) => v > 0).length < gifts) {
     const i = free()
     if (i === undefined) break
-    g.piles[i] = 1 + Math.floor(rnd() * 3)
+    g.piles[i] = 1 + Math.floor(rnd() * 4)
   }
   while (g.piles.filter((v) => v < 0).length < coal) {
     const i = free()

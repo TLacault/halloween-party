@@ -1,10 +1,11 @@
 import { CatmullRomCurve3, Vector3 } from 'three'
 import { BOARD } from './rules'
+import { HW } from './theme'
 
 // A five-pointed star, top point at the back (raised like a bridge), around the tree in the middle.
 // Two extra points per edge keep the edges straight and the tips sharp. [x, z, height]
 const STAR_R = 13, STAR_r = 6.6, STAR_Z = -0.6
-const CTRL: [number, number, number][] = (() => {
+const STAR: [number, number, number][] = (() => {
   const v = Array.from({ length: 10 }, (_, k) => {
     const a = Math.PI / 2 + (k * Math.PI) / 5 // k = 0: the inner corner at the front
     const r = k % 2 ? STAR_R : STAR_r
@@ -19,6 +20,18 @@ const CTRL: [number, number, number][] = (() => {
     })
   })
 })()
+// Halloween: a skull seen from above. Chin at the front (start), jaw, cheekbones, round cranium at the back.
+// The eye sockets, nose and teeth are props (Decor.svelte, SKULL_FEATURES).
+const SKULL: [number, number, number][] = (() => {
+  const half: [number, number][] = [
+    [0, 9], [-2.6, 8.8], [-4.3, 7.6], [-4.6, 5.6], [-5.6, 3.9], [-8.4, 3.1], [-11, 1.4], [-12.6, -1.6], [-12.8, -5],
+    [-11.6, -8.4], [-8.8, -11], [-4.8, -12.6],
+  ]
+  const pts = [...half, [0, -13.1] as [number, number], ...half.slice(1).reverse().map(([x, z]) => [-x, z] as [number, number])]
+  return pts.map(([x, z]) => [x, z, Math.max(0, (-z - 7.5) / 3)] as [number, number, number])
+})()
+export const SKULL_FEATURES = { eyes: [[-6.4, -3.6], [6.4, -3.6]] as [number, number][], eyeR: 2.4, teeth: { z: 7.65, from: -2.4, to: 2.4 } }
+const CTRL = HW ? SKULL : STAR
 export const curve = new CatmullRomCurve3(CTRL.map(([x, z, y]) => new Vector3(x, y, z)), true, 'centripetal')
 export const tiles = curve.getSpacedPoints(BOARD.length).slice(0, BOARD.length)
 
@@ -32,7 +45,8 @@ export function pawnSpot(tile: number, slot: number, crowd: number): [number, nu
 }
 
 /** Dice land on the stone altar at the front of the island. */
-export const ALTAR: [number, number, number] = [0, 0, 2.7]
+// On the skull, the altar sits in the nose cavity.
+export const ALTAR: [number, number, number] = HW ? [0, 0, 4.4] : [0, 0, 2.7]
 
 /** Where the sleigh is drawn right now (it glides between tiles). The camera and spotlight follow it. */
 export const sleighAt = new Vector3(tiles[0].x, tiles[0].y, tiles[0].z)

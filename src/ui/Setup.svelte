@@ -89,7 +89,7 @@
     <div class="themes">
       {#each THEMES as th}
         <button class="theme" class:on={THEME === th.id} onclick={() => setTheme(th.id)}>
-          <span>{th.icon}</span>{tr(th.name)}
+          <span>{th.icon}</span>{th.name[settings.lang === 'fr' ? 1 : 0]}
         </button>
       {/each}
       <button class="theme soon" disabled><span>✨</span>{tx('More soon', 'Bientôt')}</button>

@@ -2,11 +2,13 @@
   import { T, useTask } from '@threlte/core'
   import type { PointLight } from 'three'
   import Model from './Model.svelte'
-  import { tiles } from '../lib/layout'
+  import { tiles, SKULL_FEATURES as SK } from '../lib/layout'
+  import { Shape } from 'three'
   import { ALTAR } from '../lib/layout'
   import { seeded } from './models'
   import { present, snowman, candyCane, bigTree } from './xmas'
   import { HW } from '../lib/theme'
+  import { game } from '../lib/state.svelte'
 
   // Procedural props by name; everything else is a Kenney model.
   const PROC: Record<string, () => import('three').Object3D> = {
@@ -21,7 +23,21 @@
 
   const rnd = seeded(31)
   const clear = (x: number, z: number, r: number) =>
-    tiles.every((t) => Math.hypot(t.x - x, t.z - z) > r) && Math.hypot(x - ALTAR[0], z - ALTAR[2]) > 3 && Math.hypot(x, z + 1.5) > 3.2
+    tiles.every((t) => Math.hypot(t.x - x, t.z - z) > r) && Math.hypot(x - ALTAR[0], z - ALTAR[2]) > 3 && Math.hypot(x, z + 1.5) > 3.2 &&
+    (!HW || (SK.eyes.every(([ex, ez]) => Math.hypot(x - ex, z - ez) > SK.eyeR + 0.8) && !(Math.abs(x) < 3.6 && z > 1 && z < 8.5)))
+
+  // Skull face (Halloween): two sunken eye sockets with a ghost-fire inside, a nose cavity under the altar,
+  // and a row of gravestone teeth along the jaw.
+  const nose = (() => {
+    const sh = new Shape()
+    sh.moveTo(-3.4, -1.6)
+    sh.lineTo(3.4, -1.6)
+    sh.lineTo(0, -7.4)
+    sh.closePath()
+    return sh
+  })()
+  const teeth = Array.from({ length: 7 }, (_, k) => SK.teeth.from + (k * (SK.teeth.to - SK.teeth.from)) / 6)
+  const fires: import('three').Mesh[] = []
 
   type Prop = { name: string; p: [number, number, number]; r: number; s: number }
   const props: Prop[] = []
@@ -61,6 +77,7 @@
   useTask((dt) => {
     t += dt
     lights.forEach((l, i) => l && (l.intensity = 5 + Math.sin(t * 11 + i * 3) * 1.2 + Math.sin(t * 23 + i) * 0.8))
+    fires.forEach((f, i) => f && ((f.position.y = 1.1 + Math.sin(t * 2 + i * 2) * 0.2), f.scale.setScalar(1 + Math.sin(t * 7 + i) * 0.08)))
   })
 </script>
 
@@ -97,6 +114,36 @@
   <Model name="fire-basket" position={[x, 0, z]} scale={2} />
   <T.PointLight position={[x, 1.6, z]} color="#ff5a1a" intensity={8} distance={7} decay={1.6} />
 {/each}
+{#if HW}
+  {#each SK.eyes as [x, z], i}
+    <T.Mesh position={[x, 0.02, z]} rotation.x={-Math.PI / 2} receiveShadow>
+      <T.CircleGeometry args={[SK.eyeR, 32]} />
+      <T.MeshStandardMaterial color="#050308" roughness={1} />
+    </T.Mesh>
+    <T.Mesh position={[x, 0.03, z]} rotation.x={-Math.PI / 2}>
+      <T.RingGeometry args={[SK.eyeR, SK.eyeR + 0.35, 32]} />
+      <T.MeshStandardMaterial color="#d8ccb0" roughness={0.9} />
+    </T.Mesh>
+    {#each [0, 1, 2, 3, 4, 5, 6, 7, 8] as k}
+      <Model name="rocks" position={[x + Math.cos(k * 0.7) * (SK.eyeR + 0.2), 0, z + Math.sin(k * 0.7) * (SK.eyeR + 0.2)]} rotation={k} scale={0.9} />
+    {/each}
+    <T.Mesh oncreate={(m) => { fires[i] = m }} position={[x, 1.1, z]}>
+      <T.IcosahedronGeometry args={[0.55, 1]} />
+      <T.MeshStandardMaterial color="#3dff8a" emissive="#3dff8a" emissiveIntensity={3} flatShading toneMapped={false} />
+    </T.Mesh>
+    <T.PointLight position={[x, 1.4, z]} color="#3dff8a" intensity={14} distance={7} decay={1.4} />
+  {/each}
+  <T.Mesh position={[0, 0.015, 0]} rotation.x={-Math.PI / 2} receiveShadow>
+    <T.ShapeGeometry args={[nose]} />
+    <T.MeshStandardMaterial color="#050308" roughness={1} />
+  </T.Mesh>
+  <!-- teeth: hidden on the setup screen, where they'd stand between the camera and the lineup -->
+  {#if game.started}
+    {#each teeth as x}
+      <Model name="gravestone-round" position={[x, 0, SK.teeth.z]} scale={1.5} />
+    {/each}
+  {/if}
+{/if}
 {#if !HW}
   <Model name="lightpost-double" position={[-4.2, 0, 2.2]} scale={2.2} />
   <Model name="lightpost-double" position={[4.2, 0, 2.2]} scale={2.2} />
