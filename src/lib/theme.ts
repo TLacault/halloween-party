@@ -46,7 +46,7 @@ const HALLOWEEN: [RegExp | string, string][] = [
   ['Liste des vilains', 'Liste noire'], ['liste des vilains', 'liste noire'], ['Naughty List', 'Black List'], ['naughty list', 'black list'],
   ['Veillée', 'Sabbat'], ['veillée', 'sabbat'], ['Mistletoe', 'Spider Web'], ['mistletoe', 'spider web'], [/\bGui\b/g, 'Toile d\'araignée'], [/\b(s|S)ous le gui\b/g, '$1ous la toile'],
   ['Mauvaise cheminée', 'Mauvaise tombe'], ['Clé de cheminée', 'Clé de crypte'], ['Chimney Key', 'Crypt Key'], ['la cheminée', 'la tombe'], ['Cheminée', 'Tombe'], ['cheminée', 'tombe'], ['Chimney', 'Grave'], ['chimney', 'grave'],
-  ['Pétard surprise', 'Fiole de poison'], ['Christmas Cracker', 'Poison Vial'], ['Grelot doré', 'Cloche du glas'], ['Golden Bell', 'Death Knell'], ['Gant de Krampus', 'Griffe de Dracula'],
+  ['Pétard surprise', 'Fiole de poison'], ['Christmas Cracker', 'Poison Vial'], ['Grelot doré', 'Cloche du glas'], ['Golden Bell', 'Death Knell'], ['Gant de Kramptus', 'Griffe de Dracula'],
   ['Abats le sapin', 'Coupe la corde'], ['Chop the Tree', 'Cut the Rope'], ['du sapin', 'du chaudron'], ['the tree', 'the cauldron'], ['sapin', 'chaudron'],
   ['Emballage express', 'Fabrique de momies'], ['Express Wrapping', 'Mummy Factory'], ['emballer le cadeau', 'emballer la momie'], ['wrap the present', 'wrap the mummy'],
   ['Les grelots', 'Les cloches'], ['Jingle Bells', 'Death Bells'], ['grelots', 'cloches'],
@@ -57,7 +57,7 @@ const HALLOWEEN: [RegExp | string, string][] = [
   [/\bgifts\b/g, 'candies'], [/\bgift\b/g, 'candy'], [/\bGifts\b/g, 'Candies'], [/\bGift\b/g, 'Candy'], [/\bpresents\b/g, 'treats'], [/\bpresent\b/g, 'treat'],
   ['L\'étoile', 'La citrouille'], ['l\'étoile', 'la citrouille'], ['d\'étoile', 'de citrouille'], ['Étoiles', 'Citrouilles'], ['étoiles', 'citrouilles'], ['Étoile', 'Citrouille'], ['étoile', 'citrouille'],
   [/\bstars\b/g, 'pumpkins'], [/\bstar\b/g, 'pumpkin'], [/\bStars\b/g, 'Pumpkins'], [/\bStar\b/g, 'Pumpkin'],
-  ['Krampus', 'Dracula'], [/\bSanta's\b/g, 'Dracula\'s'], [/\bSanta\b/g, 'Dracula'],
+  ['Kramptus', 'Dracula'], [/\bSanta's\b/g, 'Dracula\'s'], [/\bSanta\b/g, 'Dracula'],
   ['lutins', 'diablotins'], ['lutin', 'diablotin'], ['Lutin', 'Diablotin'], [/\belves\b/g, 'imps'], [/\belf\b/g, 'imp'], [/\bElf\b/g, 'Imp'],
   ['rennes', 'chauves-souris'], ['renne', 'chauve-souris'], ['Rennes', 'Chauves-souris'], [/\breindeer\b/g, 'bats'], [/\bReindeer\b/g, 'Bat'],
   // icons

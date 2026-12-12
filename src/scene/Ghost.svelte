@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The jumpscare: Krampus (a horned ghost) rushes the camera.
+  // The jumpscare: Kramptus (a horned ghost) rushes the camera.
   import { T, useTask, useThrelte } from '@threlte/core'
   import { Group, Vector3, type Object3D } from 'three'
   import { scene } from '../lib/state.svelte'

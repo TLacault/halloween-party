@@ -271,7 +271,7 @@ const ICONS: Partial<Record<keyof typeof C.ITEMS, string>> = { glove: '🦇', st
 const swap = <T,>(a: T[], b: T[]) => a.splice(0, a.length, ...b)
 /** Called once at startup when the theme is Halloween (main.ts). */
 export function applyHalloween() {
-  const onScreen = C.PUNCH.filter((c) => (c.title as [string, string])[0] === 'Coin of Fate' || (c.title as [string, string])[0] === 'D20 of Krampus')
+  const onScreen = C.PUNCH.filter((c) => (c.title as [string, string])[0] === 'Coin of Fate' || (c.title as [string, string])[0] === 'D20 of Kramptus')
   swap(C.PUNCH, [...PUNCH, ...onScreen])
   swap(C.TRUTHS, TRUTHS)
   swap(C.DARES, DARES)

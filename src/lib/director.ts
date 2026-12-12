@@ -747,7 +747,7 @@ async function countReindeer() {
 
 async function vote() {
   const q = tr(nextVote())
-  const title = tx('Krampus\' Vote', 'Le vote de Krampus')
+  const title = tx('Kramptus\' Vote', 'Le vote de Kramptus')
   await announce({ title, body: tx(`**${q}**\nOn three, everyone points at someone.`, `**${q}**\nÀ trois, tout le monde pointe quelqu'un du doigt.`), icon: '😈', tone: 'party', speak: q })
   await timer(title, q, '😈', 3)
   await announce({ title: tx('POINT!', 'POINTEZ !'), body: tx('Count the fingers. **One sip per finger** pointing at you.', 'Comptez les doigts. **Une gorgée par doigt** pointé sur toi.'), icon: '👉', tone: 'party' })
@@ -954,8 +954,8 @@ async function naughty(p: Player) {
   await announce({
     title: tx('The Naughty List', 'La liste des vilains'),
     body: tx(
-      'Krampus found your name. **Saving throw** on the d20.\n**11+**: you talk your way out (+3 🎁). **10 or less**: lose 3 🎁 and take **a shot**.\n**20**: steal 5 🎁 from the leader. **1**: Krampus takes one of your stars.',
-      'Krampus a trouvé ton nom. **Jet de sauvegarde** au d20.\n**11+** : tu t\'en sors (+3 🎁). **10 ou moins** : tu perds 3 🎁 et tu prends **un shot**.\n**20** : vole 5 🎁 au premier. **1** : Krampus te prend une étoile.',
+      'Kramptus found your name. **Saving throw** on the d20.\n**11+**: you talk your way out (+3 🎁). **10 or less**: lose 3 🎁 and take **a shot**.\n**20**: steal 5 🎁 from the leader. **1**: Kramptus takes one of your stars.',
+      'Kramptus a trouvé ton nom. **Jet de sauvegarde** au d20.\n**11+** : tu t\'en sors (+3 🎁). **10 ou moins** : tu perds 3 🎁 et tu prends **un shot**.\n**20** : vole 5 🎁 au premier. **1** : Kramptus te prend une étoile.',
     ),
     icon: '📜', tone: 'scary', speak: C.say.naughty(p.name), sub: tileName('naughty'),
   })
@@ -969,7 +969,7 @@ async function naughty(p: Player) {
     scare()
     gifts(p, -3)
     drink(p, 'shot')
-    if (n === 1 && p.stars > 0) p.stars--, queue(p, '⭐', tx('Krampus takes a star', 'Krampus prend une étoile'), 'loss')
+    if (n === 1 && p.stars > 0) p.stars--, queue(p, '⭐', tx('Kramptus takes a star', 'Kramptus prend une étoile'), 'loss')
   }
 }
 
@@ -1120,7 +1120,7 @@ async function roundEvent() {
     const top = r[0]
     const last = r[r.length - 1]
     await announce({
-      title: tx('Krampus\' Tax', 'L\'impôt de Krampus'),
+      title: tx('Kramptus\' Tax', 'L\'impôt de Kramptus'),
       body: tx(`**${top.name}**, you're too rich. Give **5 🎁 to ${last.name}** and take **a shot**.`, `**${top.name}**, t'es trop riche. Donne **5 🎁 à ${last.name}** et prends **un shot**.`),
       icon: '😈', tone: 'scary', speak: tr(C.EVENT_INTRO.tax),
     })
@@ -1173,7 +1173,7 @@ async function bonusStars() {
     { icon: '🏆', title: tx('Minigame Champion', 'Champion des mini-jeux'), text: tx('won the most minigames', 'a gagné le plus de mini-jeux'), score: (p) => p.wins },
     { icon: '🍻', title: tx('Bottomless Throat', 'Gosier sans fond'), text: tx('drank the most', 'a le plus bu'), score: (p) => p.sips + p.shots * 3 + p.bottoms * 6 },
   ]
-  await announce({ title: tx('Bonus Stars', 'Étoiles bonus'), body: tx('Before the count, Krampus hands out **3 bonus stars**…', 'Avant le décompte, Krampus distribue **3 étoiles bonus**…'), icon: '🌟', tone: 'party' })
+  await announce({ title: tx('Bonus Stars', 'Étoiles bonus'), body: tx('Before the count, Kramptus hands out **3 bonus stars**…', 'Avant le décompte, Kramptus distribue **3 étoiles bonus**…'), icon: '🌟', tone: 'party' })
   for (const a of awards) {
     const best = Math.max(...game.players.map(a.score))
     if (best <= 0) continue
@@ -1189,13 +1189,13 @@ async function bonusStars() {
 async function finale() {
   scene.focus = null
   for (let i = 0; i < 3; i++) sfx.bell(), await sleep(900)
-  await announce({ title: tx('MIDNIGHT', 'MINUIT'), body: tx('The clock strikes twelve. Krampus counts the stars…', 'L\'horloge sonne les douze coups. Krampus compte les étoiles…'), icon: '🕛', tone: 'scary', speak: tx('Midnight. Krampus counts the stars.', 'Minuit. Krampus compte les étoiles.') })
+  await announce({ title: tx('MIDNIGHT', 'MINUIT'), body: tx('The clock strikes twelve. Kramptus counts the stars…', 'L\'horloge sonne les douze coups. Kramptus compte les étoiles…'), icon: '🕛', tone: 'scary', speak: tx('Midnight. Kramptus counts the stars.', 'Minuit. Kramptus compte les étoiles.') })
   await bonusStars()
   const r = ranking(game.players)
   const last = r[r.length - 1]
   await announce({
     title: tx(`${last.name} gets the coal`, `${last.name} reçoit le charbon`),
-    body: tx(`With **${last.stars} ⭐ and ${G(last.gifts)}**, ${last.name} goes in Krampus' sack. **BOTTOMS UP.**`, `Avec **${last.stars} ⭐ et ${G(last.gifts)}**, ${last.name} finit dans le sac de Krampus. **CUL SEC.**`),
+    body: tx(`With **${last.stars} ⭐ and ${G(last.gifts)}**, ${last.name} goes in Kramptus' sack. **BOTTOMS UP.**`, `Avec **${last.stars} ⭐ et ${G(last.gifts)}**, ${last.name} finit dans le sac de Kramptus. **CUL SEC.**`),
     icon: '🪨', tone: 'bad', speak: tx(`${last.name}. Into the sack. Bottoms up.`, `${last.name}. Dans le sac. Cul sec.`),
   })
   drink(last, 'bottoms')
@@ -1217,7 +1217,7 @@ export async function runGame() {
     placeStar(game)
     scatterPiles(game)
     await announce({
-      title: tx('Krampus Stole the Sleigh', 'Krampus a volé le traîneau'),
+      title: tx('Kramptus Stole the Sleigh', 'Kramptus a volé le traîneau'),
       body: tx(
         `Grab the 🎁 on the road. **${STAR_PRICE} 🎁 = 1 ⭐.** Most ⭐ at midnight wins, last one goes **bottoms up**.\nEach turn pick how to roll: **B** next · **A** go`,
         `Ramasse les 🎁 sur la route. **${STAR_PRICE} 🎁 = 1 ⭐.** Le plus de ⭐ à minuit gagne, le dernier boit **cul sec**.\nÀ chaque tour, choisis comment lancer : **B** suivant · **A** go`,

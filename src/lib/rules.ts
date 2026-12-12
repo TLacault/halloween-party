@@ -64,7 +64,7 @@ export const TILE_INFO: Record<TileKind, { icon: string; name: [string, string];
   start: { icon: '🏠', name: ['North Pole', 'Pôle Nord'], color: '#f5f0ff' },
   gift: { icon: '🎁', name: ['Gift', 'Cadeau'], color: '#ffc531' },
   punch: { icon: '🍷', name: ['Mulled Wine', 'Vin chaud'], color: '#e01e3c' },
-  krampus: { icon: '😈', name: ['Krampus Card', 'Carte Krampus'], color: '#a35cff' },
+  krampus: { icon: '😈', name: ['Kramptus Card', 'Carte Kramptus'], color: '#a35cff' },
   duel: { icon: '❄️', name: ['Snowball Duel', 'Duel de boules de neige'], color: '#5cc8ff' },
   chimney: { icon: '🧱', name: ['Chimney', 'Cheminée'], color: '#ff7a1a' },
   naughty: { icon: '📜', name: ['Naughty List', 'Liste des vilains'], color: '#3a4250' },

@@ -147,7 +147,7 @@
     {:else if p.kind === 'final'}
       <div class="scrim" transition:fade={{ duration: 300 }}></div>
       <div class="final" in:scale={{ start: 0.8, duration: 600, easing: backOut }}>
-        <p class="your">{tx('midnight · Krampus has counted', 'minuit · Krampus a compté')}</p>
+        <p class="your">{tx('midnight · Kramptus has counted', 'minuit · Kramptus a compté')}</p>
         <h1>{p.ranking[0].name} {tx('rules the sleigh', 'règne sur le traîneau')}</h1>
         <ol>
           {#each p.ranking as q, i}

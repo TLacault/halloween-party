@@ -1,7 +1,7 @@
 # Le Traîneau de Minuit 🛷 (Midnight Sleigh)
 
 A 3D Christmas drinking board game for one big screen and a 2-button remote. 2–10 players, hot-seat.
-Krampus stole Santa's sleigh and the monsters are all aboard: take turns at the reins, grab the gifts on
+Kramptus stole Santa's sleigh and the monsters are all aboard: take turns at the reins, grab the gifts on
 the road, buy stars, and at midnight the one with the fewest stars goes bottoms up.
 French by default, English in the settings. Pick the theme on the setup screen: **Christmas** (Le Traîneau de Minuit) or **Halloween** (La Crypte de Minuit, a hearse, candies and golden pumpkins). Same rules, different world: Christmas is a star-shaped road around the tree, ridden in Santa's sleigh by Santa, a snowman, an elf, an angel and a reindeer; Halloween is a skull-shaped road (green-fire eye sockets, the dice altar in the nose, gravestone teeth) ridden in an open hearse by the monsters. Code: `src/lib/theme.ts` (vocabulary, icons) and `src/lib/content.halloween.ts` (decks). The original Halloween version is tagged `halloween-v1`.
 
@@ -47,15 +47,15 @@ The game saves after every turn. If the page dies, reload and press **Resume**.
 - **Randomizers**: every turn the driver picks one of six (B cycles, A rolls), free: their monster's own die (all sum to 21, different gambles: skeleton 3-3-3-4-4-4,
   vampire 0-0-1-6-7-7, zombie 1-1-1-2-6-10, ghost 1–6, keeper 0-2-4-4-5-6), or two dice (a 1 = shot, a double = +5 🎁), coin (8 or 1 + sips), roulette (0–12 with gifts and shots),
   a card (♥ gifts, ♠ sips), a d20 (half, nat 20 everyone drinks, nat 1 shot). The banner shows the next 12 tiles.
-- **Items** from the Christmas Market (max 3): Krampus Glove (steal 5), Golden Bell (die twice),
+- **Items** from the Christmas Market (max 3): Kramptus Glove (steal 5), Golden Bell (die twice),
   Santa's Compass (pick 1–10), Armoured Stocking (blocks a drink or theft), Cracker (someone's shot),
   Chimney Key (jump before the star).
-- **Tiles**: Gift, Mulled Wine (drink cards), Krampus (chaos and theft), Snowball Duel (with stakes),
+- **Tiles**: Gift, Mulled Wine (drink cards), Kramptus (chaos and theft), Snowball Duel (with stakes),
   Chimney (warp), Naughty List (d20), Christmas Eve (group game), Mistletoe (truth or dare), Market.
 - **End of every round**: a minigame for everyone, one after another with the remote: Express Wrapping
   (mash), Reindeer Sprint (A-B-A-B), Midnight Sharp (stop a hidden clock at 10.00), Chop the Tree,
   Snowball Quick Draw, Jingle Bells (Simon), Higher or Lower. Winner +6 🎁, last drinks and pays 2 🎁.
-- **Events**: Mulled Wine Fever (sips x2), Blizzard, Northern Lights, Avalanche, Krampus' Tax,
+- **Events**: Mulled Wine Fever (sips x2), Blizzard, Northern Lights, Avalanche, Kramptus' Tax,
   Secret Santa, Shooting Star, and the last hour (gifts x2).
 
 ## Stack

@@ -69,7 +69,7 @@ const t = tr
 
 // ─── Items: bought at the Christmas market, used before rolling ─────────────
 export const ITEMS: Record<Item, { icon: string; name: Tx; text: Tx; price: number }> = {
-  glove: { icon: '🧤', name: ['Krampus Glove', 'Gant de Krampus'], text: ['Steal 5 gifts from anyone.', 'Vole 5 cadeaux à qui tu veux.'], price: 6 },
+  glove: { icon: '🧤', name: ['Kramptus Glove', 'Gant de Kramptus'], text: ['Steal 5 gifts from anyone.', 'Vole 5 cadeaux à qui tu veux.'], price: 6 },
   bell: { icon: '🔔', name: ['Golden Bell', 'Grelot doré'], text: ['Roll your die twice and add them up.', 'Lance ton dé deux fois et additionne.'], price: 4 },
   compass: { icon: '🧭', name: ['Santa\'s Compass', 'Boussole du Père Noël'], text: ['Pick exactly how far the sleigh goes (1 to 10).', 'Choisis exactement de combien avance le traîneau (1 à 10).'], price: 8 },
   stocking: { icon: '🧦', name: ['Armoured Stocking', 'Chaussette blindée'], text: ['Blocks the next drink or theft aimed at you.', 'Bloque la prochaine boisson ou le prochain vol contre toi.'], price: 3 },
@@ -82,7 +82,7 @@ export const PUNCH: Card[] = [
   { title: ['A Little Mulled Wine', 'Un petit vin chaud'], icon: '🍷', text: ['It\'s cold out. **Drink 2 sips.**', 'Il fait froid dehors. **Bois 2 gorgées.**'], tone: 'bad', run: (c) => c.drink(c.me, 2) },
   { title: ['Tongue on the Pole', 'La langue collée au poteau'], icon: '🥶', text: ['You licked a frozen lamppost. Again. **Drink 4 sips** to unstick it.', 'Tu as léché un lampadaire gelé. Encore. **Bois 4 gorgées** pour te décoller.'], tone: 'bad', run: (c) => c.drink(c.me, 4) },
   {
-    title: ['Deal With Krampus', 'Pacte avec Krampus'], icon: '😈', tone: 'scary',
+    title: ['Deal With Kramptus', 'Pacte avec Kramptus'], icon: '😈', tone: 'scary',
     text: ['**A**: take a shot and get +8 gifts.\n**B**: drink 3 sips and get nothing.', '**A** : un shot et +8 cadeaux.\n**B** : 3 gorgées et rien du tout.'],
     choice: [['Shot + 8 gifts', 'Shot + 8 cadeaux'], ['3 sips', '3 gorgées']], run: (c, b) => (b === 'A' ? (c.drink(c.me, 'shot'), c.gifts(c.me, 8)) : c.drink(c.me, 3)),
   },
@@ -145,17 +145,17 @@ export const PUNCH: Card[] = [
     run: async (c, b) => ((await c.coin(t(['Coin of Fate', 'Pile ou face du destin']))) === (b === 'A') ? c.handOut(4) : c.drink(c.me, 4)),
   },
   {
-    title: ['D20 of Krampus', 'Le D20 de Krampus'], icon: '🎲', tone: 'scary',
+    title: ['D20 of Kramptus', 'Le D20 de Kramptus'], icon: '🎲', tone: 'scary',
     text: ['The d20 decides.\n**11+**: hand out 4 sips. **10 or less**: drink 4.\nNatural 20: everyone else takes a shot. Natural 1: bottoms up.', 'Le d20 décide.\n**11+** : distribue 4 gorgées. **10 ou moins** : bois-en 4.\n20 naturel : tous les autres prennent un shot. 1 naturel : cul sec.'],
     run: async (c) => {
-      const n = await c.d20(t(['D20 of Krampus', 'Le D20 de Krampus']))
+      const n = await c.d20(t(['D20 of Kramptus', 'Le D20 de Kramptus']))
       if (n === 20) return c.drink(c.others, 'shot')
       if (n === 1) return c.scare(), c.drink(c.me, 'bottoms')
       return n >= 11 ? c.handOut(4) : c.drink(c.me, 4)
     },
   },
   {
-    title: ['Bottoms Up, Elf', 'Cul sec, lutin'], icon: '🍺', tone: 'bad', text: ['Krampus demands it. **Finish your drink.**\nOr pay 10 gifts to buy your way out.', 'Krampus l\'exige. **Finis ton verre.**\nOu paie 10 cadeaux pour t\'en sortir.'],
+    title: ['Bottoms Up, Elf', 'Cul sec, lutin'], icon: '🍺', tone: 'bad', text: ['Kramptus demands it. **Finish your drink.**\nOr pay 10 gifts to buy your way out.', 'Kramptus l\'exige. **Finis ton verre.**\nOu paie 10 cadeaux pour t\'en sortir.'],
     choice: [['Bottoms up', 'Cul sec'], ['Pay 10 gifts', 'Payer 10 cadeaux']], run: (c, b) => (b === 'A' ? (c.drink(c.me, 'bottoms'), c.gifts(c.me, 3)) : c.gifts(c.me, -10)),
   },
   {
@@ -174,7 +174,7 @@ export const PUNCH: Card[] = [
   },
 ]
 
-// ─── Krampus cards: chaos, theft, strategy ───────────────────────────────────
+// ─── Kramptus cards: chaos, theft, strategy ───────────────────────────────────
 const RULES: [string, string][] = [
   ['No first names. Say a name: drink 2.', 'Interdit de dire les prénoms. Un prénom : 2 gorgées.'],
   ['Drink with your left hand only.', 'On boit uniquement de la main gauche.'],
@@ -188,8 +188,8 @@ const RULES: [string, string][] = [
 export const KRAMPUS: Card[] = [
   { title: ['Full Stocking', 'Chaussette bien remplie'], icon: '🧦', tone: 'good', text: ['Someone filled your stocking. **+6 gifts.**', 'Quelqu\'un a rempli ta chaussette. **+6 cadeaux.**'], run: (c) => c.gifts(c.me, 6) },
   {
-    title: ['Krampus\' Hand', 'La main de Krampus'], icon: '😈', tone: 'good', text: ['Pick someone and **steal 5 gifts** from them.', 'Choisis quelqu\'un et **vole-lui 5 cadeaux**.'],
-    run: async (c) => c.steal(await c.pick(t(['Krampus\' Hand', 'La main de Krampus']), t(['Who do you rob?', 'Tu dépouilles qui ?']), '😈', [c.me.id]), c.me, 5),
+    title: ['Kramptus\' Hand', 'La main de Kramptus'], icon: '😈', tone: 'good', text: ['Pick someone and **steal 5 gifts** from them.', 'Choisis quelqu\'un et **vole-lui 5 cadeaux**.'],
+    run: async (c) => c.steal(await c.pick(t(['Kramptus\' Hand', 'La main de Kramptus']), t(['Who do you rob?', 'Tu dépouilles qui ?']), '😈', [c.me.id]), c.me, 5),
   },
   { title: ['North Wind', 'Vent du nord'], icon: '🌬️', tone: 'bad', text: ['A gust pushes the **sleigh back 3 tiles.** Everyone feels it.', 'Une rafale fait **reculer le traîneau de 3 cases.** Tout le monde le sent passer.'], run: (c) => c.move(-3) },
   { title: ['Turbo Reindeer', 'Rennes dopés'], icon: '🦌', tone: 'good', text: ['Someone fed the reindeer sugar. **The sleigh flies 4 tiles** and you grab what\'s on the road.', 'Quelqu\'un a donné du sucre aux rennes. **Le traîneau vole de 4 cases** et tu ramasses ce qu\'il y a sur la route.'], run: (c) => c.move(4) },
@@ -287,7 +287,7 @@ export const KRAMPUS: Card[] = [
     title: ['Santa\'s Sack', 'La hotte surprise'], icon: '🎅', tone: 'good', text: ['You find an **item** in the sack.', 'Tu trouves un **objet** dans la hotte.'],
     run: (c) => c.give(c.me, rand(['glove', 'bell', 'compass', 'stocking', 'cracker'] as Item[])),
   },
-  { title: ['The Star Moves', 'L\'étoile se déplace'], icon: '💫', tone: 'scary', text: ['Krampus doesn\'t like where the star is. **It flies somewhere else.**', 'Krampus n\'aime pas où est l\'étoile. **Elle s\'envole ailleurs.**'], run: (c) => c.moveStar() },
+  { title: ['The Star Moves', 'L\'étoile se déplace'], icon: '💫', tone: 'scary', text: ['Kramptus doesn\'t like where the star is. **It flies somewhere else.**', 'Kramptus n\'aime pas où est l\'étoile. **Elle s\'envole ailleurs.**'], run: (c) => c.moveStar() },
   {
     title: ['Lost Cargo', 'Le chargement tombe'], icon: '📦', tone: 'scary', text: ['The sleigh hits a bump. **Everyone else drops 2 gifts.**', 'Le traîneau tape une bosse. **Tous les autres perdent 2 cadeaux.**'],
     run: (c) => c.gifts(c.others, -2),
@@ -343,7 +343,7 @@ export const DARES: [string, string][] = [
   ['Do an **impression** of someone in the room until someone guesses who.', 'Fais une **imitation** de quelqu\'un ici jusqu\'à ce qu\'on devine qui.'],
   ['Let the table pick your **phone wallpaper** for the rest of the night.', 'Laisse la table choisir ton **fond d\'écran** pour le reste de la soirée.'],
   ['Wear something on your head as a **Christmas tree topper** until your next turn.', 'Porte un truc sur la tête comme une **étoile de sapin** jusqu\'à ton prochain tour.'],
-  ['Tell a **30-second Christmas story** where Krampus kidnaps someone in this room.', 'Raconte une **histoire de Noël de 30 secondes** où Krampus kidnappe quelqu\'un ici.'],
+  ['Tell a **30-second Christmas story** where Kramptus kidnaps someone in this room.', 'Raconte une **histoire de Noël de 30 secondes** où Kramptus kidnappe quelqu\'un ici.'],
   ['Send a voice message to your 3rd WhatsApp contact saying **"the reindeer are ready"**.', 'Envoie un vocal à ton 3e contact WhatsApp : **« les rennes sont prêts »**.'],
   ['Put an **ice cube down your shirt** and let it melt.', 'Mets un **glaçon dans ton t-shirt** et laisse-le fondre.'],
   ['Show everyone your **screen time** stats.', 'Montre à tout le monde ton **temps d\'écran**.'],
@@ -355,7 +355,7 @@ export const DARES: [string, string][] = [
   ['Read the **last message from your mum or dad** out loud.', 'Lis le **dernier message de ta mère ou ton père** à voix haute.'],
   ['Give a 20-second **TED talk** about why your Christmas dish is the best.', 'Fais un **TED talk** de 20 secondes sur pourquoi ton plat de Noël est le meilleur.'],
   ['Swap your **sweater or jacket** with the player on your right until your next turn.', 'Échange ton **pull ou ta veste** avec le joueur à ta droite jusqu\'à ton prochain tour.'],
-  ['Do your best **evil Krampus laugh**. The table rates it out of 10.', 'Fais ton meilleur **rire de Krampus**. La table note sur 10.'],
+  ['Do your best **evil Kramptus laugh**. The table rates it out of 10.', 'Fais ton meilleur **rire de Kramptus**. La table note sur 10.'],
   ['Wrap the player on your left in **anything you can find** like a present. 30 seconds.', 'Emballe le joueur à ta gauche avec **tout ce que tu trouves**, comme un cadeau. 30 secondes.'],
 ]
 
@@ -401,7 +401,7 @@ export const CATEGORIES: [string, string][] = [
 export const VOTES: [string, string][] = [
   ['Who ends up on the naughty list?', 'Qui finit sur la liste des vilains ?'], ['Who regifts their presents?', 'Qui refile ses cadeaux ?'],
   ['Who texts their ex tonight?', 'Qui écrit à son ex ce soir ?'], ['Who falls asleep before midnight?', 'Qui s\'endort avant minuit ?'],
-  ['Who has the most cursed search history?', 'Qui a l\'historique de recherche le plus maudit ?'], ['Who survives a night alone with Krampus?', 'Qui survit à une nuit seul avec Krampus ?'],
+  ['Who has the most cursed search history?', 'Qui a l\'historique de recherche le plus maudit ?'], ['Who survives a night alone with Kramptus?', 'Qui survit à une nuit seul avec Kramptus ?'],
   ['Who would sell this group for 1000€?', 'Qui vendrait le groupe pour 1000 € ?'], ['Who\'s most likely to cry tonight?', 'Qui va pleurer ce soir ?'],
   ['Who buys all their presents on the 24th?', 'Qui achète tous ses cadeaux le 24 ?'], ['Who\'s the worst roommate?', 'Qui est le pire coloc ?'], ['Who\'s the biggest flirt?', 'Qui est le plus dragueur ?'],
   ['Who burns the Christmas dinner?', 'Qui crame le repas de Noël ?'], ['Who gets lost going home tonight?', 'Qui se perd en rentrant ce soir ?'],
@@ -421,7 +421,7 @@ export const PHYSICAL_DUELS: { title: Tx; icon: string; text: Tx }[] = [
   { title: ['Paper Snowball', 'Boule de neige en papier'], icon: '❄️', text: ['Crumple a paper ball. **First to land it in a glass** from 2 metres wins.', 'Faites une boule de papier. **Le premier qui la met dans un verre** à 2 mètres gagne.'] },
 ]
 
-// ─── Narrator: Krampus ──────────────────────────────────────────────────────
+// ─── Narrator: Kramptus ──────────────────────────────────────────────────────
 const L = (lines: [string, string][]) => (name = '') => tr(rand(lines)).replaceAll('{n}', name)
 export const say = {
   turn: L([
@@ -429,13 +429,13 @@ export const say = {
     ['Your turn to drive, {n}. Try not to crash.', 'À toi de conduire, {n}. Essaie de pas nous planter.'],
     ['{n}, the reindeer are waiting.', '{n}, les rennes t\'attendent.'],
     ['Ah, {n}. My favourite little elf.', 'Ah, {n}. Mon petit lutin préféré.'],
-    ['{n}. Krampus is watching. Choose well.', '{n}. Krampus te regarde. Choisis bien.'],
+    ['{n}. Kramptus is watching. Choose well.', '{n}. Kramptus te regarde. Choisis bien.'],
     ['The clock ticks, {n}. Drive.', 'L\'horloge tourne, {n}. Conduis.'],
     ['{n}, you look delicious in that sweater.', '{n}, t\'as l\'air délicieux dans ce pull.'],
   ]),
   gift: L([['A gift for {n}. Enjoy it while it lasts.', 'Un cadeau pour {n}. Profites-en tant que ça dure.'], ['Presents for {n}. How disappointing.', 'Des cadeaux pour {n}. Quelle déception.']]),
   punch: L([['Drink, {n}. It\'s Christmas.', 'Bois, {n}. C\'est Noël.'], ['The wine is hot, {n}.', 'Le vin est chaud, {n}.'], ['A toast, {n}. To your downfall.', 'Un toast, {n}. À ta chute.']]),
-  krampus: L([['Draw a card, {n}. Krampus decides.', 'Tire une carte, {n}. Krampus décide.'], ['My cards whisper your name, {n}.', 'Mes cartes murmurent ton nom, {n}.']]),
+  krampus: L([['Draw a card, {n}. Kramptus decides.', 'Tire une carte, {n}. Kramptus décide.'], ['My cards whisper your name, {n}.', 'Mes cartes murmurent ton nom, {n}.']]),
   duel: L([['A snowball fight. Choose your victim, {n}.', 'Une bataille de boules de neige. Choisis ta victime, {n}.'], ['Two elves enter. One drinks.', 'Deux lutins entrent. Un seul boit.']]),
   chimney: L([['Down the chimney, {n}.', 'Par la cheminée, {n}.'], ['Where are we going, {n}? Nobody knows.', 'On va où, {n} ? Personne ne sait.']]),
   naughty: L([['{n} is on the naughty list. Roll for your life.', '{n} est sur la liste des vilains. Lance pour ta vie.'], ['I checked my list twice, {n}.', 'J\'ai vérifié ma liste deux fois, {n}.']]),
@@ -443,7 +443,7 @@ export const say = {
   mistletoe: L([['Under the mistletoe, {n}. Confess.', 'Sous le gui, {n}. Confesse-toi.'], ['Truth, or dare, {n}. Choose wisely.', 'Action ou vérité, {n}. Choisis bien.']]),
   shop: L([['The market is open, {n}. Spend.', 'Le marché est ouvert, {n}. Dépense.']]),
   chicken: L([['Coward. Drink.', 'Lâche. Bois.'], ['Pathetic, {n}. Drink your shame.', 'Pathétique, {n}. Bois ta honte.'], ['Even the reindeer are laughing at you, {n}.', 'Même les rennes se moquent de toi, {n}.']]),
-  win: L([['{n} wins. Krampus is impressed.', '{n} gagne. Krampus est impressionné.'], ['Victory for {n}.', 'Victoire pour {n}.']]),
+  win: L([['{n} wins. Kramptus is impressed.', '{n} gagne. Kramptus est impressionné.'], ['Victory for {n}.', 'Victoire pour {n}.']]),
   lose: L([['{n} loses. Drink.', '{n} perd. Bois.'], ['Too slow, {n}. Drink.', 'Trop lent, {n}. Bois.']]),
   lap: L([['The sleigh passes the North Pole. Five gifts for {n}.', 'Le traîneau passe le Pôle Nord. Cinq cadeaux pour {n}.']]),
   six: L([['Six. Somebody cursed is drinking.', 'Six. Un maudit va boire.']]),
@@ -457,7 +457,7 @@ export const EVENT_INTRO: Record<string, [string, string]> = {
   blizzard: ['The blizzard hits. You can\'t see a thing.', 'Le blizzard frappe. On n\'y voit plus rien.'],
   aurora: ['The northern lights. The sky wants to party.', 'Les aurores boréales. Le ciel veut faire la fête.'],
   avalanche: ['Avalanche! Hold on to the sleigh.', 'Avalanche ! Accrochez-vous au traîneau.'],
-  tax: ['Krampus collects his tax.', 'Krampus vient collecter son impôt.'],
+  tax: ['Kramptus collects his tax.', 'Kramptus vient collecter son impôt.'],
   never: ['Confess, all of you. Never have I ever.', 'Confessez-vous, tous. Je n\'ai jamais.'],
   midnight: ['Midnight is coming. Every gift is worth double. This is the end.', 'Minuit approche. Chaque cadeau vaut double. C\'est la fin.'],
   santa: ['Secret Santa. Everyone gives to the player on their left.', 'Père Noël secret. Chacun donne au joueur à sa gauche.'],
@@ -487,7 +487,7 @@ export const PAIR_CHALLENGES: { kind: 'duel' | 'do'; icon: string; title: Tx; te
   { kind: 'do', icon: '🔗', title: ['Tied Together', 'Liés par le ruban'], text: ['**{a}** and **{b}** sit side by side until the next round. Whenever one drinks, the other drinks too.', '**{a}** et **{b}** s\'assoient côte à côte jusqu\'au prochain tour. Quand l\'un boit, l\'autre boit aussi.'] },
   { kind: 'do', icon: '🌹', title: ['Honest Compliment', 'Compliment sincère'], text: ['**{a}** and **{b}**, one honest compliment each, looking at each other. No jokes allowed.', '**{a}** et **{b}**, un compliment sincère chacun, en se regardant. Interdit de plaisanter.'] },
   { kind: 'do', icon: '🔄', title: ['Swap Your Glass', 'Échange de verre'], text: ['**{a}** and **{b}** swap drinks until the next round.', '**{a}** et **{b}** échangent leur verre jusqu\'au prochain tour.'] },
-  { kind: 'do', icon: '💃', title: ['Christmas Slow Dance', 'Le slow de Noël'], text: ['**{a}** and **{b}** slow dance for 15 seconds. Krampus is watching.', '**{a}** et **{b}** dansent un slow pendant 15 secondes. Krampus regarde.'] },
+  { kind: 'do', icon: '💃', title: ['Christmas Slow Dance', 'Le slow de Noël'], text: ['**{a}** and **{b}** slow dance for 15 seconds. Kramptus is watching.', '**{a}** et **{b}** dansent un slow pendant 15 secondes. Kramptus regarde.'] },
 ]
 
 /** Asked to one half of a pair: about "someone in this room", never naming anyone. */
