@@ -6,7 +6,7 @@
   import { md, splitCard } from './md'
   import { tx, tr } from '../lib/settings.svelte'
   import { BOARD, TILE_INFO, superDie } from '../lib/rules'
-  import { RNG_INFO } from '../lib/director'
+  import { RNGS, RNG_INFO } from '../lib/director'
   import { ITEMS } from '../lib/content'
   import Games from './Games.svelte'
   import { portraits } from '../scene/portraits.svelte'
@@ -79,7 +79,6 @@
       </div>
     {:else if p.kind === 'banner'}
       {@const faces = superDie(p.player.avatar)}
-      {@const wild = RNG_INFO[p.wild]}
       {@const toStar = (game.star - game.pos + BOARD.length) % BOARD.length}
       <div class="banner" style="--c:{p.player.color}" in:scale={{ start: 0.8, duration: 380, easing: backOut }} out:fade={{ duration: 150 }}>
         <div class="who">
@@ -101,9 +100,19 @@
           {/each}
           {#if toStar > 12}<div class="far">{I.star} {tx(`in ${toStar}`, `dans ${toStar}`)}</div>{/if}
         </div>
+        <div class="rngs">
+          {#each RNGS as r, i}
+            {@const info = RNG_INFO[r]}
+            <div class="rng" class:on={i === p.index}>
+              <span class="ri">{info.icon}</span>
+              <b>{r === 'die' ? tx('Your die', 'Ton dé') : tr(info.name)}</b>
+              <small>{r === 'die' ? faces.join(' · ') : tr(info.text)}</small>
+            </div>
+          {/each}
+        </div>
         <div class="choices">
-          <div class="choice"><kbd>A</kbd><span class="opt">🎲 {tx('Your die', 'Ton dé')}<small>{faces.join(' · ')}</small></span></div>
-          <div class="choice b"><kbd>B</kbd><span class="opt">{wild.icon} {tr(wild.name)}<small>{tr(wild.text)}</small></span></div>
+          <div class="choice b"><kbd>B</kbd>{tx('Next', 'Suivant')}</div>
+          <div class="choice"><kbd>A</kbd>{tx('Roll', 'Lancer')}</div>
         </div>
       </div>
     {:else if p.kind === 'pick'}
@@ -159,6 +168,42 @@
 {/if}
 
 <style>
+  .rngs {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 8px;
+    width: min(980px, 70vw);
+    margin: 14px auto 0;
+  }
+  .rng {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 10px 8px;
+    border-radius: 16px;
+    background: color-mix(in oklab, var(--ink) 80%, transparent);
+    border: 2px solid transparent;
+    opacity: 0.6;
+    transition: transform 0.18s cubic-bezier(0.2, 1.4, 0.4, 1), opacity 0.15s, border-color 0.15s;
+  }
+  .rng.on {
+    opacity: 1;
+    transform: translateY(-6px) scale(1.08);
+    border-color: var(--c);
+    box-shadow: 0 0 30px color-mix(in oklab, var(--c) 45%, transparent);
+  }
+  .rng .ri {
+    font-size: clamp(26px, 2vw, 40px);
+  }
+  .rng b {
+    font: 700 clamp(12px, 0.85vw, 16px) var(--label);
+  }
+  .rng small {
+    font-size: clamp(10px, 0.65vw, 13px);
+    color: var(--bone-dim);
+    line-height: 1.2;
+  }
   .flash {
     position: fixed;
     inset: 0;
@@ -422,15 +467,6 @@
   }
   .banner .choices {
     margin-top: 0;
-  }
-  .opt {
-    display: flex;
-    flex-direction: column;
-    text-align: left;
-  }
-  .opt small {
-    font: 600 clamp(13px, 0.9vw, 18px) / 1.3 var(--ui);
-    opacity: 0.75;
   }
   .road {
     position: relative;

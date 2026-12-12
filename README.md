@@ -30,8 +30,8 @@ music and graphics. If the laptop heats up or stutters, choose **Graphics → Lo
 
 | Button | Does |
 |---|---|
-| **A** | your character die, confirm, the left choice, choose in a menu |
-| **B** | the wild randomizer of the moment, the right choice, next in a menu or player list |
+| **A** | roll with the highlighted randomizer, confirm, the left choice, choose in a menu |
+| **B** | next randomizer, the right choice, next in a menu or player list |
 
 Space / Enter / → / ↓ / PageDown / left click = A. ← / ↑ / PageUp / Backspace / right click = B.
 Any other remote: use "Teach my remote" in setup.
@@ -44,9 +44,8 @@ The game saves after every turn. If the page dies, reload and press **Resume**.
   every 🎁 pile and 🪨 coal it passes, and gets the tile's effect. The driver sits up front.
 - **Stars**: one ⭐ waits on the road and costs 15 🎁 when the sleigh passes it, then flies elsewhere.
   Ranking is stars, then gifts. Three **bonus stars** at midnight (biggest thief, minigame champion, biggest drinker).
-- **Randomizers**: **A** is your monster's own die (all sum to 21, different gambles: skeleton 3-3-3-4-4-4,
-  vampire 0-0-1-6-7-7, zombie 1-1-1-2-6-10, ghost 1–6, keeper 0-2-4-4-5-6). **B** is the wild one, rotating:
-  two dice (a 1 = shot, a double = +5 🎁), coin (8 or 1 + sips), roulette (0–12 with gifts and shots),
+- **Randomizers**: every turn the driver picks one of six (B cycles, A rolls), free: their monster's own die (all sum to 21, different gambles: skeleton 3-3-3-4-4-4,
+  vampire 0-0-1-6-7-7, zombie 1-1-1-2-6-10, ghost 1–6, keeper 0-2-4-4-5-6), or two dice (a 1 = shot, a double = +5 🎁), coin (8 or 1 + sips), roulette (0–12 with gifts and shots),
   a card (♥ gifts, ♠ sips), a d20 (half, nat 20 everyone drinks, nat 1 shot). The banner shows the next 12 tiles.
 - **Items** from the Christmas Market (max 3): Krampus Glove (steal 5), Golden Bell (die twice),
   Santa's Compass (pick 1–10), Armoured Stocking (blocks a drink or theft), Cracker (someone's shot),

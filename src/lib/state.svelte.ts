@@ -23,7 +23,7 @@ export type Hit = { pid: string; icon: string; text: string; tone: 'drink' | 'ga
 
 /** What the overlay shows. The director sets it, the UI renders it. */
 export type Panel =
-  | { kind: 'banner'; player: Player; wild: Rng }
+  | { kind: 'banner'; player: Player; index: number }
   | { kind: 'rng'; title: string; who: string; done: boolean; outcome: string }
   | { kind: 'hits'; title?: string; icon?: string; items: Hit[] }
   | { kind: 'pass'; player: Player; title: string; icon: string }

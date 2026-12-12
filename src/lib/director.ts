@@ -26,7 +26,8 @@ const nextCategory = C.deck(C.CATEGORIES)
 const nextVote = C.deck(C.VOTES)
 const nextPair = C.deck(C.PAIR_CHALLENGES)
 const nextClose = C.deck(C.CLOSE_TRUTHS)
-const nextWild = C.deck<Rng>(['double', 'coin', 'wheel', 'card', 'd20'])
+/** Every randomizer is on offer every turn. */
+export const RNGS: Rng[] = ['die', 'double', 'coin', 'wheel', 'card', 'd20']
 const nextMinigame = C.deck<Minigame>(['mash', 'alt', 'blind', 'axe', 'snowball', 'bells', 'guess'])
 let lastPairRound = -9
 
@@ -307,6 +308,7 @@ const segText = (s: Segment) =>
 /** Rolls the chosen randomizer and applies its side effects. Returns how far the sleigh goes. */
 async function roll(p: Player, rng: Rng, twice = false): Promise<number> {
   let seg: Segment & { others?: Drink }
+  let label: string | undefined
   if (rng === 'die') {
     scene.diceZoom = true
     sfx.dice()
@@ -323,6 +325,7 @@ async function roll(p: Player, rng: Rng, twice = false): Promise<number> {
     await sleep(900)
     scene.diceZoom = false
     seg = doubleOutcome(a, b)
+    label = `🎲 ${a} + ${b} = ${a + b}`
   } else if (rng === 'coin') {
     const heads = Math.random() < 0.5
     seg = coinOutcome(heads)
@@ -349,7 +352,7 @@ async function roll(p: Player, rng: Rng, twice = false): Promise<number> {
     const cursed = game.players.filter((x) => x.effects.some((e) => e.kind === 'six'))
     if (cursed.length) say(C.say.six()), drink(cursed, 2, '6️⃣')
   }
-  await flush()
+  await flush(label)
   return seg.steps
 }
 
@@ -1078,11 +1081,10 @@ async function takeTurn(p: Player) {
   if (steps === undefined) {
     let rng: Rng = 'die'
     if (!item.twice) {
-      ui.panel = { kind: 'banner', player: p, wild: game.wild }
-      const b = await waitButton()
+      ui.panel = { kind: 'banner', player: p, index: 0 }
+      while ((await waitButton()) === 'B') (ui.panel as { index: number }).index = ((ui.panel as { index: number }).index + 1) % RNGS.length, sfx.tick()
+      rng = RNGS[(ui.panel as { index: number }).index]
       ui.panel = null
-      rng = b === 'A' ? 'die' : game.wild
-      if (b === 'B') game.wild = nextWild()
     }
     steps = await roll(p, rng, item.twice)
   }
@@ -1214,12 +1216,11 @@ export async function runGame() {
   if (game.round === 1 && game.turn === 0 && !game.piles.some((v) => v !== 0)) {
     placeStar(game)
     scatterPiles(game)
-    game.wild = nextWild()
     await announce({
       title: tx('Krampus Stole the Sleigh', 'Krampus a volé le traîneau'),
       body: tx(
-        `Grab the 🎁 on the road. **${STAR_PRICE} 🎁 = 1 ⭐.** Most ⭐ at midnight wins, last one goes **bottoms up**.\n**A** your die · **B** the wild one`,
-        `Ramasse les 🎁 sur la route. **${STAR_PRICE} 🎁 = 1 ⭐.** Le plus de ⭐ à minuit gagne, le dernier boit **cul sec**.\n**A** ton dé · **B** le hasard sauvage`,
+        `Grab the 🎁 on the road. **${STAR_PRICE} 🎁 = 1 ⭐.** Most ⭐ at midnight wins, last one goes **bottoms up**.\nEach turn pick how to roll: **B** next · **A** go`,
+        `Ramasse les 🎁 sur la route. **${STAR_PRICE} 🎁 = 1 ⭐.** Le plus de ⭐ à minuit gagne, le dernier boit **cul sec**.\nÀ chaque tour, choisis comment lancer : **B** suivant · **A** go`,
       ),
       icon: '🛷', tone: 'party',
       speak: tx('Welcome aboard, little elves. At midnight, I count the stars. The poorest one goes in my sack.', 'Bienvenue à bord, petits lutins. À minuit, je compte les étoiles. Le plus pauvre finit dans mon sac.'),

@@ -27,10 +27,11 @@
   let rollStart = 0
 
   function throwDie(rb: RB, i: number) {
-    rb.setTranslation({ x: ALTAR[0] - 1.3 + i * 0.6, y: 2.4 + i * 0.5, z: ALTAR[2] + 0.9 }, true)
+    rb.setTranslation({ x: ALTAR[0] - 1.3 + i * 0.6, y: 2.4 + i * 0.5, z: ALTAR[2] + 0.6 + i * 0.5 }, true)
     const q = new Quaternion().setFromAxisAngle(new Vector3(Math.random(), Math.random(), Math.random()).normalize(), Math.random() * Math.PI * 2)
     rb.setRotation(q, true)
-    rb.setLinvel({ x: 3 + Math.random() * 2, y: 1, z: -1.5 - Math.random() * 1.2 }, true)
+    // Thrown across, not toward the back: the tree/crypt behind the altar would hide them.
+    rb.setLinvel({ x: 3 + Math.random() * 2, y: 1, z: -0.3 - Math.random() * 0.6 }, true)
     rb.setAngvel({ x: (Math.random() - 0.5) * 30, y: (Math.random() - 0.5) * 30, z: (Math.random() - 0.5) * 30 }, true)
   }
 
@@ -99,7 +100,7 @@
   </T.Group>
   {#each [0, 1, 2, 3, 4, 5, 6, 7] as k}
     {@const a = (k / 8) * Math.PI * 2}
-    <T.Group position={[Math.cos(a) * 2.45, 2, Math.sin(a) * 2.45]} rotation={[0, -a + Math.PI / 2, 0]}>
+    <T.Group position={[Math.cos(a) * 2.45, 2, Math.sin(a) * 2.45 + (Math.sin(a) < 0 ? 1 : 0)]} rotation={[0, -a + Math.PI / 2, 0]}>
       <Collider shape="cuboid" args={[1.05, 2, 0.1]} />
     </T.Group>
   {/each}
