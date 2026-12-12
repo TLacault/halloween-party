@@ -6,11 +6,11 @@
   import { settings, menu, tx } from '../lib/settings.svelte'
   import { runGame } from '../lib/director'
   import { onButton } from '../lib/input'
-  import { ranking, clockTime } from '../lib/rules'
+  import { ranking, clockTime, BOARD } from '../lib/rules'
   import { scale, fade } from 'svelte/transition'
   import { onMount } from 'svelte'
 
-  let rounds = $state(12)
+  let rounds = $state(8)
   const saved = loadSave()
   let opening = $state(false)
   let resumeAsk = $state(!!saved)
@@ -23,7 +23,8 @@
   onMount(() => onButton((b) => resumeAsk && (b === 'A' ? begin(true) : fresh())))
 
   const named = $derived(lobby.players.filter((r) => r.name.trim()).length)
-  const minutes = (r: number) => Math.round((r * Math.max(2, named) * 75) / 60)
+  // ~70 s per turn plus a ~25 s minigame go per player each round.
+  const minutes = (r: number) => Math.round((r * Math.max(2, named) * 95) / 60)
   const fmt = (m: number) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`)
 
   async function begin(resume: boolean) {
@@ -38,9 +39,10 @@
           .filter((r) => r.name.trim())
           .map((r) => ({
             id: crypto.randomUUID(), name: r.name.trim().slice(0, 14), avatar: r.avatar, color: r.color,
-            pos: 0, souls: 10, sips: 0, shots: 0, bottoms: 0, given: 0, effects: [],
+            gifts: 10, stars: 0, items: [], sips: 0, shots: 0, bottoms: 0, given: 0, stolen: 0, wins: 0, effects: [],
           })),
         turn: 0, round: 1, rounds, mood: 'night', moodRounds: 0, lastEvent: '', over: false,
+        pos: 0, star: 24, piles: Array(BOARD.length).fill(0), wild: 'coin',
       })
     }
     // The gate opens: camera swoop, gong, then the game.
@@ -48,7 +50,7 @@
     sfx.gong()
     scene.intro = performance.now()
     game.started = true
-    say(tx('The gate is open.', 'La grille est ouverte.'))
+    say(tx('All aboard.', 'Tous à bord.'))
     setTimeout(runGame, 2600)
   }
 </script>
@@ -62,7 +64,7 @@
     <p class="sub">{tx(`Round ${saved.round} of ${saved.rounds}`, `Tour ${saved.round} sur ${saved.rounds}`)} · {tx('next up', 'au tour de')} <strong>{saved.players[saved.turn]?.name}</strong></p>
     <ol>
       {#each ranking(saved.players) as p}
-        <li style="--c:{p.color}"><span class="dot"></span>{p.name}<b>{p.souls}</b></li>
+        <li style="--c:{p.color}"><span class="dot"></span>{p.name}<b>{p.stars} ⭐ {p.gifts} 🎁</b></li>
       {/each}
     </ol>
     <div class="actions">
@@ -72,15 +74,15 @@
   </div>
 {:else if !opening}
   <div class="logo" data-ui>
-    <p class="kicker">{tx('A drinking game for the living', 'Un jeu à boire pour les vivants')}</p>
-    <h1>Midnight <span>Crypt</span></h1>
-    <p class="hint">{tx('Name your monsters on their tombstones · ◀ ▶ to change', 'Nomme tes monstres sur leur tombe · ◀ ▶ pour changer')}</p>
+    <p class="kicker">{tx('A Christmas drinking game · everyone in one sleigh', 'Un jeu à boire de Noël · tout le monde dans le traîneau')}</p>
+    <h1>{tx('Midnight', 'Le Traîneau')} <span>{tx('Sleigh', 'de Minuit')}</span></h1>
+    <p class="hint">{tx('Name your monsters on their tags · ◀ ▶ to change', 'Nomme tes monstres sur leur étiquette · ◀ ▶ pour changer')}</p>
   </div>
 
   <aside class="card" data-ui>
     <h2>{tx('Until midnight', 'Jusqu\'à minuit')}</h2>
     <div class="clocks">
-      {#each [8, 12, 16, 20] as n}
+      {#each [6, 8, 10, 12] as n}
         {@const m = minutes(n)}
         <button class="clock" class:on={rounds === n} onclick={() => (rounds = n)}>
           <svg viewBox="-20 -20 40 40" aria-hidden="true">
@@ -108,8 +110,8 @@
       <button class="ghost" onclick={() => (settings.lang = settings.lang === 'fr' ? 'en' : 'fr')}>{settings.lang === 'fr' ? 'EN' : 'FR'}</button>
     </div>
 
-    <button class="start" disabled={named < 2} onclick={() => begin(false)}>{tx('Open the gate', 'Ouvrir la grille')}</button>
-    {#if named < 2}<p class="need">{tx('Name at least 2 mortals', 'Nomme au moins 2 mortels')}</p>{/if}
+    <button class="start" disabled={named < 2} onclick={() => begin(false)}>{tx('All aboard', 'Tous à bord')}</button>
+    {#if named < 2}<p class="need">{tx('Name at least 2 elves', 'Nomme au moins 2 lutins')}</p>{/if}
   </aside>
 {/if}
 
@@ -150,7 +152,7 @@
     z-index: 5;
     padding: 22px;
     border-radius: 22px;
-    background: linear-gradient(180deg, rgba(28, 16, 51, 0.92), rgba(13, 7, 25, 0.95));
+    background: linear-gradient(180deg, rgba(16, 30, 58, 0.92), rgba(9, 17, 33, 0.95));
     border: 1px solid rgba(242, 234, 214, 0.14);
     box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
     display: flex;

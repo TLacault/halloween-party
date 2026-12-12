@@ -1,14 +1,14 @@
 <script lang="ts">
-  import { T, useTask, useThrelte } from '@threlte/core'
+  import { T, useTask } from '@threlte/core'
   import { HTML } from '@threlte/extras'
   import { AnimationMixer, Group, LoopOnce, type AnimationAction, type Object3D } from 'three'
   import type { Player } from '../lib/rules'
-  import { pawnSpot } from '../lib/layout'
   import { game, scene, current } from '../lib/state.svelte'
   import { cloneModel } from './models'
   import { settings } from '../lib/settings.svelte'
 
-  let { player }: { player: Player } = $props()
+  // A monster riding in the sleigh. `seat` is in the sleigh's own space; changing seats is a little hop.
+  let { player, seat }: { player: Player; seat: [number, number, number] } = $props()
 
   const group = new Group()
   let model = $state<Object3D>()
@@ -32,68 +32,50 @@
     playing = name
   }
 
-  // Where this pawn should stand, sharing tiles politely.
-  const spot = $derived.by(() => {
-    const same = game.players.filter((p) => p.pos === player.pos)
-    return pawnSpot(player.pos, same.indexOf(player), same.length)
-  })
-
-  const { camera } = useThrelte()
-  let from = [...pawnSpot(player.pos, 0, 1)]
+  let from = [...seat]
   let hop = 1
-  let lastTarget = ''
-  let jumpHeight = 0.55
-  group.position.set(from[0], from[1], from[2])
+  let lastTarget = seat.join(',')
+  group.position.set(seat[0], seat[1], seat[2])
 
   const isTurn = $derived(game.started && current()?.id === player.id)
   const highlighted = $derived(scene.focus === player.id)
+  let t = Math.random() * 10
 
   useTask((dt) => {
     mixer?.update(dt)
-    const key = spot.join(',')
+    t += dt
+    const key = seat.join(',')
     if (key !== lastTarget) {
-      const dist = Math.hypot(spot[0] - group.position.x, spot[2] - group.position.z)
       from = [group.position.x, group.position.y, group.position.z]
       hop = 0
-      jumpHeight = Math.min(2.5, 0.4 + dist * 0.25)
       lastTarget = key
-      if (dist > 0.05) play('jump')
+      play('jump')
     }
     if (hop < 1) {
-      hop = Math.min(1, hop + dt * (jumpHeight > 1 ? 1.4 : 3.6))
+      hop = Math.min(1, hop + dt * 2.2)
       const e = hop * hop * (3 - 2 * hop)
-      group.position.x = from[0] + (spot[0] - from[0]) * e
-      group.position.z = from[2] + (spot[2] - from[2]) * e
-      group.position.y = from[1] + (spot[1] - from[1]) * e + Math.sin(Math.PI * hop) * jumpHeight
-      const dx = spot[0] - from[0]
-      const dz = spot[2] - from[2]
-      if (Math.hypot(dx, dz) > 0.05) group.rotation.y = Math.atan2(dx, dz)
+      group.position.x = from[0] + (seat[0] - from[0]) * e
+      group.position.z = from[2] + (seat[2] - from[2]) * e
+      group.position.y = from[1] + (seat[1] - from[1]) * e + Math.sin(Math.PI * hop) * 0.9
       if (hop === 1) play('idle')
     } else {
-      // Idle: turn to face the camera, the one on turn bobs a little.
-      const c = camera.current.position
-      const want = Math.atan2(c.x - group.position.x, c.z - group.position.z)
-      let d = want - group.rotation.y
-      d = Math.atan2(Math.sin(d), Math.cos(d))
-      group.rotation.y += d * Math.min(1, dt * 3)
-      if (isTurn && playing === 'idle' && Math.random() < 0.002) play('emote-yes', true), setTimeout(() => play('idle'), 1200)
+      // Riding: a little sway, the driver waves now and then.
+      group.position.y = seat[1] + Math.abs(Math.sin(t * 6)) * 0.03
+      group.rotation.y = Math.sin(t * 0.7 + seat[2]) * 0.25
+      if (isTurn && playing === 'idle' && Math.random() < 0.003) play('emote-yes', true), setTimeout(() => play('idle'), 1200)
     }
   })
 </script>
 
 <T is={group}>
   {#if model}
-    <T is={model} scale={2.8} />
+    <T is={model} scale={1.5} />
   {/if}
-  <T.Mesh rotation.x={-Math.PI / 2} position.y={0.16}>
-    <T.RingGeometry args={[0.36, isTurn || highlighted ? 0.5 : 0.44, 32]} />
-    <T.MeshBasicMaterial color={player.color} toneMapped={false} transparent opacity={isTurn || highlighted ? 1 : 0.75} />
-  </T.Mesh>
   <!-- Always mounted: adding/removing lights makes three recompile every shader (a big stall each turn). -->
   {#if settings.gfx !== 'low'}
-    <T.PointLight color={player.color} intensity={isTurn || highlighted ? 6 : 0} distance={3} position.y={1.4} />
+    <T.PointLight color={player.color} intensity={isTurn || highlighted ? 5 : 0} distance={2.5} position={[0, 1.4, 0.6]} />
   {/if}
-  <HTML position.y={2.6} center pointerEvents="none" zIndexRange={[10, 0]}>
+  <HTML position.y={1.75} center pointerEvents="none" zIndexRange={[10, 0]}>
     <div class="tag" class:on={isTurn} class:hl={highlighted} style="--c:{player.color}">
       <span class="name">{player.name}</span>
       {#if player.effects.length}
@@ -105,12 +87,13 @@
 
 <style>
   .tag {
+    transform: scale(0.8);
     display: flex;
     align-items: center;
     gap: 0.3em;
     padding: 0.15em 0.6em;
     border-radius: 999px;
-    background: color-mix(in oklab, var(--c) 30%, #0b0618 80%);
+    background: color-mix(in oklab, var(--c) 30%, #08101f 80%);
     border: 2px solid var(--c);
     color: #f5efe0;
     font: 700 clamp(13px, 0.9vw, 20px) / 1 'Bricolage Grotesque', sans-serif;

@@ -1,4 +1,4 @@
-import type { Game, Player, Drink } from './rules'
+import { BOARD, type Game, type Player, type Drink, type Rng, type Suit } from './rules'
 
 export const game: Game = $state({
   players: [],
@@ -10,18 +10,28 @@ export const game: Game = $state({
   lastEvent: '',
   started: false,
   over: false,
+  pos: 0,
+  star: 24,
+  piles: Array(BOARD.length).fill(0),
+  wild: 'coin',
 })
 
 export type Tone = 'good' | 'bad' | 'scary' | 'party' | 'neutral'
+export type Result = { name: string; score: string }
 
 /** What the overlay shows. The director sets it, the UI renders it. */
 export type Panel =
-  | { kind: 'banner'; player: Player; hint: string }
+  | { kind: 'banner'; player: Player; wild: Rng }
+  | { kind: 'rng'; title: string; who: string; type: 'coin' | 'wheel' | 'card' | 'd20'; value: number; suit?: Suit; start: number; done: boolean; outcome: string }
+  | { kind: 'menu'; title: string; body: string; icon: string; options: { icon: string; label: string; sub?: string; off?: boolean }[]; index: number }
+  | { kind: 'mash'; title: string; who: string; start: number; duration: number; count: number; results: Result[] }
+  | { kind: 'alt'; title: string; who: string; start: number; duration: number; count: number; want: 'A' | 'B'; slip: number; results: Result[] }
+  | { kind: 'blind'; title: string; who: string; start: number; target: number; stopped?: number; results: Result[] }
   | { kind: 'card'; title: string; body: string; icon: string; tone: Tone; sub?: string; a?: string; b?: string; flip?: number }
   | { kind: 'pick'; title: string; body: string; ids: string[]; index: number; icon: string; auto?: boolean }
   | { kind: 'timer'; title: string; body: string; icon: string; seconds: number; start: number }
-  | { kind: 'pendulum'; title: string; who: string; start: number; speed: number; stopped?: number; results: { name: string; score: number }[] }
-  | { kind: 'reaction'; title: string; who: string; phase: 'wait' | 'go' | 'done' | 'early'; ms?: number; results: { name: string; score: number }[] }
+  | { kind: 'pendulum'; title: string; who: string; start: number; speed: number; stopped?: number; results: Result[] }
+  | { kind: 'reaction'; title: string; who: string; phase: 'wait' | 'go' | 'done' | 'early'; ms?: number; results: Result[] }
   | { kind: 'seance'; title: string; who: string; seq: ('A' | 'B')[]; shown: number; lit: 'A' | 'B' | null; input: number; phase: 'show' | 'input' | 'fail' | 'win' }
   | { kind: 'hotskull'; title: string; category: string; holder: string; start: number; fuse: number; boom: boolean }
   | { kind: 'bats'; title: string; count: number; start: number; duration: number; reveal: boolean; seed: number }
@@ -83,7 +93,8 @@ export function save() {
 export function loadSave(): Game | null {
   try {
     const g = JSON.parse(localStorage.getItem(SAVE) ?? 'null')
-    return g?.started && !g.over ? g : null
+    // Saves from the Halloween version have no sleigh: ignore them.
+    return g?.started && !g.over && Array.isArray(g.piles) ? g : null
   } catch {
     return null
   }
@@ -133,12 +144,14 @@ export function installAutosave() {
 export type { Drink }
 
 // Dice: the director asks, the physics scene answers once the dice settle.
-export const dice = $state({ nonce: 0, count: 1, values: [] as number[] })
+/** `faces`: what the six faces read (a character die); null = classic pips. */
+export const dice = $state({ nonce: 0, count: 1, values: [] as number[], faces: null as number[] | null })
 let diceResolve: ((v: number[]) => void) | null = null
-export function rollDice(count: number) {
+export function rollDice(count: number, faces: number[] | null = null) {
   return new Promise<number[]>((r) => {
     diceResolve = r
     dice.count = count
+    dice.faces = faces
     dice.values = []
     dice.nonce++
   })

@@ -1,9 +1,10 @@
 <script lang="ts">
-  // Setup as a character select: the players stand in a half circle in front of the crypt,
-  // with an open grave at the end of the line to summon another mortal.
+  // Setup as a character select: the players stand in a half circle in front of the tree,
+  // with a present at the end of the line to unwrap another player.
   import { HTML } from '@threlte/extras'
   import LobbyPawn from './LobbyPawn.svelte'
-  import Model from './Model.svelte'
+  import { T } from '@threlte/core'
+  import { present } from './xmas'
   import { lobby, AVATARS, COLORS } from '../lib/state.svelte'
   import { tx } from '../lib/settings.svelte'
   import { sfx } from '../lib/audio'
@@ -29,7 +30,7 @@
       color: COLORS.find((c) => !used.has(c)) ?? COLORS[0],
       born: performance.now(),
     })
-    sfx.thunder()
+    sfx.good()
   }
 </script>
 
@@ -39,10 +40,9 @@
 
 {#if lobby.players.length < 10}
   {@const g = slot(lobby.players.length, slots)}
-  <Model name="grave" position={[g[0], 0, g[2]]} rotation={Math.PI} scale={1.6} />
-  <Model name="gravestone-round" position={[g[0], 0, g[2] - 0.7]} scale={1.6} />
+  <T is={present(0.42, 1.1)} position={[g[0], 0, g[2] - 0.3]} rotation.y={0.4} />
   <HTML position={[g[0], 0.4, g[2] + 0.3]} center zIndexRange={[50, 10]}>
-    <button class="summon" data-ui onclick={summon}>+ {tx('Summon a mortal', 'Invoquer un mortel')}</button>
+    <button class="summon" data-ui onclick={summon}>+ {tx('Unwrap an elf', 'Déballer un lutin')}</button>
   </HTML>
 {/if}
 
@@ -52,7 +52,7 @@
     padding: 12px 18px;
     border-radius: 999px;
     border: 2px dashed rgba(242, 234, 214, 0.45);
-    background: rgba(11, 6, 24, 0.75);
+    background: rgba(8, 16, 31, 0.75);
     color: var(--bone);
     font: 700 clamp(13px, 0.9vw, 17px) var(--label);
     text-transform: uppercase;

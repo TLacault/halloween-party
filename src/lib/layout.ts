@@ -23,3 +23,6 @@ export function pawnSpot(tile: number, slot: number, crowd: number): [number, nu
 
 /** Dice land on the stone altar at the front of the island. */
 export const ALTAR: [number, number, number] = [0, 0, 3.2]
+
+/** Where the sleigh is drawn right now (it glides between tiles). The camera and spotlight follow it. */
+export const sleighAt = new Vector3(tiles[0].x, tiles[0].y, tiles[0].z)

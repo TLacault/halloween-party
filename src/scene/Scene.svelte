@@ -4,7 +4,8 @@
   import Atmosphere from './Atmosphere.svelte'
   import Board from './Board.svelte'
   import Decor from './Decor.svelte'
-  import Pawn from './Pawn.svelte'
+  import Sled from './Sled.svelte'
+  import Snow from './Snow.svelte'
   import Dice from './Dice.svelte'
   import Ghost from './Ghost.svelte'
   import Clock from './Clock.svelte'
@@ -21,10 +22,9 @@
 <Decor />
 <Clock />
 <Ghost />
-{#each game.players as p (p.id)}
-  <Pawn player={p} />
-{/each}
+<Snow />
 {#if game.started}
+  <Sled />
   <World gravity={[0, -22, 0]}>
     <Dice />
   </World>

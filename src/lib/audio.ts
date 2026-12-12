@@ -1,4 +1,4 @@
-// Everything you hear that isn't Spotify or the narrator: a synthesized graveyard drone and SFX.
+// Everything you hear that isn't Spotify or the narrator: a synthesized winter pad, sleigh bells and SFX.
 import * as Tone from 'tone'
 import type { Mood } from './rules'
 import { settings } from './settings.svelte'
@@ -22,6 +22,7 @@ let kick: Tone.MembraneSynth
 let wood: Tone.Synth
 let screamOsc: Tone.Oscillator
 let screamGain: Tone.Gain
+let bells: Tone.MetalSynth
 
 export async function startAudio() {
   if (ready) return
@@ -39,7 +40,7 @@ export async function startAudio() {
     oscillator: { type: 'fatsawtooth', count: 3, spread: 30 } as any,
     envelope: { attack: 4, release: 6 },
   }).connect(droneFilter)
-  drone.triggerAttack(['A1', 'E2', 'C3'])
+  drone.triggerAttack(['C2', 'G2', 'E3'])
 
   const windFilter = new Tone.AutoFilter({ frequency: 0.07, baseFrequency: 300, octaves: 3 }).connect(new Tone.Volume(-30).connect(ambientVerb)).start()
   wind = new Tone.Noise('pink').connect(windFilter).start()
@@ -56,6 +57,9 @@ export async function startAudio() {
   const dist = new Tone.Distortion(0.8).connect(new Tone.Volume(-8).connect(reverb))
   screamGain = new Tone.Gain(0).connect(dist)
   screamOsc = new Tone.Oscillator(600, 'sawtooth').connect(screamGain).start()
+
+  bells = new Tone.MetalSynth({ envelope: { attack: 0.001, decay: 0.25, release: 0.1 }, harmonicity: 5.1, modulationIndex: 16, resonance: 5000, octaves: 1.2 }).connect(new Tone.Volume(-26).connect(reverb))
+  bells.frequency.value = 600
 
   ready = true
   applyVolumes()
@@ -76,15 +80,15 @@ const ok = () => ready
 export function setMood(m: Mood) {
   if (!ok()) return
   const notes: Record<Mood, string[]> = {
-    night: ['A1', 'E2', 'C3'],
-    blood: ['F1', 'B1', 'F2'],
-    blackout: ['C1', 'F#1', 'C2'],
-    rave: ['A1', 'E2', 'A2'],
-    witching: ['D1', 'A1', 'F2'],
+    night: ['C2', 'G2', 'E3'],
+    mulled: ['F1', 'C2', 'A2'],
+    blizzard: ['C1', 'F#1', 'C2'],
+    aurora: ['A1', 'E2', 'C#3'],
+    midnight: ['D1', 'A1', 'F2'],
   }
   drone.releaseAll()
   drone.triggerAttack(notes[m])
-  setTension(m === 'blackout' || m === 'witching')
+  setTension(m === 'blizzard' || m === 'midnight')
 }
 
 export function setTension(on: boolean, bpm = 70) {
@@ -109,7 +113,9 @@ const raw = {
     for (let i = 0; i < 6; i++) noise.triggerAttackRelease(0.03, now() + i * 0.07 + Math.random() * 0.04, 1 - i * 0.12)
   },
   hop(i = 0) {
-    if (ok()) pluck.triggerAttackRelease(['C4', 'D4', 'E4', 'G4', 'A4', 'C5'][i % 6], '16n')
+    if (!ok()) return
+    pluck.triggerAttackRelease(['E4', 'E4', 'E4', 'G4', 'C4', 'D4'][i % 6], '16n')
+    for (let k = 0; k < 3; k++) bells.triggerAttackRelease('32n', now() + k * 0.06, 0.6 - k * 0.15)
   },
   good() {
     if (!ok()) return

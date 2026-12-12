@@ -49,11 +49,11 @@
     const totalMin = 21 * 60 + shown * 180
     minute.rotation.z = -((totalMin % 60) / 60) * Math.PI * 2
     hour.rotation.z = -(((totalMin / 60) % 12) / 12) * Math.PI * 2
-    root.position.y = 8.5 + Math.sin(tt * 0.8) * 0.15
+    root.position.y = 10.4 + Math.sin(tt * 0.8) * 0.15
   })
 </script>
 
-<T.Group bind:ref={root} position={[0, 8.5, -3]} rotation.x={-0.3} scale={1.35}>
+<T.Group bind:ref={root} position={[0, 10.4, -3]} rotation.x={-0.3} scale={1.35}>
   <T.Mesh>
     <T.CircleGeometry args={[1.6, 64]} />
     <T.MeshBasicMaterial map={face} toneMapped={false} />

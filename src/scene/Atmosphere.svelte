@@ -1,10 +1,10 @@
 <script lang="ts">
-  // Mood lighting: sky, moon, fog, lightning. Everything eases toward the current mood.
+  // Mood lighting: sky, moon, fog, blizzard gusts. Everything eases toward the current mood.
   import { T, useTask, useThrelte } from '@threlte/core'
   import { Stars, Sparkles } from '@threlte/extras'
   import { Color, FogExp2, Object3D, PointLight, type DirectionalLight, type HemisphereLight, type MeshBasicMaterial , type SpotLight } from 'three'
-  import { game, scene, byId } from '../lib/state.svelte'
-  import { pawnSpot } from '../lib/layout'
+  import { game, scene } from '../lib/state.svelte'
+  import { sleighAt } from '../lib/layout'
   import { sfx } from '../lib/audio'
   import type { Mood } from '../lib/rules'
   import { settings } from '../lib/settings.svelte'
@@ -14,17 +14,17 @@
 
   type Look = { sky: string; ground: string; hemi: number; moonCol: string; moon: number; fog: string; density: number; moonBall: string; spot: number }
   const LOOKS: Record<Mood, Look> = {
-    night: { sky: '#8a7bff', ground: '#2c1a48', hemi: 1.7, moonCol: '#c4d0ff', moon: 3, fog: '#1a0d33', density: 0.022, moonBall: '#fff2c8', spot: 30 },
-    blood: { sky: '#ff3030', ground: '#300008', hemi: 1.2, moonCol: '#ff4a3a', moon: 2.6, fog: '#3a0010', density: 0.03, moonBall: '#ff2a1a', spot: 30 },
-    blackout: { sky: '#101020', ground: '#000000', hemi: 0.05, moonCol: '#203040', moon: 0.05, fog: '#000000', density: 0.06, moonBall: '#202028', spot: 90 },
-    rave: { sky: '#ff3df2', ground: '#1b0040', hemi: 1.5, moonCol: '#3dfff2', moon: 1.8, fog: '#2a0855', density: 0.016, moonBall: '#ff7af5', spot: 40 },
-    witching: { sky: '#3dff8a', ground: '#001a0a', hemi: 1.1, moonCol: '#8affc0', moon: 1.8, fog: '#021a0c', density: 0.03, moonBall: '#b8ffd8', spot: 40 },
+    night: { sky: '#9fb8ff', ground: '#3a4a6a', hemi: 1.7, moonCol: '#cfe0ff', moon: 2.6, fog: '#14203d', density: 0.02, moonBall: '#fff6dc', spot: 30 },
+    mulled: { sky: '#ff7a4a', ground: '#3a1008', hemi: 1.4, moonCol: '#ff9a5a', moon: 2.4, fog: '#3a1210', density: 0.026, moonBall: '#ff8a3a', spot: 30 },
+    blizzard: { sky: '#c8d4ea', ground: '#5a6a80', hemi: 0.5, moonCol: '#d0dcf0', moon: 0.4, fog: '#aebbd2', density: 0.075, moonBall: '#e8eef8', spot: 80 },
+    aurora: { sky: '#3dffb0', ground: '#14083a', hemi: 1.5, moonCol: '#ff5cf2', moon: 1.8, fog: '#0c2a3a', density: 0.016, moonBall: '#b8fff0', spot: 40 },
+    midnight: { sky: '#ffd23f', ground: '#1a1030', hemi: 1.2, moonCol: '#ffe9a8', moon: 2, fog: '#120c2a', density: 0.026, moonBall: '#ffe28a', spot: 40 },
   }
 
   const { scene: threeScene } = useThrelte()
-  const fog = new FogExp2('#1a0d33', 0.022)
+  const fog = new FogExp2('#14203d', 0.02)
   threeScene.fog = fog
-  threeScene.background = new Color('#0b0618')
+  threeScene.background = new Color('#14203d')
 
   let hemi: HemisphereLight | undefined = $state()
   let moon: DirectionalLight | undefined = $state()
@@ -45,7 +45,7 @@
     const L = LOOKS[game.mood]
     const k = Math.min(1, dt * 1.8)
     raveT += dt
-    if (game.mood === 'rave') {
+    if (game.mood === 'aurora') {
       const h = (raveT * 0.25) % 1
       hemi.color.setHSL(h, 1, 0.6)
       moon.color.setHSL((h + 0.5) % 1, 1, 0.6)
@@ -67,12 +67,12 @@
     fog.density += (L.density - fog.density) * k
     hemi.intensity += (L.hemi - hemi.intensity) * k
 
-    // Lightning, except in the dark and at the rave.
+    // Gusts of the blizzard flash the sky white.
     nextBolt -= dt
-    if (nextBolt < 0 && (game.mood === 'night' || game.mood === 'blood' || game.mood === 'witching')) {
+    if (nextBolt < 0 && game.mood === 'blizzard') {
       flash = 1
-      nextBolt = 18 + Math.random() * 30
-      setTimeout(() => sfx.thunder(), 300 + Math.random() * 900)
+      nextBolt = 4 + Math.random() * 6
+      setTimeout(() => sfx.whoosh(), 100)
     }
     if (scene.flash !== lastFlash) (lastFlash = scene.flash), (flash = 1)
     flash = Math.max(0, flash - dt * 3.5)
@@ -81,11 +81,10 @@
     moon.intensity += flicker * 8
 
     // The spotlight follows whoever the camera follows.
-    const f = scene.focus ? byId(scene.focus) : null
+    const f = !!scene.focus && game.started
     if (f) {
-      const s = pawnSpot(f.pos, 0, 1)
-      spotTarget.position.set(s[0], s[1], s[2])
-      spot.position.set(s[0], s[1] + 7, s[2] + 1.5)
+      spotTarget.position.copy(sleighAt)
+      spot.position.set(sleighAt.x, sleighAt.y + 7, sleighAt.z + 1.5)
     }
     spot.intensity += ((f ? L.spot : 0) - spot.intensity) * k
   })
@@ -120,7 +119,7 @@
 {#if !lite}
   <Stars radius={90} depth={40} count={3000} factor={4} fade speed={0.5} />
   <Sparkles count={160} scale={[34, 4, 22]} position={[0, 1.6, 0]} size={5} speed={0.3} color="#ffd36b" opacity={0.9} />
-  <Sparkles count={60} scale={[30, 2, 18]} position={[0, 0.4, 0]} size={3} speed={0.15} color="#a35cff" opacity={0.7} />
+  <Sparkles count={60} scale={[30, 2, 18]} position={[0, 0.4, 0]} size={3} speed={0.15} color="#ffffff" opacity={0.7} />
 {:else}
   <Stars radius={90} depth={40} count={800} factor={4} fade speed={0} />
 {/if}
@@ -128,5 +127,5 @@
 <!-- Ground -->
 <T.Mesh rotation.x={-Math.PI / 2} receiveShadow>
   <T.CircleGeometry args={[60, 64]} />
-  <T.MeshStandardMaterial color="#26351f" roughness={1} />
+  <T.MeshStandardMaterial color="#cdd8e8" roughness={1} />
 </T.Mesh>

@@ -1,6 +1,7 @@
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { clone as skeletonClone } from 'three/examples/jsm/utils/SkeletonUtils.js'
 import { CanvasTexture, SRGBColorSpace, type Object3D, type Mesh } from 'three'
+import { wearHat } from './xmas'
 
 const loader = new GLTFLoader()
 const cache = new Map<string, Promise<GLTF>>()
@@ -18,6 +19,7 @@ export async function cloneModel(name: string) {
     const m = c as Mesh
     if (m.isMesh) (m.castShadow = true), (m.receiveShadow = true)
   })
+  if (name.startsWith('character-')) wearHat(name, o)
   return { object: o, animations: g.animations }
 }
 
@@ -39,17 +41,38 @@ export function emojiTexture(emoji: string, size = 256) {
   return t
 }
 
-/** Bone-white die face with blood-red pips. */
+/** A character-die face: a big number instead of pips. */
+export function numberFace(n: number) {
+  const s = 256
+  const c = document.createElement('canvas')
+  c.width = c.height = s
+  const g = c.getContext('2d')!
+  g.fillStyle = '#f6f1e4'
+  g.fillRect(0, 0, s, s)
+  g.strokeStyle = '#1fbf5f'
+  g.lineWidth = 16
+  g.strokeRect(14, 14, s - 28, s - 28)
+  g.fillStyle = n === 0 ? '#8a8f9c' : '#c3102b'
+  g.font = '800 150px Unbounded, sans-serif'
+  g.textAlign = 'center'
+  g.textBaseline = 'middle'
+  g.fillText(String(n), s / 2, s / 2 + 8)
+  const t = new CanvasTexture(c)
+  t.colorSpace = SRGBColorSpace
+  return t
+}
+
+/** Snow-white die face with red pips. */
 export function dieFace(n: number) {
   const s = 256
   const c = document.createElement('canvas')
   c.width = c.height = s
   const g = c.getContext('2d')!
-  g.fillStyle = '#efe6d2'
+  g.fillStyle = '#f6f1e4'
   g.fillRect(0, 0, s, s)
   const grd = g.createRadialGradient(s / 2, s / 2, s * 0.2, s / 2, s / 2, s * 0.75)
   grd.addColorStop(0, 'rgba(0,0,0,0)')
-  grd.addColorStop(1, 'rgba(60,30,10,0.45)')
+  grd.addColorStop(1, 'rgba(40,60,90,0.35)')
   g.fillStyle = grd
   g.fillRect(0, 0, s, s)
   const spots: Record<number, [number, number][]> = {
@@ -60,7 +83,7 @@ export function dieFace(n: number) {
     5: [[0.27, 0.27], [0.73, 0.27], [0.5, 0.5], [0.27, 0.73], [0.73, 0.73]],
     6: [[0.27, 0.25], [0.73, 0.25], [0.27, 0.5], [0.73, 0.5], [0.27, 0.75], [0.73, 0.75]],
   }
-  g.fillStyle = '#b3001b'
+  g.fillStyle = '#c3102b'
   for (const [x, y] of spots[n]) {
     g.beginPath()
     g.arc(x * s, y * s, n === 1 ? s * 0.13 : s * 0.085, 0, Math.PI * 2)

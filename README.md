@@ -1,8 +1,9 @@
-# Midnight Crypt 🎃
+# Le Traîneau de Minuit 🛷 (Midnight Sleigh)
 
-A 3D Halloween drinking board game for one big screen and a 2-button remote. 2–10 players, hot-seat.
-Race around the graveyard, collect souls, and at midnight the poorest soul goes bottoms up.
-French by default, English in the settings.
+A 3D Christmas drinking board game for one big screen and a 2-button remote. 2–10 players, hot-seat.
+Krampus stole Santa's sleigh and the monsters are all aboard: take turns at the reins, grab the gifts on
+the road, buy stars, and at midnight the one with the fewest stars goes bottoms up.
+French by default, English in the settings. The Halloween version (Midnight Crypt) is tagged `halloween-v1`.
 
 ## Run it
 
@@ -27,30 +28,39 @@ music and graphics. If the laptop heats up or stutters, choose **Graphics → Lo
 
 | Button | Does |
 |---|---|
-| **A** | roll, confirm, the left choice, stop the blade, pass the skull |
-| **B** | risky roll (2 dice, a 1 = shot), the right choice, next player when picking |
+| **A** | your character die, confirm, the left choice, choose in a menu |
+| **B** | the wild randomizer of the moment, the right choice, next in a menu or player list |
 
 Space / Enter / → / ↓ / PageDown / left click = A. ← / ↑ / PageUp / Backspace / right click = B.
 Any other remote: use "Teach my remote" in setup.
 
 The game saves after every turn. If the page dies, reload and press **Resume**.
 
-## What's in it
+## How it plays
 
-- **Tiles**: Candy (souls, or a solo trial), Blood Offering (drink cards), Hex (chaos cards),
-  Duel, Portal, Crypt (d20 saving throw), Haunting (group game), Confession (truth or dare).
-- **Mini-games**: Stop the Blade, Quick Draw, Séance (Simon on 2 buttons), Grave Guess
-  (higher/lower), Hot Skull (pass the remote), Count the Bats, Ouija Vote, Never Have I Ever.
-- **Uses the table**: real d20s, a deck of cards (Ride the Hearse, High Card, Double or Nothing)
-  and coins (Coin of Fate, Coin in the Coffin).
-- **Board**: 48 tiles on a winding path, with a raised bone bridge behind the crypt.
-- **Events** between rounds: Blood Moon (sips x2), Blackout (jumpscare plus a reaction round),
-  Graveyard Rave, Ghost Train, the Reaper's Tax, and the Witching Hour finale (souls x2).
+- **One sleigh for everyone** (Mario Party 9 style). The driver (whoever's turn it is) moves it, picks up
+  every 🎁 pile and 🪨 coal it passes, and gets the tile's effect. The driver sits up front.
+- **Stars**: one ⭐ waits on the road and costs 15 🎁 when the sleigh passes it, then flies elsewhere.
+  Ranking is stars, then gifts. Three **bonus stars** at midnight (biggest thief, minigame champion, biggest drinker).
+- **Randomizers**: **A** is your monster's own die (all sum to 21, different gambles: skeleton 3-3-3-4-4-4,
+  vampire 0-0-1-6-7-7, zombie 1-1-1-2-6-10, ghost 1–6, keeper 0-2-4-4-5-6). **B** is the wild one, rotating:
+  two dice (a 1 = shot, a double = +5 🎁), coin (8 or 1 + sips), roulette (0–12 with gifts and shots),
+  a card (♥ gifts, ♠ sips), a d20 (half, nat 20 everyone drinks, nat 1 shot). The banner shows the next 12 tiles.
+- **Items** from the Christmas Market (max 3): Krampus Glove (steal 5), Golden Bell (die twice),
+  Santa's Compass (pick 1–10), Armoured Stocking (blocks a drink or theft), Cracker (someone's shot),
+  Chimney Key (jump before the star).
+- **Tiles**: Gift, Mulled Wine (drink cards), Krampus (chaos and theft), Snowball Duel (with stakes),
+  Chimney (warp), Naughty List (d20), Christmas Eve (group game), Mistletoe (truth or dare), Market.
+- **End of every round**: a minigame for everyone, one after another with the remote: Express Wrapping
+  (mash), Reindeer Sprint (A-B-A-B), Midnight Sharp (stop a hidden clock at 10.00), Chop the Tree,
+  Snowball Quick Draw, Jingle Bells (Simon), Higher or Lower. Winner +6 🎁, last drinks and pays 2 🎁.
+- **Events**: Mulled Wine Fever (sips x2), Blizzard, Northern Lights, Avalanche, Krampus' Tax,
+  Secret Santa, Shooting Star, and the last hour (gifts x2).
 
 ## Stack
 
 Svelte 5 · Threlte 8 (three.js) · Rapier physics dice · pmndrs postprocessing · Tone.js (all SFX
-and the drone are synthesized) · Piper TTS (piper-tts-web) · Kenney Graveyard Kit (CC0).
+and the drone are synthesized) · Piper TTS (piper-tts-web) · Kenney Graveyard Kit (CC0) characters; the sleigh, reindeer, tree and props are procedural (`src/scene/xmas.ts`).
 
 Content (both languages) lives in `src/lib/content.ts`, the game flow in `src/lib/director.ts`, and pure rules in
 `src/lib/rules.ts` (`pnpm test`).

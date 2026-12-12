@@ -1,10 +1,38 @@
 <script lang="ts">
   import { T, useTask } from '@threlte/core'
-  import { BufferGeometry, Float32BufferAttribute, type Mesh, type MeshStandardMaterial } from 'three'
+  import { BufferGeometry, Float32BufferAttribute, Group, type Mesh, type MeshStandardMaterial, type Object3D } from 'three'
   import { BOARD, TILE_INFO } from '../lib/rules'
   import { tiles, curve } from '../lib/layout'
-  import { game, current } from '../lib/state.svelte'
+  import { game } from '../lib/state.svelte'
   import { emojiTexture } from './models'
+  import { present, coal, starGeometry } from './xmas'
+
+  // Gifts and coal lying on the road. Built on demand, cached by tile and size.
+  const pileCache = new Map<string, Object3D>()
+  function pile(i: number, n: number) {
+    const key = `${i}:${n}`
+    if (pileCache.has(key)) return pileCache.get(key)!
+    const g = new Group()
+    if (n < 0) {
+      const a = coal()
+      const b = coal()
+      b.position.set(0.25, 0, 0.1)
+      g.add(a, b)
+    }
+    for (let k = 0; k < n; k++) {
+      const p = present(i * 0.13 + k * 0.29, 0.34)
+      p.position.set(Math.cos(k * 2.1) * 0.22, k === 2 ? 0.3 : 0, Math.sin(k * 2.1) * 0.22)
+      p.rotation.y = k * 0.8 + i
+      g.add(p)
+    }
+    const c = tiles[i]
+    g.position.set(c.x, c.y + 0.14, c.z)
+    pileCache.set(key, g)
+    return g
+  }
+  const piles = $derived(game.piles.map((n, i) => ({ i, n })).filter((p) => p.n !== 0 && game.started))
+  const star = starGeometry(0.75, 0.32, 0.22)
+  let starRef: Mesh | undefined = $state()
 
   // Dirt path ribbon under the tiles.
   const path = (() => {
@@ -32,11 +60,12 @@
   let t = 0
   useTask((dt) => {
     t += dt
-    const active = game.started ? current()?.pos : -1
+    if (starRef) (starRef.rotation.y += dt * 1.4), (starRef.position.y = 2.1 + Math.sin(t * 2) * 0.15)
+    const active = game.started ? game.pos : -1
     for (let i = 0; i < mats.length; i++) {
       const m = mats[i]
       if (!m) continue
-      const base = BOARD[i] === 'crypt' ? 0.15 : 0.3
+      const base = BOARD[i] === 'naughty' ? 0.15 : 0.3
       m.emissiveIntensity = i === active ? 1 + Math.sin(t * 6) * 0.4 : base + Math.sin(t * 1.3 + i * 0.7) * 0.08
       if (icons[i]) icons[i].position.y = 0.2 + Math.sin(t * 2 + i) * 0.04 + (i === active ? 0.12 : 0)
     }
@@ -44,14 +73,14 @@
 </script>
 
 <T.Mesh geometry={path} receiveShadow>
-  <T.MeshStandardMaterial color="#2a1a14" roughness={1} side={2} />
+  <T.MeshStandardMaterial color="#8ea2c0" roughness={0.6} side={2} />
 </T.Mesh>
 
-<!-- Bone bridge: stone pillars under the raised part of the path -->
+<!-- Ice bridge: frozen pillars under the raised part of the path -->
 {#each tiles.filter((p) => p.y > 0.25) as p}
   <T.Mesh position={[p.x, p.y / 2, p.z]} castShadow receiveShadow>
     <T.CylinderGeometry args={[0.32, 0.45, p.y, 7]} />
-    <T.MeshStandardMaterial color="#4a4256" roughness={0.95} />
+    <T.MeshStandardMaterial color="#9ec9ea" roughness={0.3} />
   </T.Mesh>
 {/each}
 
@@ -60,7 +89,7 @@
   <T.Group position={[p.x, p.y, p.z]}>
     <T.Mesh position.y={0.06} receiveShadow castShadow>
       <T.CylinderGeometry args={[0.7, 0.76, 0.12, 6]} />
-      <T.MeshStandardMaterial color="#1b1424" roughness={0.9} />
+      <T.MeshStandardMaterial color="#22304a" roughness={0.9} />
     </T.Mesh>
     <T.Mesh position.y={0.125} receiveShadow>
       <T.CylinderGeometry args={[0.62, 0.62, 0.02, 6]} />
@@ -72,3 +101,21 @@
     </T.Mesh>
   </T.Group>
 {/each}
+
+{#each piles as p (`${p.i}:${p.n}`)}
+  <T is={pile(p.i, p.n)} />
+{/each}
+
+{#if game.started}
+  {@const c = tiles[game.star]}
+  <T.Group position={[c.x, c.y, c.z]}>
+    <T.Mesh bind:ref={starRef} geometry={star} position.y={2.1} castShadow>
+      <T.MeshStandardMaterial color="#ffd23f" emissive="#ffb000" emissiveIntensity={1.6} metalness={0.6} roughness={0.3} />
+    </T.Mesh>
+    <T.Mesh position.y={1}>
+      <T.CylinderGeometry args={[0.15, 0.7, 2, 16, 1, true]} />
+      <T.MeshBasicMaterial color="#ffd23f" transparent opacity={0.18} depthWrite={false} toneMapped={false} side={2} />
+    </T.Mesh>
+    <T.PointLight color="#ffd23f" intensity={10} distance={6} position.y={2.2} />
+  </T.Group>
+{/if}

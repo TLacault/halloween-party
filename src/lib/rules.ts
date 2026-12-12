@@ -1,8 +1,11 @@
 // Pure game rules: no DOM, no Svelte. Tested by rules.test.ts.
 
-export type TileKind = 'start' | 'candy' | 'blood' | 'hex' | 'duel' | 'portal' | 'crypt' | 'party' | 'confess'
-export type Mood = 'night' | 'blood' | 'blackout' | 'rave' | 'witching'
+export type TileKind = 'start' | 'gift' | 'punch' | 'krampus' | 'duel' | 'chimney' | 'naughty' | 'party' | 'mistletoe' | 'shop'
+export type Mood = 'night' | 'mulled' | 'blizzard' | 'aurora' | 'midnight'
 export type Drink = number | 'shot' | 'bottoms' | 'waterfall'
+export type Item = 'glove' | 'bell' | 'compass' | 'stocking' | 'cracker' | 'key'
+/** The randomizers. `die` is the player's own character die; the rest are the wild ones. */
+export type Rng = 'die' | 'double' | 'coin' | 'wheel' | 'card' | 'd20'
 
 export interface Effect {
   kind: 'shield' | 'buddy' | 'six' | 'double' | 'mirror' | 'rule'
@@ -16,12 +19,17 @@ export interface Player {
   name: string
   color: string
   avatar: string
-  pos: number
-  souls: number
+  gifts: number
+  stars: number
+  items: Item[]
   sips: number
   shots: number
   bottoms: number
   given: number
+  /** Gifts taken from other players, for the "Grinchiest" bonus star. */
+  stolen: number
+  /** Round minigames won. */
+  wins: number
   effects: Effect[]
 }
 
@@ -35,29 +43,41 @@ export interface Game {
   lastEvent: string
   started: boolean
   over: boolean
+  /** Everyone rides the same sleigh: one position for the whole table. */
+  pos: number
+  /** Tile the star waits on. */
+  star: number
+  /** Per tile: gifts lying on the road (>0), a lump of coal (<0), or nothing. Collected by the driver passing over. */
+  piles: number[]
+  /** The wild randomizer offered to the next driver, so the table can see it coming. */
+  wild: Rng
 }
 
 const LETTERS: Record<string, TileKind> = {
-  S: 'start', C: 'candy', B: 'blood', H: 'hex', D: 'duel', P: 'portal', X: 'crypt', G: 'party', T: 'confess',
+  S: 'start', C: 'gift', B: 'punch', H: 'krampus', D: 'duel', P: 'chimney', X: 'naughty', G: 'party', T: 'mistletoe', M: 'shop',
 }
-// Generated once with constraints: no two same tiles touch, every stretch of 5 has a drink and a reward.
-export const BOARD: TileKind[] = [...'SBHCBTCBDTCHXGBHCDGBPTCHXHDTHCGBGHPCBTCPGDXHCBDC'].map((c) => LETTERS[c])
+// Generated once with constraints: no two same tiles touch, every stretch of 6 has a drink and a gift,
+// shops, chimneys and naughty lists are spread out.
+export const BOARD: TileKind[] = [...'SHDTBCTGHCBPCXHDBMCDCDBXTBCPHGMBCXHDGBCHBHPMCGBC'].map((c) => LETTERS[c])
 
 export const TILE_INFO: Record<TileKind, { icon: string; name: [string, string]; color: string }> = {
-  start: { icon: '🏚️', name: ['The Gate', 'La Grille'], color: '#f5f0ff' },
-  candy: { icon: '🍬', name: ['Candy', 'Bonbons'], color: '#ffb000' },
-  blood: { icon: '🩸', name: ['Blood Offering', 'Offrande de sang'], color: '#ff1f4b' },
-  hex: { icon: '🃏', name: ['Hex Card', 'Carte maléfice'], color: '#a35cff' },
-  duel: { icon: '⚔️', name: ['Duel', 'Duel'], color: '#ff6a00' },
-  portal: { icon: '🌀', name: ['Portal', 'Portail'], color: '#00e5ff' },
-  crypt: { icon: '⚰️', name: ['The Crypt', 'La Crypte'], color: '#4a5a6a' },
-  party: { icon: '👻', name: ['Haunting', 'Hantise'], color: '#3dff8a' },
-  confess: { icon: '🕯️', name: ['Confession', 'Confession'], color: '#ff4fd8' },
+  start: { icon: '🏠', name: ['North Pole', 'Pôle Nord'], color: '#f5f0ff' },
+  gift: { icon: '🎁', name: ['Gift', 'Cadeau'], color: '#ffc531' },
+  punch: { icon: '🍷', name: ['Mulled Wine', 'Vin chaud'], color: '#e01e3c' },
+  krampus: { icon: '😈', name: ['Krampus Card', 'Carte Krampus'], color: '#a35cff' },
+  duel: { icon: '❄️', name: ['Snowball Duel', 'Duel de boules de neige'], color: '#5cc8ff' },
+  chimney: { icon: '🧱', name: ['Chimney', 'Cheminée'], color: '#ff7a1a' },
+  naughty: { icon: '📜', name: ['Naughty List', 'Liste des vilains'], color: '#3a4250' },
+  party: { icon: '🎄', name: ['Christmas Eve', 'Veillée'], color: '#1fbf5f' },
+  mistletoe: { icon: '🌿', name: ['Mistletoe', 'Gui'], color: '#ff4fd8' },
+  shop: { icon: '🛍️', name: ['Christmas Market', 'Marché de Noël'], color: '#00e5c8' },
 }
 
 export const LAP_BONUS = 5
+export const STAR_PRICE = 15
+export const MAX_ITEMS = 3
 
-/** Positions visited moving `steps` (negative = backwards), plus whether the Gate was passed forwards. */
+/** Positions visited moving `steps` (negative = backwards), plus whether the North Pole was passed forwards. */
 export function walk(from: number, steps: number, n = BOARD.length) {
   const path: number[] = []
   let pos = from
@@ -71,13 +91,59 @@ export function walk(from: number, steps: number, n = BOARD.length) {
   return { path, to: pos, lapped }
 }
 
+// ─── Randomizers ───────────────────────────────────────────────────────────
+/** Every character die adds up to 21 like a normal d6: same average, different gamble. */
+export const SUPER_DICE: Record<string, number[]> = {
+  'character-skeleton': [3, 3, 3, 4, 4, 4],
+  'character-vampire': [0, 0, 1, 6, 7, 7],
+  'character-zombie': [1, 1, 1, 2, 6, 10],
+  'character-ghost': [1, 2, 3, 4, 5, 6],
+  'character-keeper': [0, 2, 4, 4, 5, 6],
+}
+export const superDie = (avatar: string) => SUPER_DICE[avatar] ?? [1, 2, 3, 4, 5, 6]
+
+export interface Segment {
+  steps: number
+  gifts?: number
+  drink?: Drink
+}
+/** The roulette: risk and reward next to each other. */
+export const WHEEL: Segment[] = [
+  { steps: 2 }, { steps: 10, drink: 3 }, { steps: 4 }, { steps: 0, drink: 'shot' }, { steps: 6 },
+  { steps: 12, drink: 'shot' }, { steps: 3, gifts: 4 }, { steps: 8 }, { steps: 5 }, { steps: 1, gifts: 6 },
+]
+
+export const SUITS = ['♥', '♦', '♣', '♠'] as const
+export type Suit = (typeof SUITS)[number]
+/** A card from a 52 deck: rank 1 (ace) to 13 (king). Faces walk 10. Hearts give 2 gifts, spades cost 2 sips. */
+export function cardOutcome(rank: number, suit: Suit): Segment {
+  return { steps: Math.min(10, rank), gifts: suit === '♥' ? 2 : undefined, drink: suit === '♠' ? 2 : undefined }
+}
+export const cardLabel = (rank: number) => ({ 1: 'A', 11: 'J', 12: 'Q', 13: 'K' })[rank] ?? String(rank)
+
+/** d20 walks half its value. A natural 20 walks 10 and the others drink, a natural 1 doesn't move and takes a shot. */
+export function d20Outcome(n: number): Segment & { others?: Drink } {
+  if (n === 20) return { steps: 10, others: 2 }
+  if (n === 1) return { steps: 0, drink: 'shot' }
+  return { steps: Math.ceil(n / 2) }
+}
+
+/** Coin: heads flies far, tails crawls and costs sips. */
+export const coinOutcome = (heads: boolean): Segment => (heads ? { steps: 8 } : { steps: 1, drink: 2 })
+
+/** Two classic dice: any 1 is a shot, a double pays 5 gifts. */
+export function doubleOutcome(a: number, b: number): Segment {
+  return { steps: a + b, drink: a === 1 || b === 1 ? 'shot' : undefined, gifts: a === b ? 5 : undefined }
+}
+
+// ─── Drinking ──────────────────────────────────────────────────────────────
 export interface DrinkHit {
   id: string
   drink: Drink
   why?: string
 }
 
-/** Who actually drinks what once shields, mirrors, buddies and the Blood Moon apply. Mutates effects and stats. */
+/** Who actually drinks what once shields, mirrors, buddies and mulled-wine fever apply. Mutates effects and stats. */
 export function resolveDrink(g: Game, id: string, drink: Drink, why?: string): DrinkHit[] {
   const hits: DrinkHit[] = []
   const seen = new Set<string>()
@@ -89,7 +155,7 @@ export function resolveDrink(g: Game, id: string, drink: Drink, why?: string): D
     const shield = p.effects.find((e) => e.kind === 'shield')
     if (shield) {
       p.effects.splice(p.effects.indexOf(shield), 1)
-      hits.push({ id: pid, drink: 0, why: '🧄' })
+      hits.push({ id: pid, drink: 0, why: '🧦' })
       return
     }
     const mirror = p.effects.find((e) => e.kind === 'mirror')
@@ -99,16 +165,33 @@ export function resolveDrink(g: Game, id: string, drink: Drink, why?: string): D
       const next = g.players[(i + 1) % g.players.length]
       if (next.id !== pid) return go(next.id, d, `🪞 ${p.name}`)
     }
-    if (typeof d === 'number' && g.mood === 'blood') d *= 2
+    if (typeof d === 'number' && g.mood === 'mulled') d *= 2
     if (typeof d === 'number') p.sips += d
     else if (d === 'shot') p.shots++
     else if (d === 'bottoms') p.bottoms++
     else p.sips += 3
     hits.push({ id: pid, drink: d, why: reason })
-    for (const e of p.effects) if (e.kind === 'buddy' && e.target) go(e.target, d, `🩸 ${p.name}`)
+    for (const e of p.effects) if (e.kind === 'buddy' && e.target) go(e.target, d, `🔗 ${p.name}`)
   }
   go(id, drink, why)
   return hits
+}
+
+/**
+ * Moves up to `n` gifts from one player to another. A stocking shield blocks the theft (and is used up).
+ * Returns how many actually changed hands.
+ */
+export function steal(from: Player, to: Player, n: number) {
+  const shield = from.effects.find((e) => e.kind === 'shield')
+  if (shield) {
+    from.effects.splice(from.effects.indexOf(shield), 1)
+    return 0
+  }
+  const k = Math.max(0, Math.min(n, from.gifts))
+  from.gifts -= k
+  to.gifts += k
+  to.stolen += k
+  return k
 }
 
 export function drinkLabel(d: Drink, fr = false) {
@@ -127,8 +210,35 @@ export function tickRound(g: Game) {
   if (g.moodRounds > 0 && --g.moodRounds === 0) g.mood = 'night'
 }
 
+/** Stars first, then gifts, then whoever drank less. */
 export function ranking(players: Player[]) {
-  return [...players].sort((a, b) => b.souls - a.souls || a.sips - b.sips)
+  return [...players].sort((a, b) => b.stars - a.stars || b.gifts - a.gifts || a.sips - b.sips)
+}
+
+/** Tops up the road: gift piles and coal on empty tiles, never on the North Pole or under the star. */
+export function scatterPiles(g: Game, gifts = 10, coal = 4, rnd = Math.random) {
+  const free = () => {
+    const ids = g.piles.map((v, i) => (v === 0 && i !== 0 && i !== g.star && i !== g.pos ? i : -1)).filter((i) => i >= 0)
+    return ids[Math.floor(rnd() * ids.length)]
+  }
+  while (g.piles.filter((v) => v > 0).length < gifts) {
+    const i = free()
+    if (i === undefined) break
+    g.piles[i] = 1 + Math.floor(rnd() * 3)
+  }
+  while (g.piles.filter((v) => v < 0).length < coal) {
+    const i = free()
+    if (i === undefined) break
+    g.piles[i] = -1
+  }
+}
+
+/** The star lands somewhere at least 10 tiles away from the sleigh, never on the North Pole. */
+export function placeStar(g: Game, rnd = Math.random) {
+  const n = BOARD.length
+  const ok = Array.from({ length: n }, (_, i) => i).filter((i) => i !== 0 && Math.min((i - g.pos + n) % n, (g.pos - i + n) % n) >= 10)
+  g.star = ok[Math.floor(rnd() * ok.length)]
+  g.piles[g.star] = 0
 }
 
 /** In-game clock: 21:00 at round 1, midnight after the last round. */

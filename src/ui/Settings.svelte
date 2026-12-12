@@ -132,7 +132,7 @@
               {:else if voiceStatus.state === 'loading'}{tx('Downloading the voice', 'Téléchargement de la voix')} {Math.round(voiceStatus.progress * 100)} %… ({tx('the browser voice stands in meanwhile', 'la voix du navigateur la remplace en attendant')})
               {:else}{tx('Using the browser voice', 'Voix du navigateur')}{/if}
             </p>
-            <button class="btn" onclick={async () => (await startAudio(), say(tx('Welcome, mortals. Your souls are mine.', 'Bienvenue, mortels. Vos âmes m\'appartiennent.')))}>{tx('Test voice', 'Tester la voix')}</button>
+            <button class="btn" onclick={async () => (await startAudio(), say(tx('Ho ho ho. Welcome aboard, little elves.', 'Ho ho ho. Bienvenue à bord, petits lutins.')))}>{tx('Test voice', 'Tester la voix')}</button>
           </div>
         </div>
       {:else if tab === 'music'}
@@ -155,7 +155,7 @@
         </label>
         <div class="row">
           <span class="label">{tx('Playlist', 'Playlist')}</span>
-          <button class="btn" onclick={ensureMusic}>{tx('Play a Halloween playlist', 'Lancer une playlist Halloween')}</button>
+          <button class="btn" onclick={ensureMusic}>{tx('Play a Christmas playlist', 'Lancer une playlist de Noël')}</button>
         </div>
         <label class="row">
           <span class="label">{tx('Events change the music', 'Les événements changent la musique')}</span>

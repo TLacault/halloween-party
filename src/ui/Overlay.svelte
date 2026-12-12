@@ -1,9 +1,12 @@
 <script lang="ts">
   import { scale, fade } from 'svelte/transition'
   import { backOut } from 'svelte/easing'
-  import { ui, scene, byId } from '../lib/state.svelte'
+  import { ui, scene, byId, game } from '../lib/state.svelte'
   import { md } from './md'
-  import { tx } from '../lib/settings.svelte'
+  import { tx, tr } from '../lib/settings.svelte'
+  import { BOARD, TILE_INFO, superDie } from '../lib/rules'
+  import { RNG_INFO } from '../lib/director'
+  import { ITEMS } from '../lib/content'
   import Games from './Games.svelte'
   import { portraits } from '../scene/portraits.svelte'
 
@@ -53,7 +56,7 @@
         <div class="flipper" style="--t:{TONE[p.tone]}; --tilt:{((p.flip ?? 0.5) - 0.5) * 6}deg" out:scale={{ start: 0.9, duration: 160 }}>
         <div class="back" aria-hidden="true">
           {@render corners()}
-          <div class="sigil">💀</div>
+          <div class="sigil">🎄</div>
         </div>
         <article class="card">
           {@render corners()}
@@ -73,17 +76,32 @@
         </div>
       </div>
     {:else if p.kind === 'banner'}
+      {@const faces = superDie(p.player.avatar)}
+      {@const wild = RNG_INFO[p.wild]}
+      {@const toStar = (game.star - game.pos + BOARD.length) % BOARD.length}
       <div class="banner" style="--c:{p.player.color}" in:scale={{ start: 0.8, duration: 380, easing: backOut }} out:fade={{ duration: 150 }}>
         <div class="who">
           <div class="portrait">{#if portraits[p.player.avatar]}<img src={portraits[p.player.avatar]} alt="" />{/if}</div>
           <div>
-            <p class="your">{tx('your turn', 'à toi de jouer')}</p>
+            <p class="your">{tx('at the reins', 'aux rênes')} · {p.player.stars} ⭐ · {p.player.gifts} 🎁{#if p.player.items.length} · {p.player.items.map((k) => ITEMS[k].icon).join(' ')}{/if}</p>
             <h1>{p.player.name}</h1>
           </div>
         </div>
+        <div class="road">
+          {#each Array(12) as _, k}
+            {@const i = (game.pos + k + 1) % BOARD.length}
+            {@const info = TILE_INFO[BOARD[i]]}
+            <div class="rt" class:star={i === game.star} style="--tc:{info.color}">
+              <span class="rn">{k + 1}</span>
+              <span class="ri">{info.icon}</span>
+              <span class="rp">{i === game.star ? '⭐' : game.piles[i] > 0 ? `🎁${game.piles[i]}` : game.piles[i] < 0 ? '🪨' : ''}</span>
+            </div>
+          {/each}
+          {#if toStar > 12}<div class="far">⭐ {tx(`in ${toStar}`, `dans ${toStar}`)}</div>{/if}
+        </div>
         <div class="choices">
-          <div class="choice"><kbd>A</kbd>{tx('Roll the bone', 'Lancer l\'os')}</div>
-          <div class="choice b"><kbd>B</kbd>{tx('Risky roll · 2 dice, a 1 = shot', 'Lancer risqué · 2 dés, un 1 = shot')}</div>
+          <div class="choice"><kbd>A</kbd><span class="opt">🎲 {tx('Your die', 'Ton dé')}<small>{faces.join(' · ')}</small></span></div>
+          <div class="choice b"><kbd>B</kbd><span class="opt">{wild.icon} {tr(wild.name)}<small>{tr(wild.text)}</small></span></div>
         </div>
       </div>
     {:else if p.kind === 'pick'}
@@ -118,15 +136,15 @@
     {:else if p.kind === 'final'}
       <div class="scrim" transition:fade={{ duration: 300 }}></div>
       <div class="final" in:scale={{ start: 0.8, duration: 600, easing: backOut }}>
-        <p class="your">{tx('midnight · the dead have counted', 'minuit · les morts ont compté')}</p>
-        <h1>{p.ranking[0].name} {tx('rules the crypt', 'règne sur la crypte')}</h1>
+        <p class="your">{tx('midnight · Krampus has counted', 'minuit · Krampus a compté')}</p>
+        <h1>{p.ranking[0].name} {tx('rules the sleigh', 'règne sur le traîneau')}</h1>
         <ol>
           {#each p.ranking as q, i}
             <li style="--c:{q.color}">
-              <span class="pos">{i === 0 ? '👑' : i === p.ranking.length - 1 ? '⚰️' : i + 1}</span>
+              <span class="pos">{i === 0 ? '👑' : i === p.ranking.length - 1 ? '🪨' : i + 1}</span>
               <span class="nm">{q.name}</span>
               <span class="st">🍺 {q.sips} · 🥃 {q.shots} · 🍻 {q.bottoms}</span>
-              <span class="sl">{q.souls}</span>
+              <span class="sl">{q.stars} ⭐ · {q.gifts} 🎁</span>
             </li>
           {/each}
         </ol>
@@ -156,11 +174,11 @@
     position: fixed;
     inset: 0;
     z-index: 15;
-    background: radial-gradient(ellipse at center, rgba(11, 6, 24, 0.35), rgba(11, 6, 24, 0.8));
+    background: radial-gradient(ellipse at center, rgba(8, 16, 31, 0.35), rgba(8, 16, 31, 0.8));
     pointer-events: none;
   }
   .scrim.light {
-    background: radial-gradient(ellipse at center, rgba(11, 6, 24, 0), rgba(11, 6, 24, 0.55));
+    background: radial-gradient(ellipse at center, rgba(8, 16, 31, 0), rgba(8, 16, 31, 0.55));
   }
   .card-wrap {
     position: fixed;
@@ -365,7 +383,7 @@
     width: clamp(110px, 9vw, 190px);
     aspect-ratio: 1;
     border-radius: 50%;
-    background: radial-gradient(circle at 50% 35%, color-mix(in oklab, var(--c) 70%, #fff 10%), color-mix(in oklab, var(--c) 30%, #0b0618));
+    background: radial-gradient(circle at 50% 35%, color-mix(in oklab, var(--c) 70%, #fff 10%), color-mix(in oklab, var(--c) 30%, #08101f));
     box-shadow: 0 0 0 5px var(--c), 0 0 60px var(--c);
     animation: pop 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
     flex-shrink: 0;
@@ -389,6 +407,58 @@
   }
   .banner .choices {
     margin-top: 0;
+  }
+  .opt {
+    display: flex;
+    flex-direction: column;
+    text-align: left;
+  }
+  .opt small {
+    font: 600 clamp(13px, 0.9vw, 18px) / 1.3 var(--ui);
+    opacity: 0.75;
+  }
+  .road {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    margin: 0 0 18px;
+  }
+  .rt {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    width: clamp(54px, 4.2vw, 84px);
+    padding: 6px 0 8px;
+    border-radius: 12px;
+    background: color-mix(in oklab, var(--tc) 22%, #08101f 85%);
+    border-bottom: 4px solid var(--tc);
+  }
+  .rt.star {
+    box-shadow: 0 0 0 2px #ffd23f, 0 0 26px #ffd23f;
+  }
+  .rn {
+    font: 800 clamp(12px, 0.8vw, 16px) var(--label);
+    color: var(--bone-dim);
+  }
+  .ri {
+    font-size: clamp(22px, 1.8vw, 36px);
+    line-height: 1;
+  }
+  .rp {
+    min-height: 1.3em;
+    font: 800 clamp(13px, 0.95vw, 19px) var(--label);
+    color: #ffd23f;
+  }
+  .far {
+    position: absolute;
+    right: -6.5em;
+    top: 50%;
+    translate: 0 -50%;
+    font: 800 clamp(14px, 1vw, 20px) var(--label);
+    color: #ffd23f;
+    white-space: nowrap;
   }
   .pick,
   .timer {
@@ -420,7 +490,7 @@
     padding: 14px 26px;
     border-radius: 16px;
     border: 3px solid var(--c);
-    background: rgba(11, 6, 24, 0.85);
+    background: rgba(8, 16, 31, 0.85);
     font: 700 clamp(18px, 1.4vw, 30px) var(--label);
     opacity: 0.55;
     transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.15s, background 0.15s;
@@ -474,12 +544,12 @@
   }
   .final li {
     display: grid;
-    grid-template-columns: 60px 1fr auto 100px;
+    grid-template-columns: 60px 1fr auto auto;
     align-items: center;
     gap: 16px;
     padding: 14px 22px;
     border-radius: 16px;
-    background: rgba(22, 12, 42, 0.85);
+    background: rgba(12, 22, 44, 0.85);
     font-size: clamp(18px, 1.4vw, 28px);
   }
   .final li:first-child {

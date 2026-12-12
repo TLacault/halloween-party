@@ -5,14 +5,21 @@
   import { MeshStandardMaterial, Quaternion, Vector3 } from 'three'
   import { dice, settleDice } from '../lib/state.svelte'
   import { sfx } from '../lib/audio'
-  import { dieFace } from './models'
+  import { dieFace, numberFace } from './models'
   import { ALTAR } from '../lib/layout'
 
 
   // BoxGeometry face order: +x, -x, +y, -y, +z, -z. Opposite faces sum to 7.
   const FACE_VALUES = [1, 6, 2, 5, 3, 4]
   const NORMALS = [new Vector3(1, 0, 0), new Vector3(-1, 0, 0), new Vector3(0, 1, 0), new Vector3(0, -1, 0), new Vector3(0, 0, 1), new Vector3(0, 0, -1)]
-  const materials = FACE_VALUES.map((v) => new MeshStandardMaterial({ map: dieFace(v), roughness: 0.35, emissive: '#3a1010', emissiveIntensity: 0.25 }))
+  const pips = FACE_VALUES.map((v) => new MeshStandardMaterial({ map: dieFace(v), roughness: 0.35, emissive: '#102030', emissiveIntensity: 0.25 }))
+  // A character die keeps the physics of a d6: physical face v shows faces[v - 1].
+  const numbered = new Map<number, MeshStandardMaterial>()
+  const numMat = (n: number) => {
+    if (!numbered.has(n)) numbered.set(n, new MeshStandardMaterial({ map: numberFace(n), roughness: 0.35, emissive: '#102030', emissiveIntensity: 0.25 }))
+    return numbered.get(n)!
+  }
+  const materials = $derived(dice.faces ? FACE_VALUES.map((v) => numMat(dice.faces![v - 1])) : pips)
 
   let bodies: RB[] = []
   let still = 0
@@ -77,11 +84,11 @@
 <T.Group position={ALTAR}>
   <T.Mesh position.y={0.05} receiveShadow>
     <T.CylinderGeometry args={[2.3, 2.5, 0.1, 40]} />
-    <T.MeshStandardMaterial color="#2b2433" roughness={0.95} />
+    <T.MeshStandardMaterial color="#dfe8f5" roughness={0.95} />
   </T.Mesh>
   <T.Mesh position.y={0.11} rotation.x={-Math.PI / 2}>
     <T.RingGeometry args={[1.9, 2.0, 64]} />
-    <T.MeshBasicMaterial color="#ff2a55" toneMapped={false} />
+    <T.MeshBasicMaterial color="#ffc531" toneMapped={false} />
   </T.Mesh>
 </T.Group>
 

@@ -46,10 +46,10 @@
     (dt) => {
       if (sceneState.scare !== last) (last = sceneState.scare), (scare = 1)
       scare = Math.max(0, scare - dt * 0.9)
-      const base = game.mood === 'blackout' ? 0.002 : game.mood === 'rave' ? 0.0025 : 0.0006
+      const base = game.mood === 'blizzard' ? 0.002 : game.mood === 'aurora' ? 0.0025 : 0.0006
       offset.setScalar(base + scare * 0.02)
-      bloom.intensity += ((game.mood === 'rave' ? 2.6 : game.mood === 'blood' ? 2.1 : 1.6) - bloom.intensity) * Math.min(1, dt * 2)
-      vignette.darkness = game.mood === 'blackout' ? 0.95 : 0.75
+      bloom.intensity += ((game.mood === 'aurora' ? 2.6 : game.mood === 'mulled' ? 2.1 : 1.6) - bloom.intensity) * Math.min(1, dt * 2)
+      vignette.darkness = game.mood === 'blizzard' ? 0.9 : 0.75
       composer.render(dt)
     },
     { stage: renderStage, autoInvalidate: false },

@@ -82,17 +82,17 @@ export const skip = () => api('POST', '/me/player/next').then(poll)
 export const toggle = () => api('PUT', spotify.playing ? '/me/player/pause' : '/me/player/play').then(poll)
 
 const MOOD_QUERY: Partial<Record<Mood, string>> = {
-  blood: 'halloween metal',
-  rave: 'halloween party hits',
-  witching: 'horror movie themes',
-  blackout: 'dark ambient horror',
+  mulled: 'christmas jazz',
+  aurora: 'christmas party hits',
+  midnight: 'epic christmas',
+  blizzard: 'dark christmas',
 }
 
-/** Search returns generic stuff too: prefer playlists that actually sound spooky. */
+/** Search returns generic stuff too: prefer playlists that actually sound like Christmas. */
 async function findPlaylist(q: string, random = true) {
   const j = await api('GET', '/search', { q, type: 'playlist', limit: '10' })
   const lists = (j?.data?.playlists?.items ?? []).filter(Boolean)
-  const spooky = lists.filter((p: any) => /hallow|spook|horror|scary|haunt|witch|metal|dark|monster/i.test(p.name))
+  const spooky = lists.filter((p: any) => /christmas|noël|noel|xmas|holiday|winter|jingle|santa/i.test(p.name))
   const pool = spooky.length ? spooky : lists
   return pool[random ? Math.floor(Math.random() * Math.min(pool.length, 4)) : 0] as { uri: string } | undefined
 }
@@ -111,11 +111,11 @@ export async function playMood(m: Mood) {
   setTimeout(poll, 800)
 }
 
-/** Kick off a Halloween playlist if nothing is loaded yet. */
+/** Kick off a Christmas playlist if nothing is loaded yet. */
 export async function ensureMusic() {
   await poll()
   if (spotify.playing) return
-  const pick = await findPlaylist('halloween party', false)
+  const pick = await findPlaylist('christmas party', false)
   if (pick) {
     homeContext = pick.uri
     await api('PUT', '/me/player/play', undefined, { context_uri: pick.uri })

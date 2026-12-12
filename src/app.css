@@ -1,16 +1,16 @@
 :root {
-  --ink: #0b0618;
-  --ink-2: #160c2a;
-  --bone: #f2ead6;
-  --bone-dim: #b9ae96;
-  --candy: #ffb000;
-  --blood: #ff1f4b;
+  --ink: #08101f;
+  --ink-2: #0f1b33;
+  --bone: #f6f1e4;
+  --bone-dim: #b8c2d4;
+  --candy: #ffc531;
+  --blood: #e01e3c;
   --hex: #a35cff;
-  --slime: #3dff8a;
-  --ecto: #00e5ff;
-  --display: 'Rubik Wet Paint', 'Bricolage Grotesque', serif;
+  --slime: #2fe07a;
+  --ecto: #5cc8ff;
+  --display: 'Mountains of Christmas', 'Bricolage Grotesque', serif;
   --ui: 'Bricolage Grotesque', system-ui, sans-serif;
-  /* Wet paint is for big moments only; labels, numbers and buttons use Unbounded. */
+  /* The festive display face is for big moments only; labels, numbers and buttons use Unbounded. */
   --label: 'Unbounded', 'Bricolage Grotesque', sans-serif;
   color-scheme: dark;
 }

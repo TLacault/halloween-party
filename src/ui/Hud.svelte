@@ -10,17 +10,17 @@
   const ranked = $derived(ranking(game.players))
   const time = $derived(clockTime(game.round, game.rounds))
   const MOOD = $derived({
-    night: { label: tx('Night', 'Nuit'), icon: '🌙' },
-    blood: { label: tx('Blood Moon · sips x2', 'Lune de Sang · gorgées x2'), icon: '🌕' },
-    blackout: { label: tx('Blackout', 'Coupure'), icon: '🔦' },
-    rave: { label: tx('Graveyard Rave', 'Rave au cimetière'), icon: '🪩' },
-    witching: { label: tx('Witching Hour · souls x2', 'Heure des sorcières · âmes x2'), icon: '🕛' },
+    night: { label: tx('Silent Night', 'Douce nuit'), icon: '🌙' },
+    mulled: { label: tx('Mulled Wine Fever · sips x2', 'Fièvre du vin chaud · gorgées x2'), icon: '🍷' },
+    blizzard: { label: tx('Blizzard', 'Blizzard'), icon: '🌨️' },
+    aurora: { label: tx('Northern Lights', 'Aurore boréale'), icon: '🌌' },
+    midnight: { label: tx('Last hour · gifts x2', 'Dernière heure · cadeaux x2'), icon: '🕛' },
   })
   const turnId = $derived(current()?.id)
 </script>
 
 <aside class="rail left">
-  <h2>{tx('Souls', 'Âmes')}</h2>
+  <h2>{tx('Stars', 'Étoiles')}</h2>
   <ol>
     {#each ranked as p, i (p.id)}
       <li animate:flip={{ duration: 500 }}><Tomb {p} rank={i + 1} turn={p.id === turnId} /></li>
@@ -72,12 +72,12 @@
   }
   .left {
     left: 0;
-    background: linear-gradient(90deg, rgba(11, 6, 24, 0.85), rgba(11, 6, 24, 0));
+    background: linear-gradient(90deg, rgba(8, 16, 31, 0.85), rgba(8, 16, 31, 0));
   }
   .right {
     right: 0;
     align-items: flex-end;
-    background: linear-gradient(270deg, rgba(11, 6, 24, 0.8), rgba(11, 6, 24, 0));
+    background: linear-gradient(270deg, rgba(8, 16, 31, 0.8), rgba(8, 16, 31, 0));
   }
   h2 {
     font: 700 clamp(14px, 1vw, 20px) / 1 var(--label);
@@ -133,20 +133,20 @@
     font-size: clamp(14px, 1vw, 20px);
     background: rgba(242, 234, 214, 0.08);
   }
-  .mood-blood {
+  .mood-mulled {
     background: var(--blood);
     color: #fff;
   }
-  .mood-blackout {
+  .mood-blizzard {
     background: #000;
     border: 1px solid #333;
   }
-  .mood-rave {
+  .mood-aurora {
     background: linear-gradient(90deg, #ff3df2, #3dfff2, #ffe53d);
     color: var(--ink);
     animation: hue 2s linear infinite;
   }
-  .mood-witching {
+  .mood-midnight {
     background: var(--slime);
     color: var(--ink);
   }
@@ -200,7 +200,7 @@
   .toast {
     padding: 10px 18px;
     border-radius: 12px;
-    background: rgba(11, 6, 24, 0.92);
+    background: rgba(8, 16, 31, 0.92);
     border: 2px solid var(--c);
     font: 700 clamp(14px, 1vw, 20px) var(--label);
     box-shadow: 0 6px 30px rgba(0, 0, 0, 0.5);

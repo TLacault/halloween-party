@@ -41,7 +41,7 @@
   })
 
   // Rising from the grave + a puff of fog.
-  const puffMat = new MeshBasicMaterial({ color: '#b9a8ff', transparent: true, opacity: 0, depthWrite: false })
+  const puffMat = new MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0, depthWrite: false })
   let puff = $state(0)
   let t = 0
   useTask((dt) => {
