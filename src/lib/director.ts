@@ -1,13 +1,17 @@
-// The game, written as one long async script: show a panel, wait for a button, apply the result.
-// Everyone rides the same sleigh. The driver (the player on turn) picks a randomizer, the sleigh moves,
-// the driver collects what lies on the road and gets the tile's effect. Every round ends with a minigame.
+// The game, written as one long async script: show a panel, ask the right phone, apply the answer.
+// Each crew (1 to 4 players) rides its own vehicle. The driver picks a randomizer on their phone, the
+// vehicle moves, the driver collects what lies on the road and gets the tile's effect. Every round ends
+// with a minigame everyone plays at once on their phone.
 import {
   BOARD, LAP_BONUS, MAX_ITEMS, STAR_PRICE, SUITS, TILE_INFO, WHEEL, cardLabel, cardOutcome, clockTime, coinOutcome, d20Outcome, doubleOutcome,
-  drinkLabel, placeStar, ranking, resolveDrink, scatterPiles, steal as stealRule, superDie, tickRound, walk,
-  type Drink, type Item, type Mood, type Player, type Rng, type Segment,
+  drinkLabel, placeStar, ranking, resolveDrink, scatterPiles, steal as stealRule, superDie, tickRound, walk, crew, teamRanking,
+  type Drink, type Item, type Mood, type Player, type Rng, type Segment, type Team,
 } from './rules'
-import { game, ui, scene, toast, byId, current, save, clearSave, rollDice, rng3d, type Tone, type Result, type Hit } from './state.svelte'
+import { game, ui, scene, toast, byId, current, vehicle, crews, save, clearSave, rollDice, rng3d, type Tone, type LiveRow, type Hit } from './state.svelte'
 import { nextButton, nextButtonOr, type Btn } from './input'
+import { ask, askAll } from './phones.svelte'
+import type { Opt } from './protocol'
+import { I } from './theme'
 import { sfx, setMood as audioMood, setTension } from './audio'
 import { say, speakable } from './voice.svelte'
 import { playMood } from './spotify.svelte'
@@ -38,7 +42,7 @@ const G = (n: number) => `${n} 🎁`
 
 // ─── Primitives ───────────────────────────────────────────────────────────
 /**
- * The narrator reads what's on screen: title, the action, and the A/B options. A flavour line
+ * The narrator reads what's on screen: title, the action, and the two options. A flavour line
  * goes in front. Reading cuts off whatever was still playing.
  */
 function readAloud(title: string, body: string, flavor?: string | false, options?: [string, string]) {
@@ -46,14 +50,16 @@ function readAloud(title: string, body: string, flavor?: string | false, options
   const t = title === title.toUpperCase() ? title.charAt(0) + title.slice(1).toLowerCase() : title
   let text = speakable(`${t}. ${body}`)
   if (flavor && !body.includes(flavor)) text = `${flavor} ${text}`
-  if (options) text += ' ' + speakable(`A : ${options[0]}. B : ${options[1]}.`)
+  if (options) text += ' ' + speakable(`${options[0]}, ${tx('or', 'ou')} ${options[1]} ?`)
   say(text, { interrupt: true, subtitle: false })
 }
 
-/** Ignore presses for a moment so a double-tap doesn't skip what just appeared. */
-async function waitButton() {
+const phoneHint = (who: Player, verb: [string, string]) => `📱 ${who.name} ${tx(verb[0], verb[1])}`
+
+/** A beat so a double-tap doesn't skip what just appeared, then `who` taps "continue" on their phone. */
+async function tapOn(who: Player, title: string, icon: string, label = tx('Continue', 'Continuer')) {
   await sleep(450)
-  return nextButton()
+  await ask(who.id, { kind: 'ok', title, icon, label })
 }
 
 // ─── What just happened: every drink, gift, theft and item lands in a queue, shown big on screen ──
@@ -76,65 +82,71 @@ async function flush(title?: string, icon?: string) {
   await sleep(150)
 }
 
-async function announce(o: { title: string; body: string; icon: string; tone?: Tone; speak?: string | false; sub?: string }) {
+type Say = { title: string; body: string; icon: string; tone?: Tone; speak?: string | false; sub?: string; who?: Player }
+
+/** A card on screen; `who` (the driver by default) taps on to move on. */
+async function announce(o: Say) {
   await flush()
-  ui.panel = { kind: 'card', title: o.title, body: o.body, icon: tr(o.icon), tone: o.tone ?? 'neutral', sub: o.sub, flip: Math.random() }
+  const who = o.who ?? current()
+  ui.panel = { kind: 'card', title: o.title, body: o.body, icon: tr(o.icon), tone: o.tone ?? 'neutral', sub: o.sub, flip: Math.random(), hint: phoneHint(who, ['taps to continue', 'continue sur son téléphone']) }
   SOUND[o.tone ?? 'neutral']()
   readAloud(o.title, o.body, o.speak)
-  await waitButton()
+  await tapOn(who, o.title, tr(o.icon))
   ui.panel = null
 }
 
-async function choose(o: { title: string; body: string; icon: string; a: string; b: string; tone?: Tone; speak?: string | false; sub?: string }): Promise<Btn> {
+/** A two-way card: `who` picks on their phone. Returns A for the first option, B for the second. */
+async function choose(o: Say & { a: string; b: string }): Promise<Btn> {
   await flush()
-  ui.panel = { kind: 'card', title: o.title, body: o.body, icon: tr(o.icon), tone: o.tone ?? 'neutral', sub: o.sub, a: o.a, b: o.b, flip: Math.random() }
+  const who = o.who ?? current()
+  ui.panel = { kind: 'card', title: o.title, body: o.body, icon: tr(o.icon), tone: o.tone ?? 'neutral', sub: o.sub, a: o.a, b: o.b, flip: Math.random(), hint: phoneHint(who, ['chooses on their phone', 'choisit sur son téléphone']) }
   SOUND[o.tone ?? 'neutral']()
   readAloud(o.title, o.body, o.speak, [o.a, o.b])
-  const b = await waitButton()
+  await sleep(450)
+  const i = await ask(who.id, { kind: 'choice', title: o.title, body: o.body, icon: tr(o.icon), options: [{ label: o.a }, { label: o.b }] })
   ui.panel = null
-  return b
+  return i === 1 ? 'B' : 'A'
 }
 
-const confirm = async (title: string, body: string, icon: string, yes = tx('Yes', 'Oui'), no = tx('No', 'Non')) => (await choose({ title, body, icon, a: yes, b: no })) === 'A'
+const confirm = async (title: string, body: string, icon: string, yes = tx('Yes', 'Oui'), no = tx('No', 'Non'), who?: Player) =>
+  (await choose({ title, body, icon, a: yes, b: no, who })) === 'A'
 
-async function pickFrom(title: string, body: string, icon: string, ids: string[]): Promise<Player> {
+/** `who` picks a player on their phone; the screen lights the chosen one. */
+async function pickFrom(title: string, body: string, icon: string, ids: string[], who = current()): Promise<Player> {
   await flush()
-  const panel = { kind: 'pick' as const, title, body, icon, ids, index: 0 }
-  ui.panel = panel
+  ui.panel = { kind: 'pick', title, body: `${body}\n${phoneHint(who, ['chooses', 'choisit'])}`, icon, ids, index: -1 }
   readAloud(title, body)
   const before = scene.focus
   await sleep(350)
-  for (;;) {
-    const p = ui.panel as typeof panel
-    scene.focus = p.ids[p.index]
-    const b = await nextButton()
-    if (b === 'A') break
-    p.index = (p.index + 1) % p.ids.length
-  }
-  const chosen = byId((ui.panel as typeof panel).ids[(ui.panel as typeof panel).index])
+  const id = (await ask(who.id, { kind: 'player', title, body, icon, ids })) as string
+  const p = ui.panel as { index: number } | null
+  if (p) p.index = ids.indexOf(id)
+  scene.focus = id
+  sfx.tick(true)
+  await sleep(700)
   ui.panel = null
   scene.focus = before
-  return chosen
+  return byId(id)
 }
-const pick = (title: string, body: string, icon: string, exclude: string[] = []) =>
-  pickFrom(title, body, icon, game.players.filter((p) => !exclude.includes(p.id)).map((p) => p.id))
+/** Teammates are never the target of your own picks, unless nobody else is left. */
+function pick(title: string, body: string, icon: string, exclude: string[] = [], who = current()) {
+  const mates = vehicle(who).members
+  let ids = game.players.filter((p) => !exclude.includes(p.id) && !mates.includes(p.id)).map((p) => p.id)
+  if (!ids.length) ids = game.players.filter((p) => !exclude.includes(p.id)).map((p) => p.id)
+  return pickFrom(title, body, icon, ids, who)
+}
 
-/** A vertical list: B moves down, A takes it. Options marked `off` are skipped. Returns the index. */
-async function menu(title: string, body: string, icon: string, options: { icon: string; label: string; sub?: string; off?: boolean }[]) {
+/** A list on screen and on `who`'s phone. Options marked `off` can't be taken. Returns the index. */
+async function menu(title: string, body: string, icon: string, options: Opt[], who = current(), grid = false) {
   await flush()
-  const first = options.findIndex((o) => !o.off)
-  const panel = { kind: 'menu' as const, title, body, icon, options, index: Math.max(0, first) }
-  ui.panel = panel
+  ui.panel = { kind: 'menu', title, body: `${body}\n${phoneHint(who, ['chooses', 'choisit'])}`, icon, options, index: -1 }
   readAloud(title, body)
   await sleep(350)
-  for (;;) {
-    const b = await nextButton()
-    const p = ui.panel as typeof panel
-    if (b === 'A') break
-    do p.index = (p.index + 1) % options.length
-    while (options[p.index].off)
-  }
-  const i = (ui.panel as typeof panel).index
+  const i = (await ask(who.id, { kind: 'choice', title, body, icon, options, grid })) as number
+  const p = ui.panel as { index: number } | null
+  if (p) p.index = i
+  sfx.tick(true)
+  await sleep(500)
   ui.panel = null
   return i
 }
@@ -194,61 +206,93 @@ async function timer(title: string, body: string, icon: string, seconds: number)
   ui.panel = null
 }
 
-// ─── The sleigh ───────────────────────────────────────────────────────────
-/** Moves the sleigh. Forward, the driver grabs every gift pile and lump of coal on the way and may buy the star. */
+// ─── The vehicles ─────────────────────────────────────────────────────────
+/**
+ * Moves the driver's vehicle (the whole crew rides along). Forward, the driver grabs every gift pile
+ * and lump of coal on the way and may buy the star; passing other vehicles is an overtake, landing on
+ * one is a bump that steals from it.
+ */
 async function move(steps: number, driver = current()) {
+  const v = vehicle(driver)
   scene.focus = driver.id
-  const { path, lapped } = walk(game.pos, steps)
+  const { path, lapped } = walk(v.pos, steps)
+  const passed = new Set<Team>()
   for (let i = 0; i < path.length; i++) {
-    game.pos = path[i]
+    v.pos = path[i]
     sfx.hop(i)
     await sleep(380)
     if (steps < 0) continue
-    const pile = game.piles[game.pos]
+    for (const t of game.teams) if (t !== v && t.pos === v.pos && i < path.length - 1) passed.add(t)
+    const pile = game.piles[v.pos]
     if (pile > 0) {
-      game.piles[game.pos] = 0
+      game.piles[v.pos] = 0
       gifts(driver, pile)
       await flush(tx('Gifts on the road!', 'Des cadeaux sur la route !'), '🎁')
     } else if (pile < 0) {
-      game.piles[game.pos] = 0
+      game.piles[v.pos] = 0
       gifts(driver, -2)
       drink(driver, 2, '🪨')
       say(C.say.coal(driver.name))
       await flush(tx('Coal!', 'Du charbon !'), '🪨')
     }
-    if (game.pos === game.star) await starStop(driver)
+    if (v.pos === game.star) await starStop(driver)
   }
+  for (const t of passed) sfx.whoosh(), toast(`${I.ride} ${v.name} ${tx('overtakes', 'double')} ${t.name}`, v.color)
   if (lapped) say(C.say.lap(driver.name)), gifts(driver, LAP_BONUS), await flush(tx('North Pole lap', 'Tour du Pôle Nord'), '🏠')
+  if (steps > 0) await bump(driver, v)
   await sleep(250)
 }
 
+/** Landing on another vehicle: the driver snatches 2 gifts from its richest rider. */
+async function bump(driver: Player, v: Team) {
+  const hit = game.teams.filter((t) => t !== v && t.pos === v.pos)
+  if (!hit.length) return
+  scene.shake++
+  sfx.boom()
+  for (const t of hit) {
+    const rich = crew(game, t).sort((a, b) => b.gifts - a.gifts)[0]
+    if (rich) steal(rich, driver, 2)
+  }
+  await flush(tx('Bump!', 'Carambolage !'), '💥')
+}
+
+/** A crew pays for the star together: the driver first, then the others. */
 async function starStop(p: Player) {
   sfx.bell()
   say(C.say.star(p.name))
-  if (p.gifts < STAR_PRICE) {
+  const mates = crew(game, vehicle(p)).sort((a, b) => (a === p ? -1 : b === p ? 1 : 0))
+  const purse = mates.reduce((a, m) => a + m.gifts, 0)
+  const team = mates.length > 1
+  const have = team ? tx(`Your crew has ${G(purse)}.`, `Ton équipage a ${G(purse)}.`) : tx(`You have ${G(purse)}.`, `Tu as ${G(purse)}.`)
+  if (purse < STAR_PRICE) {
     await announce({
       title: tx('The Star', 'L\'Étoile'),
-      body: tx(`A star costs **${G(STAR_PRICE)}**. You have ${G(p.gifts)}. **Drink 1** while you watch it shine.`, `Une étoile coûte **${G(STAR_PRICE)}**. Tu as ${G(p.gifts)}. **Bois 1** en la regardant briller.`),
-      icon: '⭐', tone: 'bad',
+      body: tx(`A star costs **${G(STAR_PRICE)}**. ${have} **Drink 1** while you watch it shine.`, `Une étoile coûte **${G(STAR_PRICE)}**. ${have} **Bois 1** en la regardant briller.`),
+      icon: '⭐', tone: 'bad', who: p,
     })
     return drink(p, 1)
   }
   const buy = await choose({
     title: tx('The Star', 'L\'Étoile'),
-    body: tx(`**${p.name}**, buy the star for **${G(STAR_PRICE)}**? You have ${G(p.gifts)}.`, `**${p.name}**, tu achètes l'étoile pour **${G(STAR_PRICE)}** ? Tu as ${G(p.gifts)}.`),
-    icon: '⭐', a: tx('Buy it', 'L\'acheter'), b: tx('Keep my gifts', 'Garder mes cadeaux'), tone: 'good',
+    body: tx(`**${p.name}**, buy the star for **${G(STAR_PRICE)}**? ${have}`, `**${p.name}**, tu achètes l'étoile pour **${G(STAR_PRICE)}** ? ${have}`),
+    icon: '⭐', a: tx('Buy it', 'L\'acheter'), b: tx('Keep the gifts', 'Garder les cadeaux'), tone: 'good', who: p,
   })
   if (buy === 'B') return
-  p.gifts -= STAR_PRICE
+  let due = STAR_PRICE
+  for (const m of mates) {
+    const k = Math.min(due, m.gifts)
+    m.gifts -= k
+    due -= k
+  }
   p.stars++
   scene.celebrate++
   sfx.good()
   await announce({
     title: tx(`${p.name} gets a star!`, `${p.name} décroche une étoile !`),
     body: tx('Everyone else drinks **2 sips** out of jealousy. The star flies away…', 'Tous les autres boivent **2 gorgées** de jalousie. L\'étoile s\'envole…'),
-    icon: '🌟', tone: 'party', speak: tx(`${p.name} gets the star.`, `${p.name} décroche l'étoile.`),
+    icon: '🌟', tone: 'party', speak: tx(`${p.name} gets the star.`, `${p.name} décroche l'étoile.`), who: p,
   })
-  drink(game.players.filter((x) => x !== p), 2)
+  drink(game.players.filter((x) => !mates.includes(x)), 2)
   await moveStar()
 }
 
@@ -260,10 +304,10 @@ async function moveStar() {
   await sleep(900)
 }
 
-async function teleport(pos: number) {
+async function teleport(pos: number, v = vehicle()) {
   await flush()
   sfx.whoosh()
-  game.pos = pos
+  v.pos = pos
   await sleep(1100)
 }
 
@@ -390,12 +434,17 @@ async function mood(m: Mood, rounds: number) {
 }
 
 function ctx(me: Player): Ctx {
+  const mates = vehicle(me).members
   return {
-    me, game, others: game.players.filter((p) => p !== me),
-    announce, choose, confirm, pick, drink, gifts, steal, give,
+    me, game, others: game.players.filter((p) => !mates.includes(p.id)),
+    announce: (o) => announce({ ...o, who: me }),
+    choose: (o) => choose({ ...o, who: me }),
+    confirm: (t, b, i, y, n) => confirm(t, b, i, y, n, me),
+    pick: (t, b, i, ex) => pick(t, b, i, ex, me),
+    drink, gifts, steal, give,
     effect: (p, e) => p.effects.push(e),
     handOut: (n) => ((me.given += n), queue(me, '🍺', tx(`hands out ${n} sips`, `distribue ${n} gorgées`), 'item')),
-    move: (n) => move(n, me), teleport, moveStar, coin, d20, timer, mood, scare, say,
+    move: (n) => move(n, me), teleport: (pos) => teleport(pos, vehicle(me)), moveStar, coin, d20, timer, mood, scare, say,
   }
 }
 
@@ -404,239 +453,70 @@ async function playCard(card: Card, me: Player, kind: string, flavor?: string) {
   const title = tr(card.title)
   const c = ctx(me)
   const b = card.choice
-    ? await choose({ title, body, icon: card.icon, a: tr(card.choice[0]), b: tr(card.choice[1]), tone: card.tone, sub: kind, speak: flavor })
-    : (await announce({ title, body, icon: card.icon, tone: card.tone, sub: kind, speak: flavor }), undefined)
+    ? await choose({ title, body, icon: card.icon, a: tr(card.choice[0]), b: tr(card.choice[1]), tone: card.tone, sub: kind, speak: flavor, who: me })
+    : (await announce({ title, body, icon: card.icon, tone: card.tone, sub: kind, speak: flavor, who: me }), undefined)
   await card.run(c, b)
 }
 
-// ─── Mini-games: one player at a time, the remote goes round ──────────────
-/** "Remote to Tim": just the name and the game, the rules were on the intro card. */
-async function passTo(p: Player, g: Minigame) {
+// ─── Mini-games: everyone at once, each on their own phone ────────────────
+const GAME_MS: Record<Minigame, number> = { mash: 5000, alt: 6000, blind: 20000, axe: 15000, snowball: 9000, bells: 45000, guess: 45000 }
+const COUNTDOWN = 3000
+
+/** How a phone's raw result ranks (higher is better) and reads on screen. */
+function scoreOf(g: Minigame, v: number | null): { score: number; label: string } {
+  if (v === null) return { score: -1e9, label: '📵' }
+  if (g === 'blind') return { score: -Math.abs(v - 10000), label: `${(v / 1000).toFixed(2)} s` }
+  if (g === 'snowball') return v >= 9999 ? { score: -v, label: tx('too early', 'trop tôt') } : { score: -v, label: `${v} ms` }
+  return { score: v, label: String(v) }
+}
+
+/**
+ * Runs a minigame on every listed phone at the same time. The screen shows the live race, then the
+ * results. Returns each player's score (higher is better), in the order given.
+ */
+async function play(players: Player[], g: Minigame, title = tr(C.MINIGAMES[g].title)) {
   await flush()
-  ui.panel = { kind: 'pass', player: p, title: tr(C.MINIGAMES[g].title), icon: C.MINIGAMES[g].icon }
-  say(tx(`${p.name}. Your go.`, `${p.name}. À toi.`), { interrupt: true })
-  await waitButton()
+  const info = C.MINIGAMES[g]
+  const duration = GAME_MS[g]
+  ui.panel = {
+    kind: 'live', title, icon: tr(info.icon), text: tr(info.text), start: performance.now() + COUNTDOWN, done: false,
+    rows: players.map((p): LiveRow => ({ pid: p.id, progress: 0, label: '', done: false })),
+  }
+  const panel = ui.panel as Extract<NonNullable<typeof ui.panel>, { kind: 'live' }>
+  const row = (pid: string) => panel.rows.find((r) => r.pid === pid)!
+  readAloud(title, tr(info.text))
+  setTension(true, 120)
+  const ticker = setTimeout(() => sfx.gong(), COUNTDOWN)
+  const seed = Math.random()
+  const answers = await Promise.all(
+    players.map((p) =>
+      ask(p.id, { kind: 'game', game: g, title, text: tr(info.text), icon: tr(info.icon), duration, seed }, COUNTDOWN + duration + 6000, (v, label) => {
+        const r = row(p.id)
+        r.progress = v
+        r.label = label ?? String(v)
+      }).then((v) => {
+        const r = row(p.id)
+        const s = scoreOf(g, v as number | null)
+        Object.assign(r, { done: true, label: s.label })
+        sfx.tick()
+        return s.score
+      }),
+    ),
+  )
+  clearTimeout(ticker)
+  setTension(game.mood === 'blizzard' || game.mood === 'midnight')
+  const order = [...answers].sort((a, b) => b - a)
+  panel.rows.forEach((r, i) => (r.rank = order.indexOf(answers[i]) + 1))
+  panel.done = true
+  sfx.boom()
+  await sleep(1200)
+  await nextButtonOr(2600)
   ui.panel = null
   await sleep(200)
+  return answers
 }
 
-export const pendulumAngle = (start: number, speed: number, t: number) => Math.sin(((t - start) / 1000) * speed) * 1.1
-
-async function pendulum(players: Player[], title = tr(C.MINIGAMES.axe.title)) {
-  const results: Result[] = []
-  const scores: number[] = []
-  for (const p of players) {
-    scene.focus = p.id
-    await passTo(p, 'axe')
-    const panel = { kind: 'pendulum' as const, title, who: p.name, start: performance.now(), speed: 2.6 + Math.random() * 1.6, results }
-    ui.panel = panel
-    await sleep(300)
-    await nextButton()
-    const a = pendulumAngle(panel.start, panel.speed, performance.now())
-    const score = Math.max(0, Math.round(100 - Math.abs(a) * 100))
-    ;(ui.panel as any).stopped = a
-    results.push({ name: p.name, score: String(score) })
-    scores.push(score)
-    sfx.tick()
-    await sleep(1600)
-  }
-  ui.panel = null
-  return scores
-}
-
-async function reaction(players: Player[], title = tr(C.MINIGAMES.snowball.title)) {
-  const results: Result[] = []
-  const scores: number[] = []
-  for (const p of players) {
-    scene.focus = p.id
-    await passTo(p, 'snowball')
-    const panel = { kind: 'reaction' as const, title, who: p.name, phase: 'wait' as 'wait' | 'go' | 'done' | 'early', ms: undefined as number | undefined, results }
-    ui.panel = panel
-    const early = await nextButtonOr(1500 + Math.random() * 3500)
-    let ms = 999
-    if (early) {
-      ;(ui.panel as any).phase = 'early'
-      sfx.bad()
-    } else {
-      ;(ui.panel as any).phase = 'go'
-      sfx.scream()
-      const t0 = performance.now()
-      const b = await nextButtonOr(1500)
-      ms = b ? Math.round(performance.now() - t0) : 999
-      ;(ui.panel as any).phase = 'done'
-    }
-    ;(ui.panel as any).ms = ms
-    results.push({ name: p.name, score: `${ms} ms` })
-    scores.push(1000 - ms)
-    await sleep(1700)
-  }
-  ui.panel = null
-  return scores
-}
-
-async function mash(players: Player[]) {
-  const results: Result[] = []
-  const scores: number[] = []
-  for (const p of players) {
-    scene.focus = p.id
-    await passTo(p, 'mash')
-    const duration = 5000
-    const panel = { kind: 'mash' as const, title: tr(C.MINIGAMES.mash.title), who: p.name, start: performance.now(), duration, count: 0, results }
-    ui.panel = panel
-    for (;;) {
-      const left = duration - (performance.now() - panel.start)
-      if (left <= 0 || !(await nextButtonOr(left))) break
-      ;(ui.panel as typeof panel).count++
-    }
-    const n = (ui.panel as typeof panel).count
-    sfx.boom()
-    results.push({ name: p.name, score: String(n) })
-    scores.push(n)
-    await sleep(1500)
-  }
-  ui.panel = null
-  return scores
-}
-
-async function alternate(players: Player[]) {
-  const results: Result[] = []
-  const scores: number[] = []
-  for (const p of players) {
-    scene.focus = p.id
-    await passTo(p, 'alt')
-    const duration = 6000
-    const panel = { kind: 'alt' as const, title: tr(C.MINIGAMES.alt.title), who: p.name, start: performance.now(), duration, count: 0, want: 'A' as 'A' | 'B', slip: 0, results }
-    ui.panel = panel
-    for (;;) {
-      const left = duration - (performance.now() - panel.start)
-      if (left <= 0) break
-      const b = await nextButtonOr(left)
-      if (!b) break
-      const pl = ui.panel as typeof panel
-      if (b === pl.want) pl.count++, (pl.want = b === 'A' ? 'B' : 'A'), sfx.hop(pl.count)
-      else (pl.slip = performance.now()), sfx.bad(), await sleep(450)
-    }
-    const n = (ui.panel as typeof panel).count
-    results.push({ name: p.name, score: String(n) })
-    scores.push(n)
-    await sleep(1500)
-  }
-  ui.panel = null
-  return scores
-}
-
-async function blind(players: Player[]) {
-  const results: Result[] = []
-  const scores: number[] = []
-  for (const p of players) {
-    scene.focus = p.id
-    await passTo(p, 'blind')
-    const panel = { kind: 'blind' as const, title: tr(C.MINIGAMES.blind.title), who: p.name, start: performance.now(), target: 10000, stopped: undefined as number | undefined, results }
-    ui.panel = panel
-    await sleep(250)
-    const b = await nextButtonOr(20000)
-    const ms = b ? performance.now() - panel.start : 20000
-    ;(ui.panel as typeof panel).stopped = ms
-    const off = Math.abs(ms - 10000)
-    off < 150 ? sfx.good() : sfx.tick()
-    results.push({ name: p.name, score: `${(ms / 1000).toFixed(2)} s` })
-    scores.push(-off)
-    await sleep(1800)
-  }
-  ui.panel = null
-  return scores
-}
-
-async function seance(p: Player) {
-  const title = tr(C.MINIGAMES.bells.title)
-  const seq: ('A' | 'B')[] = Array.from({ length: 2 }, () => (Math.random() < 0.5 ? 'A' : 'B'))
-  let reached = 0
-  for (;;) {
-    seq.push(Math.random() < 0.5 ? 'A' : 'B')
-    const panel = { kind: 'seance' as const, title, who: p.name, seq, shown: 0, lit: null as 'A' | 'B' | null, input: 0, phase: 'show' as 'show' | 'input' | 'fail' | 'win' }
-    ui.panel = panel
-    await sleep(700)
-    for (let i = 0; i < seq.length; i++) {
-      const pl = ui.panel as typeof panel
-      pl.lit = seq[i]
-      pl.shown = i + 1
-      sfx.note(seq[i] === 'A' ? 0 : 1)
-      await sleep(Math.max(300, 620 - seq.length * 30))
-      pl.lit = null
-      await sleep(180)
-    }
-    ;(ui.panel as typeof panel).phase = 'input'
-    let ok = true
-    for (let i = 0; i < seq.length; i++) {
-      const b = await nextButton()
-      const pl = ui.panel as typeof panel
-      pl.lit = b
-      pl.input = i + 1
-      sfx.note(b === 'A' ? 0 : 1)
-      setTimeout(() => (pl.lit = null), 200)
-      if (b !== seq[i]) {
-        ok = false
-        break
-      }
-    }
-    if (!ok) {
-      ;(ui.panel as typeof panel).phase = 'fail'
-      sfx.bad()
-      await sleep(1200)
-      break
-    }
-    reached = seq.length
-    if (seq.length >= 12) break
-    sfx.good()
-    await sleep(500)
-  }
-  ui.panel = null
-  return reached
-}
-
-async function graveGuess(p: Player, target = 5) {
-  const title = tr(C.MINIGAMES.guess.title)
-  let cur = C.randInt(2, 12)
-  let streak = 0
-  for (; streak < target; ) {
-    const panel = { kind: 'grave' as const, title, who: p.name, current: cur, next: undefined as number | undefined, streak, target, result: undefined as 'right' | 'wrong' | undefined }
-    ui.panel = panel
-    const b = await waitButton()
-    let next = cur
-    while (next === cur) next = C.randInt(1, 13)
-    const right = b === 'A' ? next > cur : next < cur
-    Object.assign(ui.panel as typeof panel, { next, result: right ? 'right' : 'wrong' })
-    right ? sfx.good() : sfx.bad()
-    await sleep(1300)
-    if (!right) break
-    streak++
-    cur = next
-  }
-  ui.panel = null
-  return streak
-}
-
-async function eachPlays(players: Player[], g: Minigame, one: (p: Player) => Promise<number>) {
-  const scores: number[] = []
-  for (const p of players) {
-    scene.focus = p.id
-    await passTo(p, g)
-    scores.push(await one(p))
-  }
-  return scores
-}
-
-async function runMinigame(g: Minigame, players: Player[]) {
-  if (g === 'mash') return mash(players)
-  if (g === 'alt') return alternate(players)
-  if (g === 'blind') return blind(players)
-  if (g === 'axe') return pendulum(players)
-  if (g === 'snowball') return reaction(players)
-  if (g === 'bells') return eachPlays(players, g, seance)
-  return eachPlays(players, g, (p) => graveGuess(p, 10))
-}
-
-/** End of every round: everyone plays the same minigame, starting with the player after the last driver. */
+/** End of every round: everyone plays the same minigame at once. */
 async function roundMinigame() {
   const g = nextMinigame()
   const info = C.MINIGAMES[g]
@@ -644,13 +524,13 @@ async function roundMinigame() {
   await announce({
     title: tr(info.title),
     body: tx(
-      `**Minigame for everyone.** One after another, pass the remote.\n${tr(info.text)}\n🥇 +6 🎁 · 🥈 +3 🎁 · last one drinks 3 and gives 2 🎁 to the winner.`,
-      `**Mini-jeu pour tout le monde.** Chacun son tour, passez-vous la télécommande.\n${tr(info.text)}\n🥇 +6 🎁 · 🥈 +3 🎁 · le dernier boit 3 et donne 2 🎁 au gagnant.`,
+      `**Minigame for everyone, on your phones.**\n${tr(info.text)}\n🥇 +6 🎁 · 🥈 +3 🎁 · last one drinks 3 and gives 2 🎁 to the winner.`,
+      `**Mini-jeu pour tout le monde, sur vos téléphones.**\n${tr(info.text)}\n🥇 +6 🎁 · 🥈 +3 🎁 · le dernier boit 3 et donne 2 🎁 au gagnant.`,
     ),
     icon: info.icon, tone: 'party', sub: tx('End of the round', 'Fin du tour'), speak: tx(`Minigame. ${tr(info.title)}.`, `Mini-jeu. ${tr(info.title)}.`),
   })
   const order = [...game.players]
-  const scores = await runMinigame(g, order)
+  const scores = await play(order, g)
   const ranked = order.map((p, i) => ({ p, s: scores[i] })).sort((a, b) => b.s - a.s)
   const first = ranked[0].p
   const last = ranked[ranked.length - 1].p
@@ -660,7 +540,7 @@ async function roundMinigame() {
     title: tx(`${first.name} wins`, `${first.name} gagne`),
     body: ranked.map((r, i) => `${medals[i] ?? `${i + 1}.`} **${r.p.name}**`).join(' · ') +
       tx(`\n**${last.name}** drinks 3 and gives 2 🎁 to ${first.name}.`, `\n**${last.name}** boit 3 et donne 2 🎁 à ${first.name}.`),
-    icon: '🏆', tone: 'good', speak: C.say.win(first.name),
+    icon: '🏆', tone: 'good', speak: C.say.win(first.name), who: first,
   })
   first.wins++
   gifts(first, 6)
@@ -672,36 +552,37 @@ async function roundMinigame() {
 
 /** Blizzard: everyone draws, slowest takes a shot. */
 async function reactionRound(players: Player[]) {
-  const scores = await reaction(players, tx('Who Flinches?', 'Qui sursaute ?'))
+  const scores = await play(players, 'snowball', tx('Who Flinches?', 'Qui sursaute ?'))
   const res = players.map((p, i) => ({ p, s: scores[i] })).sort((a, b) => b.s - a.s)
   const best = res[0].p
   const worst = res[res.length - 1].p
   await announce({
     title: tx('Results', 'Résultats'),
     body: tx(`**${best.name}** is the fastest: +5 gifts.\n**${worst.name}** is the slowest: **a shot**.`, `**${best.name}** est le plus rapide : +5 cadeaux.\n**${worst.name}** est le plus lent : **un shot**.`),
-    icon: '⏱️', tone: 'party', speak: C.say.lose(worst.name),
+    icon: '⏱️', tone: 'party', speak: C.say.lose(worst.name), who: best,
   })
   gifts(best, 5)
   drink(worst, 'shot')
 }
 
+/** The bauble goes round the table phone to phone: whoever holds it says one and taps "pass". */
 async function hotOrnament(startWith: Player) {
   const category = tr(nextCategory())
   const title = tx('The Trapped Bauble', 'La boule piégée')
   await announce({
     title,
     body: tx(
-      `Category: **${category}**\nSay one, then **press and pass the remote** to the next player. Whoever holds it when it explodes takes **a shot**.`,
-      `Catégorie : **${category}**\nDis-en un, puis **appuie et passe la télécommande** au joueur suivant. Celui qui la tient quand ça explose prend **un shot**.`,
+      `Category: **${category}**\nWhen the bauble lands on your phone, say one and **tap Pass**. Whoever holds it when it explodes takes **a shot**.`,
+      `Catégorie : **${category}**\nQuand la boule arrive sur ton téléphone, dis-en un et **tape Passe**. Celui qui la tient quand ça explose prend **un shot**.`,
     ),
-    icon: '💣', tone: 'party', speak: tx(`Trapped bauble. ${category}.`, `La boule piégée. ${category}.`),
+    icon: '💣', tone: 'party', speak: tx(`Trapped bauble. ${category}.`, `La boule piégée. ${category}.`), who: startWith,
   })
   const ps = game.players
   let holder = ps.indexOf(startWith)
   const fuse = 14000 + Math.random() * 16000
   const start = performance.now()
-  const panel = { kind: 'hotskull' as const, title, category, holder: ps[holder].id, start, fuse, boom: false }
-  ui.panel = panel
+  ui.panel = { kind: 'hotskull', title, category, holder: ps[holder].id, start, fuse, boom: false }
+  const panel = ui.panel as { holder: string; boom: boolean }
   scene.focus = ps[holder].id
   let tickT = 0
   const tick = setInterval(() => {
@@ -712,53 +593,92 @@ async function hotOrnament(startWith: Player) {
   for (;;) {
     const left = fuse - (performance.now() - start)
     if (left <= 0) break
-    const b = await nextButtonOr(left)
-    if (!b) break
+    const passed = await ask(ps[holder].id, { kind: 'ok', title: `💣 ${category}`, body: tx('Say one, then pass it on!', 'Dis-en un, puis passe-la !'), icon: '💣', label: tx('Pass →', 'Passe →'), urgent: true }, left)
+    if (passed === null) break
     holder = (holder + 1) % ps.length
-    ;(ui.panel as typeof panel).holder = ps[holder].id
+    panel.holder = ps[holder].id
     scene.focus = ps[holder].id
+    sfx.whoosh()
   }
   clearInterval(tick)
-  ;(ui.panel as typeof panel).boom = true
+  panel.boom = true
   sfx.boom()
   scene.shake++
   await sleep(1500)
   const loser = ps[holder]
-  await announce({ title: 'BOOM', body: tx(`**${loser.name}** was holding the bauble. **Shot.**`, `**${loser.name}** tenait la boule. **Shot.**`), icon: '💥', tone: 'bad', speak: C.say.lose(loser.name) })
+  await announce({ title: 'BOOM', body: tx(`**${loser.name}** was holding the bauble. **Shot.**`, `**${loser.name}** tenait la boule. **Shot.**`), icon: '💥', tone: 'bad', speak: C.say.lose(loser.name), who: loser })
   drink(loser, 'shot')
+}
+
+/** A card on screen while every phone answers something. */
+function asking(title: string, body: string, icon: string) {
+  ui.panel = { kind: 'card', title, body, icon: tr(icon), tone: 'party', flip: Math.random(), hint: tx('📱 Everyone answers on their phone', '📱 Tout le monde répond sur son téléphone') }
 }
 
 async function countReindeer() {
   const title = tx('Count the Reindeer', 'Compte les rennes')
-  await announce({ title, body: tx('Reindeer are coming. **Count them.** No talking until it ends.', 'Les rennes arrivent. **Comptez-les.** Silence jusqu\'à la fin.'), icon: '🦌', tone: 'party', speak: tx('Count the reindeer. Silently.', 'Comptez les rennes. En silence.') })
+  await announce({ title, body: tx('Reindeer are coming. **Count them.** Then type your number on your phone.', 'Les rennes arrivent. **Comptez-les.** Puis tapez votre nombre sur votre téléphone.'), icon: '🦌', tone: 'party', speak: tx('Count the reindeer. Silently.', 'Comptez les rennes. En silence.') })
   const count = C.randInt(9, 26)
   const duration = 7000
   ui.panel = { kind: 'bats', title, count, start: performance.now(), duration, reveal: false, seed: Math.random() }
   await sleep(duration + 800)
-  await announce({ title: tx('How many?', 'Combien ?'), body: tx('**Everyone shout your number NOW!**', '**Criez tous votre nombre MAINTENANT !**'), icon: '🦌', tone: 'party' })
+  asking(tx('How many?', 'Combien ?'), tx('Type how many you counted.', 'Tapez combien vous en avez compté.'), '🦌')
+  const guesses = await askAll(game.players.map((p) => p.id), { kind: 'number', title: tx('How many?', 'Combien ?'), icon: '🦌', min: 0, max: 60 }, 30000)
   ui.panel = { kind: 'bats', title, count, start: 0, duration, reveal: true, seed: 0 }
   sfx.gong()
-  await waitButton()
-  const best = await pick(tx('Closest guess', 'Le plus proche'), tx('Who was closest? +5 gifts', 'Qui était le plus proche ? +5 cadeaux'), '🎯')
+  await sleep(1800)
+  const off = game.players.filter((p) => guesses.get(p.id) !== null).map((p) => ({ p, g: guesses.get(p.id) as number, d: Math.abs((guesses.get(p.id) as number) - count) }))
+  if (!off.length) return
+  const lo = Math.min(...off.map((o) => o.d))
+  const hi = Math.max(...off.map((o) => o.d))
+  const best = off.filter((o) => o.d === lo).map((o) => o.p)
+  const worst = hi > lo ? off.filter((o) => o.d === hi).map((o) => o.p) : []
+  await announce({
+    title: tx(`There were ${count}`, `Il y en avait ${count}`),
+    body: off.map((o) => `${o.p.name} **${o.g}**`).join(' · ') + tx(`\nClosest: **+5 gifts**. Furthest: **4 sips**.`, `\nLe plus proche : **+5 cadeaux**. Le plus loin : **4 gorgées**.`),
+    icon: '🦌', tone: 'party', who: best[0],
+  })
   gifts(best, 5)
-  const worst = await pick(tx('Furthest guess', 'Le plus loin'), tx('Who was furthest off? 4 sips', 'Qui était le plus loin ? 4 gorgées'), '🤡')
-  drink(worst, 4)
+  if (worst.length) drink(worst, 4)
 }
 
+/** Everyone votes on their phone, secretly. One sip per vote, two more for the most voted. */
 async function vote() {
   const q = tr(nextVote())
   const title = tx('Kramptus\' Vote', 'Le vote de Kramptus')
-  await announce({ title, body: tx(`**${q}**\nOn three, everyone points at someone.`, `**${q}**\nÀ trois, tout le monde pointe quelqu'un du doigt.`), icon: '😈', tone: 'party', speak: q })
-  await timer(title, q, '😈', 3)
-  await announce({ title: tx('POINT!', 'POINTEZ !'), body: tx('Count the fingers. **One sip per finger** pointing at you.', 'Comptez les doigts. **Une gorgée par doigt** pointé sur toi.'), icon: '👉', tone: 'party' })
-  const p = await pick(tx('Most votes', 'Le plus de votes'), tx(`${q}\nWho got the most fingers? +2 extra sips`, `${q}\nQui a le plus de doigts ? +2 gorgées en plus`), '😈')
-  drink(p, 2)
+  readAloud(title, q)
+  asking(title, `**${q}**\n${tx('Secret vote. One sip per vote against you.', 'Vote secret. Une gorgée par vote contre toi.')}`, '😈')
+  sfx.gong()
+  const votes = await askAll(
+    game.players.map((p) => p.id),
+    (pid) => ({ kind: 'player', title: q, icon: '😈', ids: game.players.filter((p) => p.id !== pid).map((p) => p.id) }),
+    40000,
+  )
+  const tally = new Map<string, number>()
+  for (const v of votes.values()) if (typeof v === 'string') tally.set(v, (tally.get(v) ?? 0) + 1)
+  if (!tally.size) return
+  const top = Math.max(...tally.values())
+  const most = game.players.filter((p) => tally.get(p.id) === top)
+  await announce({
+    title: tx('The verdict', 'Le verdict'),
+    body: `**${q}**\n` + [...tally].sort((a, b) => b[1] - a[1]).map(([id, n]) => `${byId(id).name} ×${n}`).join(' · ') + tx(`\n**${most.map((p) => p.name).join(', ')}**: 2 more sips.`, `\n**${most.map((p) => p.name).join(', ')}** : 2 gorgées de plus.`),
+    icon: '😈', tone: 'party', speak: tx(`${most[0].name}.`, `${most[0].name}.`), who: most[0],
+  })
+  for (const [id, n] of tally) drink(byId(id), n + (most.some((p) => p.id === id) ? 2 : 0), '😈')
 }
 
+/** Each phone answers honestly; whoever has done it drinks. */
 async function neverHave() {
   for (let i = 0; i < 3; i++) {
     const n = tr(nextNever())
-    await announce({ title: tx(`Never Have I Ever ${i + 1}/3`, `Je n'ai jamais ${i + 1}/3`), body: tx(`**${n}**\nIf you have: **drink 2 sips.**`, `**${n}**\nSi tu l'as fait : **bois 2 gorgées.**`), icon: '🙊', tone: 'party', speak: i === 0 ? n : false })
+    const title = tx(`Never Have I Ever ${i + 1}/3`, `Je n'ai jamais ${i + 1}/3`)
+    readAloud(title, n)
+    asking(title, `**${n}**\n${tx('If you have: **drink 2 sips.**', 'Si tu l\'as fait : **bois 2 gorgées.**')}`, '🙊')
+    const did = await askAll(game.players.map((p) => p.id), { kind: 'choice', title: n, icon: '🙊', options: [{ icon: '🍺', label: tx('I have', 'Je l\'ai déjà fait') }, { icon: '😇', label: tx('Never', 'Jamais') }] }, 30000)
+    const guilty = game.players.filter((p) => did.get(p.id) === 0)
+    ui.panel = null
+    drink(guilty, 2, '🙊')
+    await flush(guilty.length ? n : tx('Nobody? Really?', 'Personne ? Vraiment ?'), '🙊')
   }
 }
 
@@ -865,13 +785,13 @@ async function duel(p: Player) {
   if (partners.length && Math.random() < 0.4) {
     rival = C.rand(partners)
     await roulette(rival, tx('Snowball Duel', 'Duel de boules de neige'), tx(`The spirits pick ${p.name}'s rival…`, `Les esprits choisissent l'adversaire de ${p.name}…`), [p.id])
-  } else rival = await pick(tx('Snowball Duel', 'Duel de boules de neige'), C.say.duel(p.name) + ' ' + tx(`${p.name}, pick your rival.`, `${p.name}, choisis ton adversaire.`), '❄️', [p.id])
+  } else rival = await pick(tx('Snowball Duel', 'Duel de boules de neige'), C.say.duel(p.name) + ' ' + tx(`${p.name}, pick your rival.`, `${p.name}, choisis ton adversaire.`), '❄️', [p.id], p)
   const high = (await choose({
     title: tx('The stakes', 'La mise'),
     body: tx(`**${p.name}** vs **${rival.name}** (${G(rival.gifts)}). The loser pays the winner.`, `**${p.name}** contre **${rival.name}** (${G(rival.gifts)}). Le perdant paie le gagnant.`),
     icon: '💰', a: tx('3 🎁 + 3 sips', '3 🎁 + 3 gorgées'), b: tx('8 🎁 + a shot', '8 🎁 + un shot'), tone: 'scary',
   })) === 'B'
-  const kind = C.rand(['pendulum', 'reaction', 'mash', 'physical', 'physical'])
+  const kind = C.rand(['axe', 'snowball', 'mash', 'physical', 'physical'] as const)
   let winner: Player
   if (kind === 'physical') {
     const d = C.rand(C.PHYSICAL_DUELS)
@@ -879,7 +799,7 @@ async function duel(p: Player) {
     await announce({ title: t, body: `**${p.name}** vs **${rival.name}**\n${tr(d.text)}`, icon: d.icon, tone: 'party', speak: `${p.name} ${tx('versus', 'contre')} ${rival.name}. ${t}.` })
     winner = await pickFrom(tx('Who won?', 'Qui a gagné ?'), t, '🏆', [p.id, rival.id])
   } else {
-    const s = kind === 'pendulum' ? await pendulum([p, rival]) : kind === 'reaction' ? await reaction([p, rival]) : await mash([p, rival])
+    const s = await play([p, rival], kind)
     winner = s[0] >= s[1] ? p : rival
   }
   const loser = winner === p ? rival : p
@@ -911,7 +831,7 @@ async function giftTile(p: Player) {
   const trial = C.rand(['bells', 'guess', 'sleigh', 'quarters', 'critical'])
   if (trial === 'bells') {
     await announce({ title: tr(C.MINIGAMES.bells.title), body: tr(C.MINIGAMES.bells.text), icon: '🔔', sub: tileName('gift') })
-    const r = await seance(p)
+    const r = Math.max(0, (await play([p], 'bells'))[0])
     await announce({
       title: tx('The bells have spoken', 'Les grelots ont parlé'),
       body: r >= 6
@@ -923,13 +843,14 @@ async function giftTile(p: Player) {
     if (r < 6) drink(p, 3)
   } else if (trial === 'guess') {
     await announce({ title: tr(C.MINIGAMES.guess.title), body: tx(`Get **5 in a row** to win big. Every miss costs sips.\n${tr(C.MINIGAMES.guess.text)}`, `Enchaîne **5 bonnes réponses** pour gagner gros. Chaque erreur coûte des gorgées.\n${tr(C.MINIGAMES.guess.text)}`), icon: '🎁', sub: tileName('gift') })
-    const s = await graveGuess(p)
-    if (s === 5) {
+    const [s] = await play([p], 'guess')
+    if (s >= 5) {
       await announce({ title: tx('Perfect streak', 'Série parfaite'), body: tx('**+12 gifts**, and everyone else drinks 2.', '**+12 cadeaux**, et tous les autres boivent 2.'), icon: '🏆', tone: 'good' })
       gifts(p, 12), drink(game.players.filter((x) => x !== p), 2)
     } else {
-      await announce({ title: tx('Wrong guess', 'Raté'), body: tx(`Streak of **${s}**: +${s * 2} gifts, and **${5 - s} sips**.`, `Série de **${s}** : +${s * 2} cadeaux, et **${5 - s} gorgées**.`), icon: '🎁', tone: 'bad' })
-      gifts(p, s * 2), drink(p, 5 - s)
+      const k = Math.max(0, s)
+      await announce({ title: tx('Wrong guess', 'Raté'), body: tx(`Streak of **${k}**: +${k * 2} gifts, and **${5 - k} sips**.`, `Série de **${k}** : +${k * 2} cadeaux, et **${5 - k} gorgées**.`), icon: '🎁', tone: 'bad' })
+      gifts(p, k * 2), drink(p, 5 - k)
     }
   } else if (trial === 'sleigh') await crazySleigh(p)
   else if (trial === 'quarters') await quarters(p)
@@ -1019,7 +940,7 @@ async function party(p: Player) {
 }
 
 async function resolveTile(p: Player, depth = 0) {
-  const kind = BOARD[game.pos]
+  const kind = BOARD[vehicle(p).pos]
   switch (kind) {
     case 'start':
       await announce({ title: tileName('start'), body: tx('Hot chocolate by the fire. **+2 gifts.**', 'Un chocolat chaud au coin du feu. **+2 cadeaux.**'), icon: '🏠', tone: 'good' })
@@ -1050,46 +971,52 @@ async function resolveTile(p: Player, depth = 0) {
 }
 
 // ─── Turns, rounds, the end ───────────────────────────────────────────────
-/** Before rolling: maybe use one item. Returns a fixed roll when the item replaces it. */
-async function useItem(p: Player): Promise<{ steps?: number; twice?: boolean }> {
-  if (!p.items.length) return {}
-  const opts = p.items.map((k) => ({ icon: C.ITEMS[k].icon, label: tr(C.ITEMS[k].name), sub: tr(C.ITEMS[k].text) }))
-  opts.push({ icon: '🛷', label: tx('No item, just drive', 'Pas d\'objet, on roule'), sub: '' })
-  const i = await menu(tx(`${p.name}'s bag`, `Le sac de ${p.name}`), tx('Use an item before driving? B: next · A: choose', 'Utiliser un objet avant de conduire ? B : suivant · A : choisir'), '🎒', opts)
-  if (i >= p.items.length) return {}
+/** Uses the item at `i` in the bag. Returns a fixed roll when the item replaces it. */
+async function useItem(p: Player, i: number): Promise<{ steps?: number; twice?: boolean }> {
   const [item] = p.items.splice(i, 1)
   sfx.gong()
-  if (item === 'glove') steal(await pick(tr(C.ITEMS.glove.name), tx('Who do you rob? 5 gifts', 'Tu dépouilles qui ? 5 cadeaux'), '🧤', [p.id]), p, 5), say(C.say.steal())
-  if (item === 'cracker') drink(await pick(tr(C.ITEMS.cracker.name), tx('Who takes the shot?', 'Qui prend le shot ?'), '🧨', [p.id]), 'shot', '🧨'), sfx.boom()
+  if (item === 'glove') steal(await pick(tr(C.ITEMS.glove.name), tx('Who do you rob? 5 gifts', 'Tu dépouilles qui ? 5 cadeaux'), '🧤', [p.id], p), p, 5), say(C.say.steal())
+  if (item === 'cracker') drink(await pick(tr(C.ITEMS.cracker.name), tx('Who takes the shot?', 'Qui prend le shot ?'), '🧨', [p.id], p), 'shot', '🧨'), sfx.boom()
   if (item === 'bell') return { twice: true }
-  if (item === 'key') {
-    await teleport((game.star - 1 + BOARD.length) % BOARD.length)
-    return {}
-  }
+  if (item === 'key') await teleport((game.star - 1 + BOARD.length) % BOARD.length, vehicle(p))
   if (item === 'compass') {
-    const n = await menu(tr(C.ITEMS.compass.name), tx('How far? B: +1 · A: go', 'Combien de cases ? B : +1 · A : go'), '🧭', Array.from({ length: 10 }, (_, k) => ({ icon: '🛷', label: String(k + 1) })))
+    const n = await menu(tr(C.ITEMS.compass.name), tx('How far?', 'Combien de cases ?'), '🧭', Array.from({ length: 10 }, (_, k) => ({ icon: '🛷', label: String(k + 1) })), p, true)
     return { steps: n + 1 }
   }
   return {}
 }
 
+/** The driver's phone: the six randomizers, and the bag. An item can be used before rolling. */
 async function takeTurn(p: Player) {
   scene.focus = p.id
   say(C.say.turn(p.name))
-  const item = await useItem(p)
-  let steps = item.steps
-  if (steps === undefined) {
-    let rng: Rng = 'die'
-    if (!item.twice) {
-      ui.panel = { kind: 'banner', player: p, index: 0 }
-      while ((await waitButton()) === 'B') (ui.panel as { index: number }).index = ((ui.panel as { index: number }).index + 1) % RNGS.length, sfx.tick()
-      rng = RNGS[(ui.panel as { index: number }).index]
+  let steps: number | undefined
+  while (steps === undefined) {
+    await flush()
+    ui.panel = { kind: 'banner', player: p, index: -1 }
+    const faces = superDie(p.avatar)
+    const rolls = tx('Roll', 'Lancer')
+    const bag = tx('Use an item first', 'Utiliser un objet avant')
+    const options: Opt[] = [
+      ...RNGS.map((r) => ({ icon: RNG_INFO[r].icon, label: r === 'die' ? tx('Your die', 'Ton dé') : tr(RNG_INFO[r].name), sub: r === 'die' ? faces.join(' · ') : tr(RNG_INFO[r].text), group: rolls })),
+      ...p.items.map((k) => ({ icon: C.ITEMS[k].icon, label: tr(C.ITEMS[k].name), sub: tr(C.ITEMS[k].text), group: bag })),
+    ]
+    const i = (await ask(p.id, { kind: 'choice', title: tx(`${p.name}, your turn`, `${p.name}, à toi`), icon: I.ride, options, grid: true })) as number
+    if (i < RNGS.length) {
+      ;(ui.panel as { index: number }).index = i
+      sfx.tick(true)
+      await sleep(600)
       ui.panel = null
+      steps = await roll(p, RNGS[i])
+      break
     }
-    steps = await roll(p, rng, item.twice)
+    ui.panel = null
+    const item = await useItem(p, i - RNGS.length)
+    if (item.steps !== undefined) steps = item.steps
+    else if (item.twice) steps = await roll(p, 'die', true)
   }
   if (steps === 0) {
-    await announce({ title: tx('The reindeer refuse', 'Les rennes refusent'), body: tx('**0.** The sleigh doesn\'t move.', '**0.** Le traîneau ne bouge pas.'), icon: '🦌', tone: 'bad' })
+    await announce({ title: tx('The reindeer refuse', 'Les rennes refusent'), body: tx('**0.** The sleigh doesn\'t move.', '**0.** Le traîneau ne bouge pas.'), icon: '🦌', tone: 'bad', who: p })
     return
   }
   await flush(tx(`The sleigh moves ${steps}`, `Le traîneau avance de ${steps}`), '🛷')
@@ -1111,9 +1038,11 @@ async function roundEvent() {
   if (e === 'aurora') return mood('aurora', 1)
   if (e === 'avalanche') {
     const intro = tr(C.EVENT_INTRO.avalanche)
-    await announce({ title: tx('Avalanche', 'Avalanche'), body: tx('**The sleigh is thrown somewhere else.**', '**Le traîneau est projeté ailleurs.**'), icon: '🏔️', tone: 'scary', speak: intro })
+    await announce({ title: tx('Avalanche', 'Avalanche'), body: tx('**Every sleigh is thrown somewhere else.**', '**Tous les traîneaux sont projetés ailleurs.**'), icon: '🏔️', tone: 'scary', speak: intro })
     scene.shake++
-    return teleport(C.randInt(1, BOARD.length - 1))
+    sfx.whoosh()
+    for (const t of game.teams) t.pos = C.randInt(1, BOARD.length - 1)
+    return sleep(1400)
   }
   if (e === 'tax') {
     const r = ranking(game.players)
@@ -1192,21 +1121,28 @@ async function finale() {
   await announce({ title: tx('MIDNIGHT', 'MINUIT'), body: tx('The clock strikes twelve. Kramptus counts the stars…', 'L\'horloge sonne les douze coups. Kramptus compte les étoiles…'), icon: '🕛', tone: 'scary', speak: tx('Midnight. Kramptus counts the stars.', 'Minuit. Kramptus compte les étoiles.') })
   await bonusStars()
   const r = ranking(game.players)
-  const last = r[r.length - 1]
+  // With crews, the whole last crew goes in the sack.
+  const lastTeam = teamRanking(game).at(-1)!
+  const losers = crews() ? crew(game, lastTeam) : [r[r.length - 1]]
+  const names = losers.map((p) => p.name).join(', ')
+  const stars = losers.reduce((a, p) => a + p.stars, 0)
+  const purse = losers.reduce((a, p) => a + p.gifts, 0)
   await announce({
-    title: tx(`${last.name} gets the coal`, `${last.name} reçoit le charbon`),
-    body: tx(`With **${last.stars} ⭐ and ${G(last.gifts)}**, ${last.name} goes in Kramptus' sack. **BOTTOMS UP.**`, `Avec **${last.stars} ⭐ et ${G(last.gifts)}**, ${last.name} finit dans le sac de Kramptus. **CUL SEC.**`),
-    icon: '🪨', tone: 'bad', speak: tx(`${last.name}. Into the sack. Bottoms up.`, `${last.name}. Dans le sac. Cul sec.`),
+    title: tx(`${names} get${losers.length > 1 ? '' : 's'} the coal`, `${names} ${losers.length > 1 ? 'reçoivent' : 'reçoit'} le charbon`),
+    body: tx(`With **${stars} ⭐ and ${G(purse)}**, ${names} go${losers.length > 1 ? '' : 'es'} in Kramptus' sack. **BOTTOMS UP.**`, `Avec **${stars} ⭐ et ${G(purse)}**, ${names} ${losers.length > 1 ? 'finissent' : 'finit'} dans le sac de Kramptus. **CUL SEC.**`),
+    icon: '🪨', tone: 'bad', speak: tx(`${names}. Into the sack. Bottoms up.`, `${names}. Dans le sac. Cul sec.`), who: losers[0],
   })
-  drink(last, 'bottoms')
+  drink(losers, 'bottoms')
   await flush()
   scene.celebrate++
   sfx.good()
-  say(tx(`${r[0].name} rules the sleigh.`, `${r[0].name} est le roi du traîneau.`))
+  const champ = crews() ? teamRanking(game)[0].name : r[0].name
+  say(tx(`${champ} rule${crews() ? '' : 's'} the sleigh.`, `${champ} ${crews() ? 'règnent' : 'règne'} sur le traîneau.`))
   ui.panel = { kind: 'final', ranking: r }
   clearSave()
-  await waitButton()
-  await waitButton()
+  await sleep(1500)
+  await nextButton()
+  await nextButton()
   location.reload()
 }
 
@@ -1219,8 +1155,8 @@ export async function runGame() {
     await announce({
       title: tx('Kramptus Stole the Sleigh', 'Kramptus a volé le traîneau'),
       body: tx(
-        `Grab the 🎁 on the road. **${STAR_PRICE} 🎁 = 1 ⭐.** Most ⭐ at midnight wins, last one goes **bottoms up**.\nEach turn pick how to roll: **B** next · **A** go`,
-        `Ramasse les 🎁 sur la route. **${STAR_PRICE} 🎁 = 1 ⭐.** Le plus de ⭐ à minuit gagne, le dernier boit **cul sec**.\nÀ chaque tour, choisis comment lancer : **B** suivant · **A** go`,
+        `Grab the 🎁 on the road. **${STAR_PRICE} 🎁 = 1 ⭐.** Most ⭐ at midnight wins, last one goes **bottoms up**.\nOn your turn, your phone buzzes: pick how to roll.${crews() ? `\n**Crews:** ${game.teams.map((t) => t.name).join(' · ')}. A crew shares its sleigh and its score, and pays for stars together.` : ''}`,
+        `Ramasse les 🎁 sur la route. **${STAR_PRICE} 🎁 = 1 ⭐.** Le plus de ⭐ à minuit gagne, le dernier boit **cul sec**.\nÀ ton tour, ton téléphone vibre : choisis comment lancer.${crews() ? `\n**Équipages :** ${game.teams.map((t) => t.name).join(' · ')}. Un équipage partage son traîneau et son score, et paie les étoiles ensemble.` : ''}`,
       ),
       icon: '🛷', tone: 'party',
       speak: tx('Welcome aboard, little elves. At midnight, I count the stars. The poorest one goes in my sack.', 'Bienvenue à bord, petits lutins. À minuit, je compte les étoiles. Le plus pauvre finit dans mon sac.'),
@@ -1229,8 +1165,9 @@ export async function runGame() {
   while (!game.over) {
     save()
     await takeTurn(current())
+    game.teams[game.turn].drives++
     game.turn++
-    if (game.turn >= game.players.length) {
+    if (game.turn >= game.teams.length) {
       game.turn = 0
       await endRound()
     }

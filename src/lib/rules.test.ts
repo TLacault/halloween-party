@@ -1,15 +1,15 @@
 import assert from 'node:assert/strict'
 import {
   BOARD, SUPER_DICE, WHEEL, walk, resolveDrink, tickRound, clockTime, steal, ranking, scatterPiles, placeStar,
-  cardOutcome, d20Outcome, doubleOutcome, type Game, type Player,
+  cardOutcome, d20Outcome, doubleOutcome, makeTeams, teamRanking, driverOf, type Game, type Player,
 } from './rules.ts'
 
 const player = (id: string, extra: Partial<Player> = {}): Player => ({
   id, name: id, color: '', avatar: '', gifts: 0, stars: 0, items: [], sips: 0, shots: 0, bottoms: 0, given: 0, stolen: 0, wins: 0, effects: [], ...extra,
 })
 const game = (players: Player[], extra: Partial<Game> = {}): Game => ({
-  players, turn: 0, round: 1, rounds: 12, mood: 'night', moodRounds: 0, lastEvent: '', started: true, over: false,
-  pos: 0, star: 20, piles: Array(BOARD.length).fill(0), wild: 'coin', ...extra,
+  players, teams: makeTeams(players, 1), turn: 0, round: 1, rounds: 12, mood: 'night', moodRounds: 0, lastEvent: '', started: true, over: false,
+  star: 20, piles: Array(BOARD.length).fill(0), wild: 'coin', ...extra,
 })
 
 assert.equal(BOARD.length, 48)
@@ -78,7 +78,8 @@ assert.equal(doubleOutcome(3, 3).gifts, 5)
 }
 assert.deepEqual(ranking([player('a', { gifts: 40 }), player('b', { stars: 1 }), player('c', { gifts: 41 })]).map((p) => p.id), ['b', 'c', 'a'])
 {
-  const g = game([player('a')], { pos: 5 })
+  const g = game([player('a')])
+  g.teams[0].pos = 5
   scatterPiles(g, 10, 4)
   assert.equal(g.piles.filter((v) => v > 0).length, 10)
   assert.equal(g.piles.filter((v) => v < 0).length, 4)
@@ -86,9 +87,30 @@ assert.deepEqual(ranking([player('a', { gifts: 40 }), player('b', { stars: 1 }),
   assert.equal(g.piles[g.star], 0)
   for (let i = 0; i < 50; i++) {
     placeStar(g)
-    const d = Math.abs(g.star - g.pos)
+    const d = Math.abs(g.star - 5)
     assert.ok(g.star !== 0 && Math.min(d, 48 - d) >= 10)
   }
+}
+{
+  // Crews: as even as possible, never above the size, everyone placed once.
+  const ps = 'abcdefghij'.split('').map((id) => player(id))
+  for (const [size, want] of [[1, [1,1,1,1,1,1,1,1,1,1]], [2, [2,2,2,2,2]], [3, [3,3,2,2]], [4, [4,3,3]]] as const) {
+    const t = makeTeams(ps, size)
+    assert.deepEqual(t.map((x) => x.members.length).sort().reverse(), [...want], `size ${size}`)
+    assert.equal(new Set(t.flatMap((x) => x.members)).size, 10)
+  }
+  const g = game(ps.slice(0, 4), {})
+  g.teams = makeTeams(g.players, 2, () => 0)
+  g.players[0].stars = 1
+  const top = teamRanking(g)[0]
+  assert.ok(top.members.includes(g.players[0].id))
+  // Members take the reins in turn.
+  const t = g.teams[0]
+  const first = driverOf(g).id
+  t.drives++
+  assert.notEqual(driverOf(g).id, first)
+  t.drives++
+  assert.equal(driverOf(g).id, first)
 }
 assert.deepEqual(clockTime(1, 12), { h: 21, m: 0, frac: 0 })
 assert.equal(clockTime(13, 12).h, 0)

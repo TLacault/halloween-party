@@ -1,7 +1,8 @@
-import { BOARD, type Game, type Player, type Drink, type Rng, type Suit } from './rules'
+import { BOARD, driverOf, teamOf, type Game, type Player, type Drink, type Rng, type Suit } from './rules'
 
 export const game: Game = $state({
   players: [],
+  teams: [],
   turn: 0,
   round: 1,
   rounds: 12,
@@ -10,7 +11,6 @@ export const game: Game = $state({
   lastEvent: '',
   started: false,
   over: false,
-  pos: 0,
   star: 24,
   piles: Array(BOARD.length).fill(0),
   wild: 'coin',
@@ -18,6 +18,8 @@ export const game: Game = $state({
 
 export type Tone = 'good' | 'bad' | 'scary' | 'party' | 'neutral'
 export type Result = { name: string; score: string }
+/** One player in a simultaneous phone minigame, as the big screen shows it. */
+export type LiveRow = { pid: string; progress: number; label: string; done: boolean; rank?: number }
 /** One line of the on-screen "what just happened" popup. */
 export type Hit = { pid: string; icon: string; text: string; tone: 'drink' | 'gain' | 'loss' | 'block' | 'item' }
 
@@ -26,20 +28,13 @@ export type Panel =
   | { kind: 'banner'; player: Player; index: number }
   | { kind: 'rng'; title: string; who: string; done: boolean; outcome: string }
   | { kind: 'hits'; title?: string; icon?: string; items: Hit[] }
-  | { kind: 'pass'; player: Player; title: string; icon: string }
-  | { kind: 'menu'; title: string; body: string; icon: string; options: { icon: string; label: string; sub?: string; off?: boolean }[]; index: number }
-  | { kind: 'mash'; title: string; who: string; start: number; duration: number; count: number; results: Result[] }
-  | { kind: 'alt'; title: string; who: string; start: number; duration: number; count: number; want: 'A' | 'B'; slip: number; results: Result[] }
-  | { kind: 'blind'; title: string; who: string; start: number; target: number; stopped?: number; results: Result[] }
-  | { kind: 'card'; title: string; body: string; icon: string; tone: Tone; sub?: string; a?: string; b?: string; flip?: number }
+  | { kind: 'menu'; title: string; body: string; icon: string; options: { icon?: string; label: string; sub?: string; off?: boolean }[]; index: number }
+  | { kind: 'card'; title: string; body: string; icon: string; tone: Tone; sub?: string; a?: string; b?: string; flip?: number; hint?: string }
   | { kind: 'pick'; title: string; body: string; ids: string[]; index: number; icon: string; auto?: boolean }
   | { kind: 'timer'; title: string; body: string; icon: string; seconds: number; start: number }
-  | { kind: 'pendulum'; title: string; who: string; start: number; speed: number; stopped?: number; results: Result[] }
-  | { kind: 'reaction'; title: string; who: string; phase: 'wait' | 'go' | 'done' | 'early'; ms?: number; results: Result[] }
-  | { kind: 'seance'; title: string; who: string; seq: ('A' | 'B')[]; shown: number; lit: 'A' | 'B' | null; input: number; phase: 'show' | 'input' | 'fail' | 'win' }
   | { kind: 'hotskull'; title: string; category: string; holder: string; start: number; fuse: number; boom: boolean }
   | { kind: 'bats'; title: string; count: number; start: number; duration: number; reveal: boolean; seed: number }
-  | { kind: 'grave'; title: string; who: string; current: number; next?: number; streak: number; target: number; result?: 'right' | 'wrong' }
+  | { kind: 'live'; title: string; icon: string; text: string; start: number; rows: LiveRow[]; done: boolean }
   | { kind: 'final'; ranking: Player[] }
 
 export const ui = $state({
@@ -61,20 +56,12 @@ export const scene = $state({
 export const AVATARS = ['character-vampire', 'character-skeleton', 'character-zombie', 'character-ghost', 'character-keeper']
 export const COLORS = ['#ff3b5c', '#ffb000', '#3dff8a', '#00e5ff', '#a35cff', '#ff4fd8', '#ff7a1a', '#c6ff3d', '#5c7cff', '#f2ead6']
 
-/** The setup lineup, before the game exists. `born` drives the rise-from-the-grave animation. */
-const LOBBY = 'midnight-crypt-lobby'
-function loadLobby() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(LOBBY) ?? 'null')
-    if (Array.isArray(saved) && saved.length >= 2) return saved.map((p, i) => ({ ...p, key: i + 1, born: 0 }))
-  } catch {}
-  return [
-    { key: 1, name: 'Tim', avatar: AVATARS[0], color: COLORS[0], born: 0 },
-    { key: 2, name: '', avatar: AVATARS[1], color: COLORS[1], born: 0 },
-    { key: 3, name: '', avatar: AVATARS[2], color: COLORS[2], born: 0 },
-  ]
-}
-export const lobby = $state({ players: loadLobby() as { key: number; name: string; avatar: string; color: string; born: number }[] })
+/**
+ * The setup lineup, filled by phones joining. `id` is the phone's id (it becomes the player id),
+ * `born` drives the rise-from-the-grave animation.
+ */
+export type LobbyEntry = { key: number; id: string; name: string; avatar: string; color: string; born: number; ready: boolean }
+export const lobby = $state({ players: [] as LobbyEntry[], crew: 1 })
 
 let toastId = 0
 /** With a player id the toast slides out of that player's leaderboard row; without, it's a general notice. */
@@ -86,7 +73,12 @@ export function toast(text: string, color = '#fff', pid?: string) {
 }
 
 export const byId = (id: string) => game.players.find((p) => p.id === id)!
-export const current = () => game.players[game.turn]
+/** The player at the reins of the vehicle on turn. */
+export const current = () => driverOf(game)
+/** The vehicle a player rides (or the one on turn). */
+export const vehicle = (p: Player = current()) => teamOf(game, p.id)
+/** Crews are a thing (more than one player per vehicle somewhere). */
+export const crews = () => game.teams.some((t) => t.members.length > 1)
 
 const SAVE = 'midnight-crypt-save'
 export function save() {
@@ -97,8 +89,8 @@ export function save() {
 export function loadSave(): Game | null {
   try {
     const g = JSON.parse(localStorage.getItem(SAVE) ?? 'null')
-    // Saves from the Halloween version have no sleigh: ignore them.
-    return g?.started && !g.over && Array.isArray(g.piles) ? g : null
+    // Saves from before the phones (one shared sleigh, no crews) are ignored.
+    return g?.started && !g.over && Array.isArray(g.teams) ? g : null
   } catch {
     return null
   }
@@ -127,12 +119,6 @@ export function installAutosave() {
           localStorage.setItem(SAVE, json)
         } catch {}
       }, 300) as unknown as number
-    })
-    $effect(() => {
-      const json = JSON.stringify(lobby.players.map(({ name, avatar, color }) => ({ name, avatar, color })))
-      try {
-        localStorage.setItem(LOBBY, json)
-      } catch {}
     })
   })
   addEventListener('pagehide', () => live() && save())

@@ -1,13 +1,13 @@
 <script lang="ts">
   // One monster in the setup lineup: spotlit in its colour, rises from the grave when summoned,
-  // emotes when you change it. The tombstone nameplate under it is plain HTML.
+  // emotes when its phone changes it. The tombstone nameplate under it is plain HTML.
   import { T, useTask } from '@threlte/core'
   import { HTML } from '@threlte/extras'
   import { AnimationMixer, Group, LoopOnce, MeshBasicMaterial, type AnimationAction, type Object3D } from 'three'
   import { cloneModel } from './models'
-  import { lobby, AVATARS, COLORS } from '../lib/state.svelte'
+  import { lobby } from '../lib/state.svelte'
+  import { phones } from '../lib/phones.svelte'
   import { tx } from '../lib/settings.svelte'
-  import { sfx } from '../lib/audio'
 
   type Entry = (typeof lobby.players)[number]
   let { entry, position }: { entry: Entry; position: [number, number, number] } = $props()
@@ -56,16 +56,6 @@
     puffMat.opacity = puff ? 0.55 * (1 - puff) : 0
   })
 
-  const cycle = (d: number) => {
-    entry.avatar = AVATARS[(AVATARS.indexOf(entry.avatar) + d + AVATARS.length) % AVATARS.length]
-    sfx.whoosh()
-  }
-  function setColor(c: string) {
-    const other = lobby.players.find((p) => p !== entry && p.color === c)
-    if (other) other.color = entry.color
-    entry.color = c
-    sfx.hop(COLORS.indexOf(c))
-  }
   const remove = () => (lobby.players = lobby.players.filter((p) => p !== entry))
 </script>
 
@@ -92,20 +82,10 @@
 {/if}
 
 <HTML position={[position[0], 0, position[2] + 0.4]} center zIndexRange={[50, 10]}>
-  <div class="plate" data-ui style="--c:{entry.color}">
-    <div class="name">
-      <button class="arrow" onclick={() => cycle(-1)} aria-label={tx('Previous monster', 'Monstre précédent')}>◀</button>
-      <input bind:value={entry.name} placeholder={tx('Name…', 'Prénom…')} maxlength="14" />
-      <button class="arrow" onclick={() => cycle(1)} aria-label={tx('Next monster', 'Monstre suivant')}>▶</button>
-    </div>
-    <div class="flames">
-      {#each COLORS as c}
-        <button class="flame" class:on={entry.color === c} style="--f:{c}" onclick={() => setColor(c)} aria-label={c}></button>
-      {/each}
-    </div>
-    {#if lobby.players.length > 2}
-      <button class="x" onclick={remove} aria-label={tx('Remove', 'Retirer')}>✕</button>
-    {/if}
+  <div class="plate" data-ui style="--c:{entry.color}" class:ready={entry.ready} class:away={phones.online[entry.id] === false}>
+    <span class="name">{entry.name || '…'}</span>
+    <span class="state">{phones.online[entry.id] === false ? `📵 ${tx('away', 'absent')}` : entry.ready ? `✓ ${tx('ready', 'prêt')}` : tx('getting ready…', 'se prépare…')}</span>
+    <button class="x" onclick={remove} aria-label={tx('Remove', 'Retirer')}>✕</button>
   </div>
 </HTML>
 
@@ -126,67 +106,24 @@
     gap: 8px;
   }
   .name {
-    display: flex;
-    align-items: center;
-    gap: 2px;
-    width: 100%;
-  }
-  input {
-    flex: 1;
-    min-width: 0;
-    background: transparent;
-    border: 0;
-    border-bottom: 1px dashed rgba(242, 234, 214, 0.25);
     color: var(--bone);
     font: 700 clamp(15px, 1vw, 19px) var(--label);
-    text-align: center;
     text-transform: uppercase;
     letter-spacing: 0.04em;
-    outline: none;
-    padding: 2px 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
-  input::placeholder {
-    color: rgba(242, 234, 214, 0.35);
+  .state {
+    font: 600 clamp(11px, 0.7vw, 13px) var(--ui);
+    color: var(--bone-dim);
   }
-  input:focus {
-    border-bottom-color: var(--c);
+  .ready .state {
+    color: var(--slime);
   }
-  .arrow {
-    background: none;
-    border: 0;
-    color: var(--c);
-    font-size: 15px;
-    cursor: pointer;
-    padding: 6px;
-    transition: transform 0.15s;
-  }
-  .arrow:hover {
-    transform: scale(1.25);
-  }
-  .flames {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 4px;
-  }
-  .flame {
-    width: 11px;
-    height: 16px;
-    padding: 0;
-    border: 0;
-    border-radius: 50% 50% 50% 50% / 65% 65% 35% 35%;
-    background: radial-gradient(ellipse at 50% 75%, #fff 0%, var(--f) 55%, transparent 75%);
-    opacity: 0.45;
-    cursor: pointer;
-    transition: transform 0.15s, opacity 0.15s;
-  }
-  .flame:hover {
-    opacity: 0.9;
-  }
-  .flame.on {
-    opacity: 1;
-    transform: scale(1.5);
-    filter: drop-shadow(0 0 6px var(--f));
+  .away {
+    opacity: 0.5;
   }
   .x {
     position: absolute;

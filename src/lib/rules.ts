@@ -33,8 +33,22 @@ export interface Player {
   effects: Effect[]
 }
 
+/** A crew sharing one vehicle (1 to 4 players). Solo mode = one crew per player. */
+export interface Team {
+  id: string
+  name: string
+  color: string
+  members: string[]
+  /** Tile the vehicle stands on. */
+  pos: number
+  /** How many turns this crew has driven: members take the reins in turn. */
+  drives: number
+}
+
 export interface Game {
   players: Player[]
+  teams: Team[]
+  /** Index of the crew on turn. */
   turn: number
   round: number
   rounds: number
@@ -43,11 +57,9 @@ export interface Game {
   lastEvent: string
   started: boolean
   over: boolean
-  /** Everyone rides the same sleigh: one position for the whole table. */
-  pos: number
   /** Tile the star waits on. */
   star: number
-  /** Per tile: gifts lying on the road (>0), a lump of coal (<0), or nothing. Collected by the driver passing over. */
+  /** Per tile: gifts lying on the road (>0), a lump of coal (<0), or nothing. Collected by whichever vehicle passes over. */
   piles: number[]
   /** The wild randomizer offered to the next driver, so the table can see it coming. */
   wild: Rng
@@ -215,10 +227,48 @@ export function ranking(players: Player[]) {
   return [...players].sort((a, b) => b.stars - a.stars || b.gifts - a.gifts || a.sips - b.sips)
 }
 
+export const crew = (g: Game, t: Team) => t.members.map((id) => g.players.find((p) => p.id === id)!).filter(Boolean)
+export const teamOf = (g: Game, pid: string) => g.teams.find((t) => t.members.includes(pid))!
+/** A crew's score is the sum of its members'. */
+export const teamScore = (g: Game, t: Team) =>
+  crew(g, t).reduce((a, p) => ({ stars: a.stars + p.stars, gifts: a.gifts + p.gifts, sips: a.sips + p.sips }), { stars: 0, gifts: 0, sips: 0 })
+export function teamRanking(g: Game) {
+  const s = new Map(g.teams.map((t) => [t, teamScore(g, t)]))
+  return [...g.teams].sort((a, b) => s.get(b)!.stars - s.get(a)!.stars || s.get(b)!.gifts - s.get(a)!.gifts || s.get(a)!.sips - s.get(b)!.sips)
+}
+/** Whose turn: the crew on turn, its members taking the reins one after another. */
+export function driverOf(g: Game) {
+  const t = g.teams[g.turn]
+  return t && g.players.find((p) => p.id === t.members[t.drives % t.members.length])!
+}
+
+/**
+ * Splits the players into crews of at most `size`, as even as possible (sizes differ by one at most).
+ * The order is shuffled by `rnd` so the crews are a surprise.
+ */
+export function makeTeams(players: Player[], size: number, rnd = Math.random): Team[] {
+  const ps = [...players]
+  for (let i = ps.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1))
+    ;[ps[i], ps[j]] = [ps[j], ps[i]]
+  }
+  const n = Math.max(1, Math.ceil(ps.length / Math.max(1, size)))
+  const groups: Player[][] = Array.from({ length: n }, () => [])
+  ps.forEach((p, i) => groups[i % n].push(p))
+  return groups.map((m, i) => ({
+    id: `t${i}`,
+    name: m.map((p) => p.name).join(' & '),
+    color: m[0].color,
+    members: m.map((p) => p.id),
+    pos: 0,
+    drives: 0,
+  }))
+}
+
 /** Tops up the road: gift piles and coal on empty tiles, never on the North Pole or under the star. */
 export function scatterPiles(g: Game, gifts = 10, coal = 0, rnd = Math.random) {
   const free = () => {
-    const ids = g.piles.map((v, i) => (v === 0 && i !== 0 && i !== g.star && i !== g.pos ? i : -1)).filter((i) => i >= 0)
+    const ids = g.piles.map((v, i) => (v === 0 && i !== 0 && i !== g.star && !g.teams.some((t) => t.pos === i) ? i : -1)).filter((i) => i >= 0)
     return ids[Math.floor(rnd() * ids.length)]
   }
   while (g.piles.filter((v) => v > 0).length < gifts) {
@@ -233,10 +283,12 @@ export function scatterPiles(g: Game, gifts = 10, coal = 0, rnd = Math.random) {
   }
 }
 
-/** The star lands somewhere at least 10 tiles away from the sleigh, never on the North Pole. */
+/** The star lands somewhere at least 10 tiles from every vehicle (fewer when the road is crowded), never on the North Pole. */
 export function placeStar(g: Game, rnd = Math.random) {
   const n = BOARD.length
-  const ok = Array.from({ length: n }, (_, i) => i).filter((i) => i !== 0 && Math.min((i - g.pos + n) % n, (g.pos - i + n) % n) >= 10)
+  const gap = (i: number) => Math.min(...g.teams.map((t) => Math.min((i - t.pos + n) % n, (t.pos - i + n) % n)), n)
+  let ok: number[] = []
+  for (let d = 10; !ok.length && d >= 0; d -= 2) ok = Array.from({ length: n }, (_, i) => i).filter((i) => i !== 0 && i !== g.star && gap(i) >= d)
   g.star = ok[Math.floor(rnd() * ok.length)]
   g.piles[g.star] = 0
 }

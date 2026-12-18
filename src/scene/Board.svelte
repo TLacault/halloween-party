@@ -49,7 +49,7 @@
     t += dt
     if (starRef) (starRef.rotation.y += dt * 1.4), (starRef.position.y = (HW ? 1.6 : 2.1) + Math.sin(t * 2) * 0.15)
     floats.forEach((f, k) => f && ((f.rotation.y += dt * 1.2), (f.position.y = 0.75 + Math.sin(t * 2.2 + k) * 0.12)))
-    const active = game.started ? game.pos : -1
+    const active = game.started && game.teams[game.turn] ? game.teams[game.turn].pos : -1
     for (let i = 0; i < mats.length; i++) {
       const m = mats[i]
       if (!m) continue

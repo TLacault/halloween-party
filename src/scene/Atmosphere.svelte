@@ -44,6 +44,8 @@
   const spotTarget = new Object3D()
   const tmp = new Color()
   const raveLights = [0, 1, 2].map(() => new PointLight('#ffffff', 0, 14))
+  // One lantern rides with the vehicle the camera follows, so it glows in the dark.
+  const lantern = new PointLight('#ffd9a0', 6, 6)
 
   const ease = (c: Color, hex: string, k: number) => c.lerp(tmp.set(hex), k)
 
@@ -94,6 +96,7 @@
       spot.position.set(sleighAt.x, sleighAt.y + 7, sleighAt.z + 1.5)
     }
     spot.intensity += ((f ? L.spot : 0) - spot.intensity) * k
+    lantern.position.set(sleighAt.x, sleighAt.y + 1.7, sleighAt.z)
   })
 </script>
 
@@ -113,6 +116,7 @@
 />
 <T is={spotTarget} />
 <T.SpotLight bind:ref={spot} angle={0.45} penumbra={0.6} distance={14} decay={1.2} color="#fff0d8" castShadow={settings.gfx === 'high'} target={spotTarget} />
+{#if game.started}<T is={lantern} />{/if}
 {#each raveLights as light}
   <T is={light} />
 {/each}

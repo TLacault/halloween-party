@@ -1,13 +1,12 @@
 <script lang="ts">
   // Setup as a character select: the players stand in a half circle in front of the tree,
-  // with a present at the end of the line to unwrap another player.
+  // with a present at the end of the line where the next phone to join will appear.
   import { HTML } from '@threlte/extras'
   import LobbyPawn from './LobbyPawn.svelte'
   import Model from './Model.svelte'
   import { HW } from '../lib/theme'
-  import { lobby, AVATARS, COLORS } from '../lib/state.svelte'
+  import { lobby } from '../lib/state.svelte'
   import { tx } from '../lib/settings.svelte'
-  import { sfx } from '../lib/audio'
 
   const CENTER: [number, number] = [0, 2.4]
   /** Slot i of n along the front arc, left to right as seen from the camera. The arc widens as the crowd grows. */
@@ -19,19 +18,6 @@
   }
 
   const slots = $derived(lobby.players.length + (lobby.players.length < 10 ? 1 : 0))
-  let nextKey = 100
-
-  function summon() {
-    const used = new Set(lobby.players.map((p) => p.color))
-    lobby.players.push({
-      key: nextKey++,
-      name: '',
-      avatar: AVATARS[lobby.players.length % AVATARS.length],
-      color: COLORS.find((c) => !used.has(c)) ?? COLORS[0],
-      born: performance.now(),
-    })
-    HW ? sfx.thunder() : sfx.good()
-  }
 </script>
 
 {#each lobby.players as entry, i (entry.key)}
@@ -47,7 +33,7 @@
     <Model name="holiday/present-b-cube" position={[g[0], 0, g[2] - 0.3]} rotation={0.4} scale={3} />
   {/if}
   <HTML position={[g[0], 0.4, g[2] + 0.3]} center zIndexRange={[50, 10]}>
-    <button class="summon" data-ui onclick={summon}>+ {HW ? tx('Summon a mortal', 'Invoquer un mortel') : tx('Unwrap an elf', 'Déballer un lutin')}</button>
+    <div class="summon">📱 {HW ? tx('Scan to rise', 'Scanne pour sortir de la tombe') : tx('Scan to join', 'Scanne pour rejoindre')}</div>
   </HTML>
 {/if}
 
@@ -63,12 +49,11 @@
     text-transform: uppercase;
     letter-spacing: 0.05em;
     white-space: nowrap;
-    cursor: pointer;
-    transition: transform 0.15s, background 0.15s, border-color 0.15s;
+    animation: beckon 2.4s ease-in-out infinite;
   }
-  .summon:hover {
-    transform: scale(1.06);
-    background: rgba(255, 31, 75, 0.25);
-    border-color: var(--blood);
+  @keyframes beckon {
+    50% {
+      opacity: 0.55;
+    }
   }
 </style>

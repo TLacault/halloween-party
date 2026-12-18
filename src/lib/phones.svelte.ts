@@ -1,0 +1,202 @@
+// The game's side of the phones. Every phone gets a "view" (who it is, its stats, and the one
+// question it must answer right now, if any), rebuilt from the game state whenever it changes.
+// The director asks questions with ask()/askAll() and awaits the answers.
+import { game, lobby, byId, current, crews, AVATARS, COLORS } from './state.svelte'
+import { crew, ranking, teamOf, teamRanking, teamScore } from './rules'
+import type { Ask, Face, FromPhone, Prompt, ToPhone, View } from './protocol'
+import { settings, tr } from './settings.svelte'
+import { I, THEME } from './theme'
+import { ITEMS } from './content'
+import { portraits } from '../scene/portraits.svelte'
+import { onButton } from './input'
+import { sfx } from './audio'
+import { HW } from './theme'
+
+export const phones = $state({ online: {} as Record<string, boolean>, url: '' })
+/** Players the game is waiting on right now (the screen warns when one of them is offline). */
+export const waitingOn = $state<Record<string, number>>({})
+/** The question each phone shows, by player id. */
+export const prompts: Record<string, Prompt> = $state({})
+
+let ws: WebSocket | null = null
+const send = (to: string, msg: ToPhone) => ws?.readyState === 1 && ws.send(JSON.stringify({ ...msg, to }))
+const sent: Record<string, string> = {}
+
+type Answer = number | string | null
+const waiting = new Map<number, { pid: string; ask: Ask; done: (v: Answer) => void }>()
+const liveFns = new Map<number, (pid: string, v: number, label?: string) => void>()
+let seq = Date.now() % 100000
+
+/**
+ * Shows `a` on one phone and resolves with the answer: an option index, a player id, a number, or a
+ * minigame result. Resolves null on timeout (ms, 0 = never). A on the laptop answers for any stuck
+ * phone with the first sensible option.
+ */
+export function ask(pid: string, a: Ask, timeout = 0, onLive?: (v: number, label?: string) => void): Promise<Answer> {
+  const id = ++seq
+  prompts[pid] = { ...a, id }
+  if (onLive) liveFns.set(id, (_p, v, l) => onLive(v, l))
+  waitingOn[pid] = (waitingOn[pid] ?? 0) + 1
+  return new Promise((resolve) => {
+    let t = 0
+    const done = (v: Answer) => {
+      if (!waiting.has(id)) return
+      waiting.delete(id)
+      if (--waitingOn[pid] <= 0) delete waitingOn[pid]
+      liveFns.delete(id)
+      clearTimeout(t)
+      if (prompts[pid]?.id === id) delete prompts[pid]
+      resolve(v)
+    }
+    waiting.set(id, { pid, ask: a, done })
+    if (timeout) t = setTimeout(() => done(null), timeout)
+  })
+}
+
+/** The same kind of question to several phones at once (each may get its own). */
+export async function askAll(pids: string[], a: Ask | ((pid: string) => Ask), timeout = 0, onLive?: (pid: string, v: number, label?: string) => void) {
+  const answers = await Promise.all(pids.map((pid) => ask(pid, typeof a === 'function' ? a(pid) : a, timeout, onLive && ((v, l) => onLive(pid, v, l)))))
+  return new Map(pids.map((pid, i) => [pid, answers[i]]))
+}
+
+/** Drops whatever a phone is being asked (resolves it null). */
+export const cancel = (pid: string) => {
+  for (const w of waiting.values()) if (w.pid === pid) w.done(null)
+}
+
+/** Phones are a trust boundary: only accept answers that fit the question. */
+function valid(a: Ask, v: unknown): Answer | undefined {
+  if (a.kind === 'ok') return 1
+  if (a.kind === 'choice') return Number.isInteger(v) && a.options[v as number] && !a.options[v as number].off ? (v as number) : undefined
+  if (a.kind === 'player') return typeof v === 'string' && a.ids.includes(v) ? v : undefined
+  if (typeof v !== 'number' || !Number.isFinite(v)) return undefined
+  if (a.kind === 'number') return Math.round(Math.min(a.max, Math.max(a.min, v)))
+  return v
+}
+
+/** What a stuck question resolves to when the host presses A on the laptop. */
+function fallback(a: Ask): Answer | undefined {
+  if (a.kind === 'ok') return 1
+  if (a.kind === 'choice') return Math.max(0, a.options.findIndex((o) => !o.off))
+  if (a.kind === 'player') return a.ids[0]
+  if (a.kind === 'number') return a.min
+  return undefined // minigames end on their own timeout
+}
+
+const face = (p: { id: string; name: string; color: string; avatar: string }): Face => ({ id: p.id, name: p.name, color: p.color, avatar: p.avatar })
+
+function viewFor(pid: string): View {
+  const base = { lang: settings.lang, theme: THEME, icons: { gift: I.gift, star: I.star, ride: I.ride } } as const
+  if (!game.started) {
+    const me = lobby.players.find((e) => e.id === pid)
+    return {
+      ...base,
+      phase: 'lobby',
+      lobby: {
+        me: me && { ...face(me), ready: me.ready },
+        avatars: AVATARS,
+        colors: COLORS,
+        taken: lobby.players.filter((e) => e.id !== pid).map((e) => e.color),
+        count: lobby.players.filter((e) => e.ready).length,
+      },
+    }
+  }
+  const p = game.players.find((x) => x.id === pid)
+  if (!p) return { ...base, phase: 'full' }
+  const t = teamOf(game, p.id)
+  const d = current()
+  const s = teamScore(game, t)
+  return {
+    ...base,
+    phase: 'game',
+    me: {
+      ...face(p),
+      stars: p.stars, gifts: p.gifts, sips: p.sips, shots: p.shots, bottoms: p.bottoms,
+      items: p.items.map((k) => ({ icon: ITEMS[k].icon, name: tr(ITEMS[k].name), text: tr(ITEMS[k].text) })),
+      effects: p.effects.map((e) => e.label ?? '').filter(Boolean),
+      rank: ranking(game.players).indexOf(p) + 1,
+    },
+    crew: crews() ? { name: t.name, members: crew(game, t).map(face), stars: s.stars, gifts: s.gifts, rank: teamRanking(game).indexOf(t) + 1, teams: game.teams.length } : undefined,
+    players: game.players.map(face),
+    driver: d && face(d),
+    round: Math.min(game.round, game.rounds),
+    rounds: game.rounds,
+    prompt: prompts[pid] && JSON.parse(JSON.stringify(prompts[pid])),
+  }
+}
+
+function onMessage(m: FromPhone & { from: string }) {
+  const id = m.from
+  if (m.t === 'hello') {
+    // A (re)connected phone has lost everything: send it all now, whatever the cache says.
+    phones.online[id] = true
+    if (Object.keys(portraits).length) send(id, { t: 'portraits', map: { ...portraits } })
+    sent[id] = JSON.stringify(viewFor(id))
+    send(id, { t: 'view', view: JSON.parse(sent[id]) })
+  } else if (m.t === 'bye') phones.online[id] = false
+  else if (m.t === 'join') {
+    if (game.started) return
+    const name = String(m.name ?? '').replace(/\s+/g, ' ').trim().slice(0, 14)
+    const avatar = AVATARS.includes(m.avatar) ? m.avatar : AVATARS[0]
+    const taken = new Set(lobby.players.filter((e) => e.id !== id).map((e) => e.color))
+    const color = COLORS.includes(m.color) && !taken.has(m.color) ? m.color : (COLORS.find((c) => !taken.has(c)) ?? COLORS[0])
+    const e = lobby.players.find((x) => x.id === id)
+    if (e) Object.assign(e, { name, avatar, color }, name ? {} : { ready: false })
+    else if (lobby.players.length < 10) {
+      lobby.players.push({ key: seq++, id, name, avatar, color, born: performance.now(), ready: false })
+      HW ? sfx.thunder() : sfx.good()
+    }
+  } else if (m.t === 'ready') {
+    const e = lobby.players.find((x) => x.id === id)
+    if (e && !game.started) (e.ready = !!m.on && !!e.name), e.ready && sfx.bell()
+  } else if (m.t === 'answer') {
+    const w = waiting.get(m.q)
+    if (!w || w.pid !== id) return
+    const v = valid(w.ask, m.v)
+    if (v !== undefined) w.done(v)
+  } else if (m.t === 'live') {
+    if (typeof m.v === 'number' && Number.isFinite(m.v)) liveFns.get(m.q)?.(id, m.v, typeof m.label === 'string' ? m.label.slice(0, 20) : undefined)
+  }
+}
+
+function connect() {
+  ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`)
+  ws.onmessage = (e) => {
+    try {
+      onMessage(JSON.parse(e.data))
+    } catch {}
+  }
+  ws.onclose = () => {
+    for (const k in phones.online) phones.online[k] = false
+    setTimeout(connect, 1000)
+  }
+}
+
+export function installPhones() {
+  connect()
+  fetch('/api/lan')
+    .then((r) => r.json())
+    .then(({ ip }) => (phones.url = `http://${ip}:${location.port || 80}/phone.html`))
+    .catch(() => (phones.url = `${location.origin}/phone.html`))
+  onButton((b) => {
+    if (b !== 'A') return
+    for (const w of [...waiting.values()]) {
+      const v = fallback(w.ask)
+      if (v !== undefined) w.done(v)
+    }
+  })
+  $effect.root(() => {
+    $effect(() => {
+      for (const id of Object.keys(phones.online)) {
+        if (!phones.online[id]) continue
+        const json = JSON.stringify(viewFor(id))
+        if (sent[id] === json) continue
+        sent[id] = json
+        send(id, { t: 'view', view: JSON.parse(json) })
+      }
+    })
+    $effect(() => {
+      if (Object.keys(portraits).length === AVATARS.length) send('*', { t: 'portraits', map: { ...portraits } })
+    })
+  })
+}

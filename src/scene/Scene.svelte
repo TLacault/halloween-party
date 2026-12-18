@@ -24,7 +24,7 @@
 <Ghost />
 {#if !HW}<Snow />{/if}
 {#if game.started}
-  <Sled />
+  {#each game.teams as team (team.id)}<Sled {team} />{/each}
   <Rng3D />
   <World gravity={[0, -22, 0]}>
     <Dice />

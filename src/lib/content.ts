@@ -463,16 +463,16 @@ export const EVENT_INTRO: Record<string, [string, string]> = {
   santa: ['Secret Santa. Everyone gives to the player on their left.', 'Père Noël secret. Chacun donne au joueur à sa gauche.'],
 }
 
-// ─── Round minigames: everyone plays one after another, passing the remote ───
+// ─── Round minigames: everyone plays at once, each on their own phone ───
 export type Minigame = 'mash' | 'alt' | 'blind' | 'axe' | 'snowball' | 'bells' | 'guess'
 export const MINIGAMES: Record<Minigame, { icon: string; title: Tx; text: Tx }> = {
-  mash: { icon: '🎁', title: ['Express Wrapping', 'Emballage express'], text: ['**Mash any button** to wrap the present. 5 seconds. Most wraps wins.', '**Martèle un bouton** pour emballer le cadeau. 5 secondes. Le plus d\'emballages gagne.'] },
-  alt: { icon: '🦌', title: ['Reindeer Sprint', 'Sprint de rennes'], text: ['**A, B, A, B…** as fast as you can for 6 seconds. A wrong button makes the reindeer trip.', '**A, B, A, B…** le plus vite possible pendant 6 secondes. Un mauvais bouton fait trébucher le renne.'] },
-  blind: { icon: '🕛', title: ['Midnight Sharp', 'Minuit pile'], text: ['A clock counts to **10 seconds**, then hides. **Press at exactly 10.00.** Closest wins.', 'Une horloge compte jusqu\'à **10 secondes**, puis disparaît. **Appuie à 10,00 pile.** Le plus proche gagne.'] },
-  axe: { icon: '🪓', title: ['Chop the Tree', 'Abats le sapin'], text: ['The axe swings. **Stop it dead centre.**', 'La hache balance. **Arrête-la pile au centre.**'] },
-  snowball: { icon: '☃️', title: ['Snowball Quick Draw', 'Dégaine la boule de neige'], text: ['When the snowman appears, **press as fast as you can.** Too early = penalty.', 'Quand le bonhomme de neige apparaît, **appuie le plus vite possible.** Trop tôt = pénalité.'] },
-  bells: { icon: '🔔', title: ['Jingle Bells', 'Les grelots'], text: ['Watch the bells. **Repeat the order**: A left, B right. Longest chain wins.', 'Regarde les grelots. **Répète l\'ordre** : A gauche, B droite. La plus longue suite gagne.'] },
-  guess: { icon: '🎁', title: ['Higher or Lower', 'Plus ou moins'], text: ['**A** higher, **B** lower. Longest streak wins.', '**A** plus haut, **B** plus bas. La plus longue série gagne.'] },
+  mash: { icon: '🎁', title: ['Express Wrapping', 'Emballage express'], text: ['**Tap the present** as fast as you can to wrap it. 5 seconds. Most wraps wins.', '**Tape sur le cadeau** le plus vite possible pour l\'emballer. 5 secondes. Le plus d\'emballages gagne.'] },
+  alt: { icon: '🦌', title: ['Reindeer Sprint', 'Sprint de rennes'], text: ['**Left, right, left, right…** with both thumbs for 6 seconds. The wrong side makes the reindeer trip.', '**Gauche, droite, gauche, droite…** avec les deux pouces pendant 6 secondes. Le mauvais côté fait trébucher le renne.'] },
+  blind: { icon: '🕛', title: ['Midnight Sharp', 'Minuit pile'], text: ['A clock counts to **10 seconds**, then hides. **Tap at exactly 10.00.** Closest wins.', 'Une horloge compte jusqu\'à **10 secondes**, puis disparaît. **Tape à 10,00 pile.** Le plus proche gagne.'] },
+  axe: { icon: '🪓', title: ['Chop the Tree', 'Abats le sapin'], text: ['The axe swings on your phone. **Tap to stop it dead centre.**', 'La hache balance sur ton téléphone. **Tape pour l\'arrêter pile au centre.**'] },
+  snowball: { icon: '☃️', title: ['Snowball Quick Draw', 'Dégaine la boule de neige'], text: ['When the snowman appears on your phone, **tap as fast as you can.** Too early = penalty.', 'Quand le bonhomme de neige apparaît sur ton téléphone, **tape le plus vite possible.** Trop tôt = pénalité.'] },
+  bells: { icon: '🔔', title: ['Jingle Bells', 'Les grelots'], text: ['Watch the bells ring on your phone. **Repeat the order.** Longest chain wins.', 'Regarde les grelots sonner sur ton téléphone. **Répète l\'ordre.** La plus longue suite gagne.'] },
+  guess: { icon: '🎁', title: ['Higher or Lower', 'Plus ou moins'], text: ['Is the next card **higher or lower**? Longest streak wins.', 'La carte suivante est **plus haute ou plus basse** ? La plus longue série gagne.'] },
 }
 
 // ─── Secret pairs: the spirits of Christmas "randomly" pick two elves ─────────

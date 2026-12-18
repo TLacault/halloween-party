@@ -7,7 +7,7 @@
   <img src="https://img.shields.io/badge/lang-FR%20%C2%B7%20EN-c2394d?style=flat-square" alt="French and English">
 </p>
 
-A 3D drinking board game for one big screen and a two-button remote. 2 to 10 players take turns in the same seat. Kramptus stole Santa's sleigh and the monsters are all aboard: take turns at the reins, grab the gifts on the road, buy stars, and at midnight the one with the fewest stars goes bottoms up.
+A 3D drinking board game for one big screen, played from everyone's phone. 2 to 10 players scan a QR code, pick a name and a character, and the phone becomes their remote and their pocket scoreboard. Kramptus stole Santa's sleighs: alone or in crews of up to 4, take turns at the reins, grab the gifts on the road, buy stars, and at midnight the one with the fewest stars goes bottoms up.
 
 It comes in two worlds, picked on the setup screen: **Midnight Sleigh** (*Le Traîneau de Minuit*), a star-shaped road around a Christmas tree, and **Midnight Crypt** (*La Crypte de Minuit*), a skull-shaped road ridden in an open hearse. Same rules, different world. French by default, English in the settings.
 
@@ -17,7 +17,7 @@ It comes in two worlds, picked on the setup screen: **Midnight Sleigh** (*Le Tra
     <td width="50%"><img src=".github/readme/xmas-turn0.webp" alt="Picking a randomizer"><br><b>Your turn</b> · pick one of six randomizers; the banner shows the next 12 tiles.</td>
   </tr>
   <tr>
-    <td width="50%"><img src=".github/readme/xmas-turn6.webp" alt="The sleigh on the board"><br><b>One sleigh for everyone</b> · the driver moves it and collects every gift it passes.</td>
+    <td width="50%"><img src=".github/readme/xmas-turn6.webp" alt="The sleigh on the board"><br><b>On the road</b> · the driver moves the sleigh and collects every gift it passes.</td>
     <td width="50%"><img src=".github/readme/xmas-turn3.webp" alt="A truth card"><br><b>Cards</b> · truth or dare, drink cards, duels; refuse and you take a shot.</td>
   </tr>
   <tr>
@@ -30,7 +30,7 @@ It comes in two worlds, picked on the setup screen: **Midnight Sleigh** (*Le Tra
 
 ```bash
 pnpm install
-pnpm dev            # http://127.0.0.1:5173, open it fullscreen (F11) on the TV
+pnpm dev            # http://localhost:5173 on the TV (F11); phones join through the QR code on the setup screen
 pnpm test           # the pure game rules
 ```
 
@@ -44,23 +44,21 @@ The game saves after every turn. If the page dies, reload and press **Resume**.
 
 ## Controls
 
-| Button | Does |
-|---|---|
-| **A** | roll with the highlighted randomizer, confirm, the left choice, choose in a menu |
-| **B** | next randomizer, the right choice, next in a menu or player list |
+**Phones.** The setup screen shows a QR code (the laptop's address on the Wi-Fi, so phones must be on the same network). A phone that joins appears in the lineup; it shows *ready* once its player taps **I'm ready**, and the game starts when everyone is. During the game the phone stays quiet with your stars, gifts, bag and crew, and only vibrates and takes the full screen when it's your call: pick how to roll, choose a target, buy the star, answer a vote, play a minigame. A phone that locks or reloads reconnects to its player by itself.
 
-Space / Enter / → / ↓ / PageDown / left click = A. ← / ↑ / PageUp / Backspace / right click = B. Any other remote: use **Teach my remote** in setup.
+**Laptop.** Space / Enter / click answers for any phone that's stuck (first sensible option) and skips popups; the screen says when an asked phone is offline. Esc opens the settings.
 
 ## How it plays
 
-- **One sleigh for everyone**. The driver (whoever's turn it is) moves it, picks up every floating 🎁 it passes (worth 1 to 4), and gets the tile's effect.
-- **Stars**: one ⭐ waits on the road and costs 15 🎁 when the sleigh passes it, then flies elsewhere. Ranking is stars, then gifts. Three **bonus stars** at midnight: biggest thief, minigame champion, biggest drinker.
+- **Sleighs and crews**: pick *Solo* (a sleigh each) or random crews of 2, 3 or 4 on the setup screen. Crews share a sleigh and a score and take the reins in turn. The driver moves it, picks up every floating 🎁 it passes (worth 1 to 4), and gets the tile's effect. Passing another sleigh is an overtake (it hops over); landing on one is a bump that steals 2 🎁 from its richest rider.
+- **Stars**: one ⭐ waits on the road and costs 15 🎁 when a sleigh passes it (a crew pays together), then flies elsewhere. Ranking is stars, then gifts. Three **bonus stars** at midnight: biggest thief, minigame champion, biggest drinker.
 - **Randomizers**: every turn the driver picks one of six, free:
   - their monster's own die (every die sums to 21 but gambles differently: skeleton 3-3-3-4-4-4, vampire 0-0-1-6-7-7, zombie 1-1-1-2-6-10, ghost 1–6, keeper 0-2-4-4-5-6)
   - two dice (a 1 = shot, a double = +5 🎁), a coin (8, or 1 plus sips), a roulette (0–12 with gifts and shots), a card (♥ gifts, ♠ sips), a d20 (half; a natural 20 makes everyone drink, a natural 1 is a shot).
 - **Items** from the Christmas Market (max 3): Kramptus Glove (steal 5), Golden Bell (roll twice), Santa's Compass (pick 1–10), Armoured Stocking (blocks a drink or a theft), Cracker (someone's shot), Chimney Key (jump before the star).
 - **Tiles**: Gift, Mulled Wine (drink cards), Kramptus (chaos and theft), Snowball Duel (with stakes), Chimney (warp), Naughty List (d20), Christmas Eve (group game), Mistletoe (truth or dare), Market.
-- **End of every round**: a minigame for everyone, one after another with the remote: Express Wrapping (mash), Reindeer Sprint (A-B-A-B), Midnight Sharp (stop a hidden clock at 10.00), Chop the Tree, Snowball Quick Draw, Jingle Bells (Simon), Higher or Lower. The winner gets +6 🎁; the last one drinks and pays 2 🎁.
+- **End of every round**: a minigame for everyone at once, each on their phone, the big screen showing the race: Express Wrapping (tap), Reindeer Sprint (left-right), Midnight Sharp (stop a hidden clock at 10.00), Chop the Tree, Snowball Quick Draw, Jingle Bells (Simon), Higher or Lower.
+- **Group games on the phones**: secret votes, *Never have I ever* answered privately, counting reindeer with a number pad, the trapped bauble passed phone to phone. The winner gets +6 🎁; the last one drinks and pays 2 🎁.
 - **Events**: Mulled Wine Fever (sips ×2), Blizzard, Northern Lights, Avalanche, Kramptus' Tax, Secret Santa, Shooting Star, and the last hour (gifts ×2).
 
 ## How it's built
@@ -71,6 +69,8 @@ Svelte 5 · [Threlte](https://threlte.xyz) 8 (three.js) · Rapier physics for th
 |---|---|
 | `src/lib/rules.ts` | the pure game rules, tested (`pnpm test`) |
 | `src/lib/director.ts` | the game flow: turns, tiles, events, minigames |
+| `relay.ts`, `src/lib/phones.svelte.ts`, `src/lib/protocol.ts` | the phone link: a websocket relay inside Vite, and the game's side (each phone's view, `ask()` for answers) |
+| `src/phone/` | the phone app (`phone.html`): joining, the pocket view, questions, minigames |
 | `src/lib/content.ts`, `content.halloween.ts` | every card and challenge, in both languages |
 | `src/lib/theme.ts` | each world's vocabulary and icons |
 | `src/scene/` | the 3D board, cast, dice and camera (`cast.ts`, `xmas.ts`: procedural sleigh, reindeer, tree and props) |

@@ -257,13 +257,13 @@ const EVENT_INTRO: typeof C.EVENT_INTRO = {
 }
 
 const MINIGAMES: Record<Minigame, { icon: string; title: Tx; text: Tx }> = {
-  mash: { icon: '🧻', title: ['Mummy Factory', 'Fabrique de momies'], text: ['**Mash any button** to wrap the mummy. 5 seconds. Most wraps wins.', '**Martèle un bouton** pour emballer la momie. 5 secondes. Le plus de bandages gagne.'] },
-  alt: { icon: '🦇', title: ['Bat Sprint', 'Sprint de chauves-souris'], text: ['**A, B, A, B…** as fast as you can for 6 seconds. A wrong button makes the bat crash.', '**A, B, A, B…** le plus vite possible pendant 6 secondes. Un mauvais bouton fait tomber la chauve-souris.'] },
-  blind: { icon: '🕛', title: ['Midnight Sharp', 'Minuit pile'], text: ['A clock counts to **10 seconds**, then hides. **Press at exactly 10.00.** Closest wins.', 'Une horloge compte jusqu\'à **10 secondes**, puis disparaît. **Appuie à 10,00 pile.** Le plus proche gagne.'] },
-  axe: { icon: '🪓', title: ['The Pendulum', 'Le pendule'], text: ['The blade swings. **Stop it dead centre.**', 'La lame balance. **Arrête-la pile au centre.**'] },
-  snowball: { icon: '👻', title: ['Ghost Quick Draw', 'Dégaine sur le fantôme'], text: ['When the ghost appears, **press as fast as you can.** Too early = penalty.', 'Quand le fantôme apparaît, **appuie le plus vite possible.** Trop tôt = pénalité.'] },
-  bells: { icon: '🔔', title: ['Séance', 'Séance'], text: ['Watch the spirits knock. **Repeat the order**: A left, B right. Longest chain wins.', 'Regarde les esprits frapper. **Répète l\'ordre** : A gauche, B droite. La plus longue suite gagne.'] },
-  guess: { icon: '⚰️', title: ['Higher or Lower', 'Plus ou moins'], text: ['**A** higher, **B** lower. Longest streak wins.', '**A** plus haut, **B** plus bas. La plus longue série gagne.'] },
+  mash: { icon: '🧻', title: ['Mummy Factory', 'Fabrique de momies'], text: ['**Tap the mummy** as fast as you can to wrap it. 5 seconds. Most wraps wins.', '**Tape sur la momie** le plus vite possible pour l\'emballer. 5 secondes. Le plus de bandages gagne.'] },
+  alt: { icon: '🦇', title: ['Bat Sprint', 'Sprint de chauves-souris'], text: ['**Left, right, left, right…** with both thumbs for 6 seconds. The wrong side makes the bat crash.', '**Gauche, droite, gauche, droite…** avec les deux pouces pendant 6 secondes. Le mauvais côté fait tomber la chauve-souris.'] },
+  blind: { icon: '🕛', title: ['Midnight Sharp', 'Minuit pile'], text: ['A clock counts to **10 seconds**, then hides. **Tap at exactly 10.00.** Closest wins.', 'Une horloge compte jusqu\'à **10 secondes**, puis disparaît. **Tape à 10,00 pile.** Le plus proche gagne.'] },
+  axe: { icon: '🪓', title: ['The Pendulum', 'Le pendule'], text: ['The blade swings on your phone. **Tap to stop it dead centre.**', 'La lame balance sur ton téléphone. **Tape pour l\'arrêter pile au centre.**'] },
+  snowball: { icon: '👻', title: ['Ghost Quick Draw', 'Dégaine sur le fantôme'], text: ['When the ghost appears on your phone, **tap as fast as you can.** Too early = penalty.', 'Quand le fantôme apparaît sur ton téléphone, **tape le plus vite possible.** Trop tôt = pénalité.'] },
+  bells: { icon: '🔔', title: ['Séance', 'Séance'], text: ['Watch the spirits knock on your phone. **Repeat the order.** Longest chain wins.', 'Regarde les esprits frapper sur ton téléphone. **Répète l\'ordre.** La plus longue suite gagne.'] },
+  guess: { icon: '⚰️', title: ['Higher or Lower', 'Plus ou moins'], text: ['Is the next card **higher or lower**? Longest streak wins.', 'La carte suivante est **plus haute ou plus basse** ? La plus longue série gagne.'] },
 }
 
 const ICONS: Partial<Record<keyof typeof C.ITEMS, string>> = { glove: '🦇', stocking: '🧄', cracker: '🧪', compass: '🔮' }

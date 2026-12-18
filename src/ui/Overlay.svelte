@@ -2,14 +2,15 @@
   import { I } from '../lib/theme'
   import { scale, fade } from 'svelte/transition'
   import { backOut } from 'svelte/easing'
-  import { ui, scene, byId, game } from '../lib/state.svelte'
+  import { ui, scene, byId, game, crews as hasCrews } from '../lib/state.svelte'
   import { md, splitCard } from './md'
   import { tx, tr } from '../lib/settings.svelte'
-  import { BOARD, TILE_INFO, superDie } from '../lib/rules'
+  import { BOARD, TILE_INFO, superDie, teamOf, teamRanking, teamScore, crew } from '../lib/rules'
   import { RNGS, RNG_INFO } from '../lib/director'
   import { ITEMS } from '../lib/content'
   import Games from './Games.svelte'
   import { portraits } from '../scene/portraits.svelte'
+  import { phones, waitingOn } from '../lib/phones.svelte'
 
   const TONE = { good: '#ffb000', bad: '#ff1f4b', scary: '#a35cff', party: '#3dff8a', neutral: '#00e5ff' }
 
@@ -32,6 +33,8 @@
   })
 
   const p = $derived(ui.panel)
+  const crews = $derived(game.started && hasCrews())
+  const lost = $derived(Object.keys(waitingOn).filter((id) => !phones.online[id] && game.players.some((q) => q.id === id)))
 </script>
 
 {#snippet corners()}
@@ -48,6 +51,12 @@
 {/snippet}
 
 {#if flash}<div class="flash" out:fade={{ duration: 400 }}></div>{/if}
+
+{#if lost.length}
+  <div class="lost" transition:fade={{ duration: 200 }}>
+    📵 {lost.map((id) => byId(id).name).join(', ')} · {tx('phone disconnected. Press Space to answer for them.', 'téléphone déconnecté. Espace pour répondre à sa place.')}
+  </div>
+{/if}
 
 {#if p}
   {#key p}
@@ -68,18 +77,18 @@
           <div class="body"><p>{@html md(splitCard(p.body, !!p.a).action)}</p></div>
           {#if p.a}
             <div class="choices">
-              <div class="choice"><kbd>A</kbd>{p.a}</div>
-              <div class="choice b"><kbd>B</kbd>{p.b}</div>
+              <div class="choice">{p.a}</div>
+              <div class="choice b">{p.b}</div>
             </div>
-          {:else}
-            <p class="hint">{tx('Press any button', 'Appuie sur un bouton')}</p>
           {/if}
+          {#if p.hint}<p class="hint">{p.hint}</p>{/if}
         </article>
         </div>
       </div>
     {:else if p.kind === 'banner'}
       {@const faces = superDie(p.player.avatar)}
-      {@const toStar = (game.star - game.pos + BOARD.length) % BOARD.length}
+      {@const from = teamOf(game, p.player.id).pos}
+      {@const toStar = (game.star - from + BOARD.length) % BOARD.length}
       <div class="banner" style="--c:{p.player.color}" in:scale={{ start: 0.8, duration: 380, easing: backOut }} out:fade={{ duration: 150 }}>
         <div class="who">
           <div class="portrait">{#if portraits[p.player.avatar]}<img src={portraits[p.player.avatar]} alt="" />{/if}</div>
@@ -90,7 +99,7 @@
         </div>
         <div class="road">
           {#each Array(12) as _, k}
-            {@const i = (game.pos + k + 1) % BOARD.length}
+            {@const i = (from + k + 1) % BOARD.length}
             {@const info = TILE_INFO[BOARD[i]]}
             <div class="rt" class:star={i === game.star} style="--tc:{info.color}">
               <span class="rn">{k + 1}</span>
@@ -110,10 +119,7 @@
             </div>
           {/each}
         </div>
-        <div class="choices">
-          <div class="choice b"><kbd>B</kbd>{tx('Next', 'Suivant')}</div>
-          <div class="choice"><kbd>A</kbd>{tx('Roll', 'Lancer')}</div>
-        </div>
+        <p class="hint">📱 {p.player.name} {tx('chooses on their phone', 'choisit sur son téléphone')}</p>
       </div>
     {:else if p.kind === 'pick'}
       <div class="scrim light" transition:fade={{ duration: 150 }}></div>
@@ -127,12 +133,6 @@
             <div class="person" class:on={i === p.index} style="--c:{q.color}">{q.name}</div>
           {/each}
         </div>
-        {#if !p.auto}
-        <div class="choices">
-          <div class="choice b"><kbd>B</kbd>{tx('Next', 'Suivant')}</div>
-          <div class="choice"><kbd>A</kbd>{tx('Choose', 'Choisir')}</div>
-        </div>
-        {/if}
       </div>
     {:else if p.kind === 'timer'}
       {@const left = Math.max(0, p.seconds - (now - p.start) / 1000)}
@@ -148,6 +148,21 @@
       <div class="scrim" transition:fade={{ duration: 300 }}></div>
       <div class="final" in:scale={{ start: 0.8, duration: 600, easing: backOut }}>
         <p class="your">{tx('midnight · Kramptus has counted', 'minuit · Kramptus a compté')}</p>
+        {#if crews}
+          {@const teams = teamRanking(game)}
+          <h1>{teams[0].name} {tx('rule the sleigh', 'règnent sur le traîneau')}</h1>
+          <ol>
+            {#each teams as t, i}
+              {@const sc = teamScore(game, t)}
+              <li style="--c:{t.color}">
+                <span class="pos">{i === 0 ? '👑' : i === teams.length - 1 ? '🪨' : i + 1}</span>
+                <span class="nm">{t.name}</span>
+                <span class="st">{crew(game, t).map((q) => `🍺 ${q.sips + q.shots * 3}`).join(' · ')}</span>
+                <span class="sl">{sc.stars} {I.star} · {sc.gifts} {I.gift}</span>
+              </li>
+            {/each}
+          </ol>
+        {:else}
         <h1>{p.ranking[0].name} {tx('rules the sleigh', 'règne sur le traîneau')}</h1>
         <ol>
           {#each p.ranking as q, i}
@@ -159,7 +174,8 @@
             </li>
           {/each}
         </ol>
-        <p class="hint">{tx('Press twice for a new game', 'Appuie deux fois pour une nouvelle partie')}</p>
+        {/if}
+        <p class="hint">{tx('Click twice for a new game', 'Clique deux fois pour une nouvelle partie')}</p>
       </div>
     {:else}
       <Games panel={p} {now} />
@@ -168,6 +184,19 @@
 {/if}
 
 <style>
+  .lost {
+    position: fixed;
+    z-index: 60;
+    left: 50%;
+    bottom: 24px;
+    translate: -50% 0;
+    padding: 12px 22px;
+    border-radius: 999px;
+    background: var(--blood);
+    color: #fff;
+    font: 700 clamp(14px, 1vw, 19px) var(--label);
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+  }
   .rngs {
     display: grid;
     grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -398,20 +427,6 @@
     color: var(--bone);
     border: 2px solid rgba(242, 234, 214, 0.5);
   }
-  kbd {
-    display: grid;
-    place-items: center;
-    width: 1.7em;
-    height: 1.7em;
-    border-radius: 10px;
-    background: var(--ink);
-    color: var(--bone);
-    font: 800 0.85em var(--label);
-  }
-  .choice.b kbd {
-    background: var(--bone);
-    color: var(--ink);
-  }
   .banner {
     position: fixed;
     left: 50%;
@@ -464,9 +479,6 @@
     color: var(--c);
     margin: 0;
     text-shadow: 0 0 60px var(--c), 0 6px 0 #000;
-  }
-  .banner .choices {
-    margin-top: 0;
   }
   .road {
     position: relative;

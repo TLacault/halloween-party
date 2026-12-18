@@ -1,0 +1,33 @@
+/* The phone: a native-feeling remote. app.css gives the colours and fonts; this undoes the big screen's
+   page locks and adds the touch basics. */
+html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior: none;
+}
+html,
+body {
+  height: 100dvh;
+  overflow: hidden;
+  user-select: auto;
+  background: radial-gradient(120% 70% at 50% 0%, color-mix(in oklab, var(--ink-2) 90%, var(--hex) 10%), var(--ink) 70%);
+}
+input,
+textarea,
+select {
+  font-size: 16px;
+}
+button {
+  font: inherit;
+  color: inherit;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: pointer;
+}
+img {
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
+  user-select: none;
+}

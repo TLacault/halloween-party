@@ -11,6 +11,7 @@
   import { settings } from './lib/settings.svelte'
   import { game, ui, scene, installAutosave, rng3d, rollDice } from './lib/state.svelte'
   import { installInput } from './lib/input'
+  import { installPhones } from './lib/phones.svelte'
   import { initVoice, voiceStatus } from './lib/voice.svelte'
   import { sfx } from './lib/audio'
   import { startSpotify } from './lib/spotify.svelte'
@@ -18,6 +19,7 @@
 
   installInput()
   installAutosave()
+  installPhones()
   initVoice()
   startSpotify()
   renderPortraits()

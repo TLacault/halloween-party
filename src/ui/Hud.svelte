@@ -1,8 +1,9 @@
 <script lang="ts">
   import { flip } from 'svelte/animate'
   import { fly } from 'svelte/transition'
-  import { game, ui, current } from '../lib/state.svelte'
-  import { ranking, clockTime } from '../lib/rules'
+  import { game, ui, current, crews as hasCrews } from '../lib/state.svelte'
+  import { ranking, clockTime, teamRanking, teamScore, crew } from '../lib/rules'
+  import { I } from '../lib/theme'
   import Tomb from './Tomb.svelte'
   import { spotify } from '../lib/spotify.svelte'
   import { tx } from '../lib/settings.svelte'
@@ -17,15 +18,29 @@
     midnight: { label: tx('Last hour · gifts x2', 'Dernière heure · cadeaux x2'), icon: '🕛' },
   })
   const turnId = $derived(current()?.id)
+  const crews = $derived(hasCrews())
+  const teams = $derived(crews ? teamRanking(game) : [])
 </script>
 
 <aside class="rail left">
   <h2>{tx('Ranking', 'Classement')} <small>⭐ {tx('then', 'puis')} 🎁</small></h2>
-  <ol>
-    {#each ranked as p, i (p.id)}
-      <li animate:flip={{ duration: 500 }}><Tomb {p} rank={i + 1} turn={p.id === turnId} /></li>
-    {/each}
-  </ol>
+  {#if crews}
+    <ol>
+      {#each teams as t, i (t.id)}
+        {@const sc = teamScore(game, t)}
+        <li class="crew" style="--c:{t.color}" animate:flip={{ duration: 500 }}>
+          <div class="crewhead"><span>{i + 1}. {t.name}</span><b>{sc.stars} {I.star} · {sc.gifts} {I.gift}</b></div>
+          {#each crew(game, t) as p (p.id)}<Tomb {p} rank={ranked.indexOf(p) + 1} turn={p.id === turnId} />{/each}
+        </li>
+      {/each}
+    </ol>
+  {:else}
+    <ol>
+      {#each ranked as p, i (p.id)}
+        <li animate:flip={{ duration: 500 }}><Tomb {p} rank={i + 1} turn={p.id === turnId} /></li>
+      {/each}
+    </ol>
+  {/if}
 </aside>
 
 <aside class="rail right">
@@ -101,6 +116,30 @@
   }
   li {
     list-style: none;
+  }
+  .crew {
+    display: grid;
+    gap: 6px;
+    padding: 8px;
+    border-radius: 20px;
+    border: 2px solid color-mix(in oklab, var(--c) 60%, transparent);
+    background: color-mix(in oklab, var(--c) 10%, transparent);
+  }
+  .crewhead {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 2px 6px;
+    font: 700 clamp(12px, 0.8vw, 15px) var(--label);
+    color: var(--bone);
+  }
+  .crewhead span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .crewhead b {
+    flex: none;
   }
   .clock {
     text-align: right;
