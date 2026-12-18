@@ -15,7 +15,10 @@
   const n = (count: number) => (lite ? Math.round(count / 2) : count)
 
   const rnd = seeded(31)
+  /** Between the setup camera (z ≈ 14) and the lobby line-up (z ≈ 2.4–6): nothing may stand there. */
+  const lobbyView = (x: number, z: number) => Math.abs(x) < 8 + (z - 2) * 0.25 && z > -0.4
   const clear = (x: number, z: number, r: number) =>
+    !lobbyView(x, z) &&
     tiles.every((t) => Math.hypot(t.x - x, t.z - z) > r) && Math.hypot(x - ALTAR[0], z - ALTAR[2]) > 3 && Math.hypot(x, z + 1.5) > 3.2 &&
     (!HW || (SK.eyes.every(([ex, ez]) => Math.hypot(x - ex, z - ez) > SK.eyeR + 0.8) && !(Math.abs(x) < 3.6 && z > 1 && z < 8.5)))
 
@@ -64,7 +67,7 @@
 
   // A few lanterns carry flickering warm lights.
   const glows = (
-    [[-9.5, 0.5, 4.5], [10.4, 0.5, -3.8], [-4.2, 0.5, -5.2], [6.5, 0.5, 4.9], [-11, 0.5, -1], [3.2, 0.5, -5]] as [number, number, number][]
+    [[-11.5, 0.5, 5.2], [10.4, 0.5, -3.8], [-4.2, 0.5, -5.2], [11.5, 0.5, 4.4], [-11, 0.5, -1], [3.2, 0.5, -5]] as [number, number, number][]
   ).slice(0, lite ? 2 : 6)
   const lights: PointLight[] = []
   let t = 0

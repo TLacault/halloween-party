@@ -77,17 +77,17 @@ export function hearse(rows: number) {
 export function pickup(n: number, seed: number) {
   const g = new Group()
   if (!HW) {
-    // The Holiday Kit presents, the same as the decorations: bigger box for a bigger pile.
-    const v = Math.floor(seed * 97) % 2 ? 'b' : 'a'
-    const box = (name: string, k: number, x = 0, z = 0) =>
-      cloneModel(`holiday/present-${v}-${name}`).then(({ object }) => {
-        object.scale.setScalar(k)
-        object.position.set(x, 0, z)
+    // The pile's value as that many small Holiday Kit presents, the same as the decorations.
+    const names = ['present-a-cube', 'present-b-round', 'present-a-rectangle', 'present-b-cube']
+    const spots = [[0, 0], [-0.24, 0.16], [0.24, 0.14], [0, -0.24]].slice(0, n)
+    spots.forEach(([x, z], k) =>
+      cloneModel(`holiday/${names[(k + Math.floor(seed * 97)) % names.length]}`).then(({ object }) => {
+        object.scale.setScalar(0.85)
+        object.position.set(n === 1 ? 0 : x, 0, n === 1 ? 0 : z)
+        object.rotation.y = k * 1.3 + seed * 6
         g.add(object)
-      })
-    if (n <= 2) box('cube', 1.5)
-    else if (n === 3) box('rectangle', 1.8)
-    else box('round', 2.1, -0.12), box('cube', 1.2, 0.3, 0.2)
+      }),
+    )
     return g
   }
   const COL = ['#ff4fd8', '#3dff8a', '#ffb000', '#00e5ff']

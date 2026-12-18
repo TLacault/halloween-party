@@ -48,7 +48,7 @@
   useTask((dt) => {
     t += dt
     if (starRef) (starRef.rotation.y += dt * 1.4), (starRef.position.y = (HW ? 1.6 : 2.1) + Math.sin(t * 2) * 0.15)
-    floats.forEach((f, k) => f && ((f.rotation.y += dt * 1.2), (f.position.y = 0.75 + Math.sin(t * 2.2 + k) * 0.12)))
+    floats.forEach((f, k) => f && ((f.rotation.y += dt * 1.2), (f.position.y = 0.5 + Math.sin(t * 2.2 + k) * 0.12)))
     const active = game.started && game.teams[game.turn] ? game.teams[game.turn].pos : -1
     for (let i = 0; i < mats.length; i++) {
       const m = mats[i]
@@ -103,9 +103,6 @@
       <T.CylinderGeometry args={[0.35, 0.55, 1.2, 16, 1, true]} />
       <T.MeshBasicMaterial color={HW ? '#ffb000' : '#ffd23f'} transparent opacity={0.12} depthWrite={false} toneMapped={false} side={2} />
     </T.Mesh>
-    <T.Sprite position.y={1.55} scale={0.5}>
-      <T.SpriteMaterial map={emojiTexture(`+${p.n}`, 128)} transparent depthWrite={false} toneMapped={false} />
-    </T.Sprite>
   </T.Group>
 {/each}
 

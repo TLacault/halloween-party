@@ -10,6 +10,9 @@
   import { ranking, clockTime, BOARD, makeTeams } from '../lib/rules'
   import { phones } from '../lib/phones.svelte'
   import { renderSVG } from 'uqr'
+  import ScanLine from '@lucide/svelte/icons/scan-line'
+  import Maximize2 from '@lucide/svelte/icons/maximize-2'
+  import Minimize2 from '@lucide/svelte/icons/minimize-2'
   import { scale, fade } from 'svelte/transition'
   import { onMount } from 'svelte'
 
@@ -32,7 +35,7 @@
   // ~75 s per vehicle turn, plus a ~45 s minigame everyone plays at once each round.
   const minutes = (r: number) => Math.round((r * (vehicles * 75 + 45)) / 60)
   let bigQr = $state(false)
-  const qr = $derived(phones.url ? renderSVG(phones.url, { border: 1, blackColor: '#08101f', whiteColor: '#f6f1e4' }) : '')
+  const qr = $derived(phones.url ? renderSVG(phones.url, { border: 0, blackColor: '#08101f', whiteColor: '#f6f1e4' }) : '')
   const fmt = (m: number) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`)
 
   async function begin(resume: boolean) {
@@ -90,12 +93,22 @@
     {/if}
   </div>
 
-  {#if bigQr}<button class="scrim" data-ui aria-label={tx('Shrink', 'Réduire')} onclick={() => (bigQr = false)}></button>{/if}
-  <div class="join" class:big={bigQr} data-ui>
-    <button class="zoom" onclick={() => (bigQr = !bigQr)} aria-label={bigQr ? tx('Shrink', 'Réduire') : tx('Enlarge', 'Agrandir')}>{bigQr ? '✕' : '⤢'}</button>
-    {#if qr}<div class="qr">{@html qr}</div>{/if}
-    <p class="kicker">📱 {tx('Scan to join', 'Scanne pour rejoindre')}</p>
-  </div>
+  {#if bigQr}<button class="scrim" data-ui tabindex="-1" aria-label={tx('Shrink', 'Réduire')} onclick={() => (bigQr = false)}></button>{/if}
+  <!-- A ticket: the whole thing toggles big (for the people at the back of the room) and back. -->
+  <button
+    class="join"
+    class:big={bigQr}
+    data-ui
+    aria-expanded={bigQr}
+    onclick={(e) => ((bigQr = !bigQr), e.currentTarget.blur())}
+  >
+    {#if qr}<span class="qr">{@html qr}</span>{/if}
+    <span class="cap">
+      <ScanLine size={bigQr ? 30 : 18} strokeWidth={2.25} />
+      <span>{tx('Scan to join', 'Scanne pour rejoindre')}</span>
+      <span class="zi">{#if bigQr}<Minimize2 size={bigQr ? 24 : 16} />{:else}<Maximize2 size={16} />{/if}</span>
+    </span>
+  </button>
 
   <aside class="card" data-ui>
     <h2>{tx('Theme', 'Thème')}</h2>
@@ -162,57 +175,71 @@
     z-index: 5;
     display: flex;
     flex-direction: column;
-    align-items: center;
     gap: 12px;
-    width: clamp(190px, 14vw, 270px);
-    padding: 18px 18px 14px;
-    border-radius: 24px;
-    background: linear-gradient(180deg, rgba(16, 30, 58, 0.92), rgba(9, 17, 33, 0.95));
-    border: 1px solid rgba(242, 234, 214, 0.14);
-    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
-    transition: width 0.35s cubic-bezier(0.16, 1, 0.3, 1), left 0.35s cubic-bezier(0.16, 1, 0.3, 1), top 0.35s cubic-bezier(0.16, 1, 0.3, 1), translate 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    width: clamp(200px, 14vw, 260px);
+    padding: 16px 16px 14px;
+    border: 0;
+    border-radius: 22px;
+    background: #f6f1e4;
+    color: #08101f;
+    box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.6), 0 2px 0 rgba(0, 0, 0, 0.15);
+    cursor: zoom-in;
+    transition:
+      width 0.45s cubic-bezier(0.16, 1, 0.3, 1),
+      left 0.45s cubic-bezier(0.16, 1, 0.3, 1),
+      top 0.45s cubic-bezier(0.16, 1, 0.3, 1),
+      translate 0.45s cubic-bezier(0.16, 1, 0.3, 1),
+      padding 0.45s cubic-bezier(0.16, 1, 0.3, 1),
+      rotate 0.2s ease-out;
+    rotate: -2deg;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .join:not(.big):hover {
+      rotate: 0deg;
+    }
+  }
+  .join:active {
+    scale: 0.98;
   }
   .join.big {
     z-index: 30;
     left: 50%;
     top: 50%;
     translate: -50% -50%;
-    width: min(76vh, 90vw);
+    width: min(72vh, 88vw);
     padding: 28px 28px 22px;
+    gap: 20px;
+    rotate: 0deg;
+    cursor: zoom-out;
   }
-  .join .kicker {
-    margin: 0;
-    font-size: clamp(14px, 1vw, 18px);
+  .cap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font: 800 15px / 1.1 var(--ui);
+    white-space: nowrap;
   }
-  .join.big .kicker {
-    font-size: clamp(22px, 2.2vw, 40px);
+  .join.big .cap {
+    gap: 14px;
+    font-size: clamp(24px, 2.4vw, 42px);
   }
-  .zoom {
-    position: absolute;
-    top: 8px;
-    right: 8px;
-    width: 32px;
-    height: 32px;
-    border-radius: 10px;
-    border: 1px solid rgba(242, 234, 214, 0.2);
-    background: rgba(8, 16, 31, 0.85);
-    color: var(--bone);
-    font-size: 17px;
-    cursor: pointer;
+  .zi {
+    display: flex;
+    margin-left: auto;
+    opacity: 0.45;
   }
   .scrim {
     position: fixed;
     inset: 0;
     z-index: 29;
     border: 0;
-    background: rgba(4, 8, 18, 0.7);
+    background: rgba(4, 8, 18, 0.72);
     cursor: zoom-out;
   }
   .qr {
+    display: block;
     width: 100%;
     aspect-ratio: 1;
-    border-radius: 14px;
-    overflow: hidden;
   }
   .qr :global(svg) {
     display: block;

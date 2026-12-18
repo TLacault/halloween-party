@@ -7,6 +7,7 @@
   import { HW } from '../lib/theme'
   import { lobby } from '../lib/state.svelte'
   import { tx } from '../lib/settings.svelte'
+  import ScanLine from '@lucide/svelte/icons/scan-line'
 
   const CENTER: [number, number] = [0, 2.4]
   /** Slot i of n along the front arc, left to right as seen from the camera. The arc widens as the crowd grows. */
@@ -33,7 +34,7 @@
     <Model name="holiday/present-b-cube" position={[g[0], 0, g[2] - 0.3]} rotation={0.4} scale={3} />
   {/if}
   <HTML position={[g[0], 0.4, g[2] + 0.3]} center zIndexRange={[50, 10]}>
-    <div class="summon">📱 {HW ? tx('Scan to rise', 'Scanne pour sortir de la tombe') : tx('Scan to join', 'Scanne pour rejoindre')}</div>
+    <div class="summon"><ScanLine size={18} /> {HW ? tx('Scan to rise', 'Scanne pour sortir de la tombe') : tx('Scan to join', 'Scanne pour rejoindre')}</div>
   </HTML>
 {/if}
 
@@ -45,9 +46,10 @@
     border: 2px dashed rgba(242, 234, 214, 0.45);
     background: color-mix(in oklab, var(--ink) 75%, transparent);
     color: var(--bone);
-    font: 700 clamp(13px, 0.9vw, 17px) var(--label);
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font: 700 clamp(14px, 0.95vw, 18px) var(--ui);
     white-space: nowrap;
     animation: beckon 2.4s ease-in-out infinite;
   }
