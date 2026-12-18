@@ -138,7 +138,7 @@ export type { Drink }
 export const rng3d = $state({ type: null as null | 'coin' | 'wheel' | 'card' | 'd20', value: 0, suit: '♥' as Suit, start: 0, duration: 0 })
 
 /** `faces`: what the six faces read (a character die); null = classic pips. */
-export const dice = $state({ nonce: 0, count: 1, values: [] as number[], faces: null as number[] | null })
+export const dice = $state({ nonce: 0, count: 1, values: [] as number[], faces: null as number[] | null, shown: false })
 let diceResolve: ((v: number[]) => void) | null = null
 export function rollDice(count: number, faces: number[] | null = null) {
   return new Promise<number[]>((r) => {
@@ -146,6 +146,7 @@ export function rollDice(count: number, faces: number[] | null = null) {
     dice.count = count
     dice.faces = faces
     dice.values = []
+    dice.shown = true
     dice.nonce++
   })
 }

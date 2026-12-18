@@ -61,7 +61,7 @@ const MAP: Record<string, string> = {
   '✊': 'hand-fist', '🗡': 'sword', '👉': 'pointer', '🧻': 'scroll', '🎡': 'ferris-wheel', '👣': 'footprints',
   '⏮': 'skip-back', '⏸': 'pause', '▶': 'play', '⏭': 'skip-forward', '🎮': 'gamepad-2', '💞': 'heart-handshake',
   '⚙': 'settings', '🍾': 'wine', '🔥': 'flame', '😬': 'face-slightly-frowning', '🤡': 'venetian-mask', '📸': 'scan-face',
-  '🎤': 'mic-vocal', '💋': 'heart', '🤝': 'handshake', '⚡': 'zap', '🧠': 'brain', '🗳': 'vote', '🕵': 'search',
+  '🎤': 'mic-vocal', '💋': 'heart', '🤝': 'handshake', '⚡': 'zap', '🏰': 'castle', '🎉': 'party-popper', '🐛': 'bug', '🧠': 'brain', '🗳': 'vote', '🕵': 'search',
 }
 
 // Emoji, with their variation selector / keycap tail.
@@ -70,6 +70,8 @@ const EMOJI = /(?:[\u{1F1E6}-\u{1F1FF}]{2}|[0-9#*]\uFE0F?\u20E3|[\u{1F000}-\u{1F
 const keyOf = (e: string) => e.replace(/\uFE0F/g, '')
 export const iconName = (e: string) => MAP[keyOf(e)]
 const nodeOf = (name?: string): Node | undefined => (name ? (CUSTOM[name] ?? NODES[name]) : undefined)
+/** An emoji key or an icon name. */
+const lookup = (k: string) => nodeOf(iconName(k) ?? k)
 
 const inner = (n: Node) => n.map(([tag, a]) => `<${tag} ${Object.entries(a).map(([k, v]) => `${k}="${v}"`).join(' ')}/>`).join('')
 /** An icon as inline SVG, sized to the text around it (1em) unless a class says otherwise. */
@@ -88,14 +90,14 @@ export const noEmoji = (s: string) => s.replace(EMOJI, '').replace(/\s{2,}/g, ' 
 
 const texCache = new Map<string, HTMLCanvasElement>()
 /** An emoji key drawn as its icon on a transparent canvas, for 3D textures. */
-export function iconCanvas(e: string, color: string, size = 256, width = 2.2) {
-  const key = `${e}|${color}|${size}`
+export function iconCanvas(e: string, color: string, size = 256, width = 2.2, fill = false) {
+  const key = `${e}|${color}|${size}|${width}|${fill}`
   const hit = texCache.get(key)
   if (hit) return hit
   const c = document.createElement('canvas')
   c.width = c.height = size
   const g = c.getContext('2d')!
-  const n = nodeOf(iconName(e))
+  const n = lookup(e)
   if (n) {
     const s = (size * 0.8) / 24
     g.translate(size * 0.1, size * 0.1)
@@ -103,7 +105,8 @@ export function iconCanvas(e: string, color: string, size = 256, width = 2.2) {
     g.strokeStyle = color
     g.lineWidth = width
     g.lineCap = g.lineJoin = 'round'
-    for (const [tag, a] of n) g.stroke(path(tag, a))
+    g.fillStyle = color
+    for (const [tag, a] of n) (fill && g.fill(path(tag, a)), g.stroke(path(tag, a)))
   }
   texCache.set(key, c)
   return c

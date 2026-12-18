@@ -90,42 +90,80 @@
     g.fill()
   })
 
-  // ─── card ───
-  const cardBack = canvas(360, 512, (g) => {
-    g.fillStyle = '#fbf7ee'
-    g.fillRect(0, 0, 360, 512)
-    g.fillStyle = '#c3102b'
-    g.fillRect(16, 16, 328, 480)
-    g.strokeStyle = '#b0122b'
-    g.lineWidth = 10
-    for (let i = -512; i < 512; i += 30) {
-      g.beginPath()
-      g.moveTo(i, 0)
-      g.lineTo(i + 512, 512)
-      g.stroke()
+  // ─── card: a real playing card, rounded corners cut out of the texture ───
+  const CW = 720, CH = 1008, CR = 84
+  const SUIT_ICON: Record<string, string> = { '♥': 'heart', '♦': 'diamond', '♣': 'club', '♠': 'spade' }
+  function cardShape(g: CanvasRenderingContext2D, inset = 0, r = CR) {
+    g.beginPath()
+    g.roundRect(inset, inset, CW - inset * 2, CH - inset * 2, Math.max(8, r - inset))
+  }
+  const cardBack = canvas(CW, CH, (g) => {
+    cardShape(g)
+    g.clip()
+    const bg = g.createLinearGradient(0, 0, CW, CH)
+    bg.addColorStop(0, '#a0142e')
+    bg.addColorStop(1, '#5a0717')
+    g.fillStyle = bg
+    g.fillRect(0, 0, CW, CH)
+    // fine gold lattice
+    g.strokeStyle = 'rgba(255, 210, 120, 0.13)'
+    g.lineWidth = 3
+    for (let i = -CH; i < CW + CH; i += 44) {
+      g.beginPath(), g.moveTo(i, 0), g.lineTo(i + CH, CH), g.stroke()
+      g.beginPath(), g.moveTo(i, CH), g.lineTo(i + CH, 0), g.stroke()
     }
-    g.drawImage(iconCanvas('🎄', '#fbf7ee', 180, 2.4), 90, 170)
+    g.strokeStyle = '#e9c46a'
+    g.lineWidth = 6
+    cardShape(g, 34)
+    g.stroke()
+    g.lineWidth = 2
+    cardShape(g, 50)
+    g.stroke()
+    // medallion
+    g.fillStyle = '#5a0717'
+    g.beginPath(), g.arc(CW / 2, CH / 2, 150, 0, Math.PI * 2), g.fill()
+    g.lineWidth = 6
+    g.stroke()
+    g.drawImage(iconCanvas('🎄', '#e9c46a', 220, 1.8), CW / 2 - 110, CH / 2 - 110)
   })
   const cardFace = $derived(
-    canvas(360, 512, (g) => {
+    canvas(CW, CH, (g) => {
       const red = rng3d.suit === '♥' || rng3d.suit === '♦'
-      g.fillStyle = '#fbf7ee'
-      g.fillRect(0, 0, 360, 512)
-      g.fillStyle = red ? '#d0102e' : '#15101c'
+      const ink = red ? '#c8102e' : '#16111d'
+      const suit = SUIT_ICON[rng3d.suit] ?? 'heart'
+      cardShape(g)
+      g.clip()
+      const bg = g.createRadialGradient(CW / 2, CH * 0.4, 40, CW / 2, CH / 2, CH * 0.7)
+      bg.addColorStop(0, '#fffdf7')
+      bg.addColorStop(1, '#efe6d2')
+      g.fillStyle = bg
+      g.fillRect(0, 0, CW, CH)
+      g.strokeStyle = 'rgba(176, 138, 62, 0.55)'
+      g.lineWidth = 3
+      cardShape(g, 30)
+      g.stroke()
+      const label = cardLabel(rng3d.value)
+      g.fillStyle = ink
       g.textAlign = 'center'
       g.textBaseline = 'middle'
-      const label = cardLabel(rng3d.value)
-      g.font = '800 64px Unbounded, sans-serif'
-      g.fillText(label, 52, 56)
-      g.fillText(rng3d.suit, 52, 120)
+      const corner = () => {
+        g.font = '700 104px Unbounded, sans-serif'
+        g.fillText(label, 104, 124)
+        g.drawImage(iconCanvas(suit, ink, 84, 1.5, true), 62, 186)
+      }
+      corner()
       g.save()
-      g.translate(308, 456)
+      g.translate(CW, CH)
       g.rotate(Math.PI)
-      g.fillText(label, 0, 0)
-      g.fillText(rng3d.suit, 0, 64)
+      corner()
       g.restore()
-      g.font = '240px serif'
-      g.fillText(rng3d.suit, 180, 270)
+      // centre: the suit, big; faces get their letter on it
+      g.drawImage(iconCanvas(suit, ink, 380, 1.2, true), CW / 2 - 190, CH / 2 - 190)
+      if (rng3d.value === 1 || rng3d.value > 10) {
+        g.fillStyle = '#fffdf7'
+        g.font = '800 120px Unbounded, sans-serif'
+        g.fillText(label, CW / 2, CH / 2 + (suit === 'heart' ? -6 : suit === 'spade' ? 10 : 0))
+      }
     }),
   )
 
@@ -221,11 +259,11 @@
     <T.Group bind:ref={card} rotation.x={-0.55}>
       <T.Mesh castShadow>
         <T.PlaneGeometry args={[1.5, 2.1]} />
-        <T.MeshStandardMaterial map={cardFace} roughness={0.6} />
+        <T.MeshStandardMaterial map={cardFace} roughness={0.45} alphaTest={0.5} />
       </T.Mesh>
       <T.Mesh rotation.y={Math.PI}>
         <T.PlaneGeometry args={[1.5, 2.1]} />
-        <T.MeshStandardMaterial map={cardBack} roughness={0.6} />
+        <T.MeshStandardMaterial map={cardBack} roughness={0.45} alphaTest={0.5} />
       </T.Mesh>
     </T.Group>
   {:else if rng3d.type === 'd20'}

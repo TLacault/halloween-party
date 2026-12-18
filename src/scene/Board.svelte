@@ -1,7 +1,13 @@
 <script lang="ts">
   import { T, useTask } from '@threlte/core'
   import { BufferGeometry, Float32BufferAttribute, Group, type Mesh, type MeshStandardMaterial, type Object3D } from 'three'
-  import { BOARD, TILE_INFO } from '../lib/rules'
+  import { BOARD, TILE_INFO, type TileKind } from '../lib/rules'
+  // Lucide icons per tile kind (the cards and text keep the theme's own icons).
+  const TILE_ICON: Record<TileKind, string> = {
+    start: HW ? 'castle' : 'house', gift: HW ? 'candy' : 'gift', punch: HW ? 'droplet' : 'wine', krampus: HW ? 'skull' : 'venetian-mask',
+    duel: HW ? 'wand-sparkles' : 'snowflake', chimney: HW ? 'tombstone' : 'brick-wall', naughty: 'scroll-text', party: HW ? 'ghost' : 'party-popper',
+    mistletoe: HW ? 'bug' : 'leaf', shop: 'shopping-bag',
+  }
   import { tiles, curve } from '../lib/layout'
   import { game } from '../lib/state.svelte'
   import { iconTexture } from './models'
@@ -85,7 +91,7 @@
     </T.Mesh>
     <T.Mesh bind:ref={icons[i]} rotation.x={-Math.PI / 2} position.y={0.2}>
       <T.PlaneGeometry args={[0.9, 0.9]} />
-      <T.MeshBasicMaterial map={iconTexture(info.icon)} transparent depthWrite={false} toneMapped={false} />
+      <T.MeshBasicMaterial map={iconTexture(TILE_ICON[BOARD[i]])} transparent depthWrite={false} toneMapped={false} />
     </T.Mesh>
   </T.Group>
 {/each}

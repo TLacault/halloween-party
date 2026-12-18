@@ -33,11 +33,19 @@ const monsterHeight = () =>
   (height ??= cloneModel('character-vampire', true).then(({ object }) => new Box3().setFromObject(object).getSize(new Vector3()).y))
 
 const iconCache = new Map<string, CanvasTexture>()
-/** A tile's icon engraved in dark ink, as a texture. */
-export function iconTexture(emoji: string, size = 256) {
-  const key = emoji + size
+/** A tile's icon, embossed: a light rim under dark ink, as a texture. */
+export function iconTexture(icon: string, size = 512) {
+  const key = icon + size
   if (iconCache.has(key)) return iconCache.get(key)!
-  const t = new CanvasTexture(iconCanvas(emoji, '#120a1c', size, 2.6))
+  const c = document.createElement('canvas')
+  c.width = c.height = size
+  const g = c.getContext('2d')!
+  g.globalAlpha = 0.45
+  g.drawImage(iconCanvas(icon, '#ffffff', size, 2.4), 0, size * 0.012)
+  g.globalAlpha = 1
+  g.drawImage(iconCanvas(icon, '#140b1e', size, 2.4), 0, 0)
+  const t = new CanvasTexture(c)
+  t.anisotropy = 8
   t.colorSpace = SRGBColorSpace
   iconCache.set(key, t)
   return t

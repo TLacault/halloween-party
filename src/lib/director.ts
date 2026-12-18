@@ -7,7 +7,7 @@ import {
   drinkLabel, placeStar, ranking, resolveDrink, scatterPiles, steal as stealRule, tickRound, walk, crew, teamRanking,
   type Drink, type Item, type Mood, type Player, type Rng, type Segment, type Team,
 } from './rules'
-import { game, ui, scene, toast, byId, current, vehicle, crews, save, clearSave, rollDice, rng3d, type Tone, type LiveRow, type Hit } from './state.svelte'
+import { game, ui, scene, toast, byId, current, vehicle, crews, save, clearSave, rollDice, dice, rng3d, type Tone, type LiveRow, type Hit } from './state.svelte'
 import { nextButton, nextButtonOr, type Btn } from './input'
 import { ask } from './phones.svelte'
 import type { Ask, Opt } from './protocol'
@@ -222,7 +222,13 @@ async function move(steps: number, driver = current()) {
     sfx.hop(i)
     await sleep(380)
     if (steps < 0) continue
-    for (const t of game.teams) if (t !== v && t.pos === v.pos) passed.add(t)
+    // Jumping onto someone to pass them: their crew drinks 3, shown right away.
+    for (const t of game.teams.filter((t) => t !== v && t.pos === v.pos && !passed.has(t))) {
+      passed.add(t)
+      sfx.whoosh()
+      drink(crew(game, t), 3, '💨')
+      await flush(`${v.name} ${tx('overtakes', 'double')} ${t.name}`, I.ride)
+    }
     const pile = game.piles[v.pos]
     if (pile > 0) {
       game.piles[v.pos] = 0
@@ -237,8 +243,6 @@ async function move(steps: number, driver = current()) {
     }
     if (v.pos === game.star) await starStop(driver)
   }
-  // Overtaken or caught: the crew left in the snow drinks 3.
-  for (const t of passed) sfx.whoosh(), toast(`${I.ride} ${v.name} ${tx('overtakes', 'double')} ${t.name}`, v.color), drink(crew(game, t), 3, '💨')
   if (lapped) say(C.say.lap(driver.name)), gifts(driver, LAP_BONUS), await flush(tx('North Pole lap', 'Tour du Pôle Nord'), '🏠')
   if (steps > 0) await bump(driver, v)
   await sleep(250)
@@ -363,6 +367,7 @@ async function roll(p: Player, rng: Rng, twice = false): Promise<number> {
     const [d] = await Promise.race([rollDice(1), sleep(7000).then(() => [C.randInt(1, 6)])])
     await sleep(900)
     scene.diceZoom = false
+    dice.shown = false
     seg = { steps, drink: d === 1 ? 'shot' : d }
     label = `🎲 ${d} · ${d === 1 ? tx('shot!', 'shot !') : tx(`${d} sips`, `${d} gorgées`)}`
   } else if (rng === 'double') {
@@ -371,6 +376,7 @@ async function roll(p: Player, rng: Rng, twice = false): Promise<number> {
     const [a, b] = await Promise.race([rollDice(2), sleep(7000).then(() => [C.randInt(1, 6), C.randInt(1, 6)])])
     await sleep(900)
     scene.diceZoom = false
+    dice.shown = false
     seg = doubleOutcome(a, b)
     label = `🎲 ${a} + ${b} = ${a + b}`
   } else if (rng === 'coin') {

@@ -47,6 +47,7 @@
       const z = Math.sin(a) * d
       if (!clear(x, z, gap)) continue
       if (tall && z > -1 && Math.abs(x) < 17) continue
+      if (tall && z < -4 && Math.abs(x) < 7) continue // inside the star's top point: it hid the tiles behind
       if (props.some((p) => Math.hypot(p.p[0] - x, p.p[2] - z) < gap * 0.9)) continue
       props.push({ name: names[Math.floor(rnd() * names.length)], p: [x, 0, z], r: rnd() * Math.PI * 2, s: scale[0] + rnd() * (scale[1] - scale[0]) })
       count--
@@ -91,14 +92,14 @@
   <T.PointLight bind:ref={lights[i]} position={[g[0], HW ? 0.5 : 1.8, g[2]]} color={HW ? '#ff7a1a' : '#ffb35a'} intensity={5} distance={6} decay={1.6} />
 {/each}
 
-<!-- The giant Christmas tree in the middle, with braziers -->
+<!-- The centrepiece, with braziers -->
 {#if HW}
   <!-- The crypt. Kenney pieces all sit at y=0: the roof goes on the 1-unit walls, the door on the front face. -->
   <Model name="crypt-large" position={[0, 0, -1.6]} scale={2.6} />
   <Model name="crypt-large-roof" position={[0, 2.6, -1.6]} scale={2.6} />
   <Model name="crypt-large-door" position={[0, 0, -1.6 + 1.2 * 2.6]} scale={2.6} />
 {:else}
-  <Model name="holiday/tree-decorated-snow" position={[0, 0, -1.6]} scale={4.2} />
+  <!-- No giant tree here: from the camera it hid the star's top point. Just the pile of presents. -->
   {#each [0, 1, 2, 3, 4, 5, 6, 7] as k}
     <Model name={['holiday/present-a-cube', 'holiday/present-b-round', 'holiday/present-a-rectangle', 'holiday/present-b-cube'][k % 4]} position={[Math.cos(k * 0.8 + 0.4) * 2.7, 0, -1.6 + Math.sin(k * 0.8 + 0.4) * 2.3]} rotation={k} scale={2.4} />
   {/each}
