@@ -12,6 +12,7 @@
   import CircleCheck from '@lucide/svelte/icons/circle-check'
   import CircleAlert from '@lucide/svelte/icons/circle-alert'
   import Tv from '@lucide/svelte/icons/tv'
+  import Bell from '@lucide/svelte/icons/bell'
 
   type G = Extract<Ask, { kind: 'game' }>
   let { q, done, live }: { q: G; done: (v: number, label: string) => void; live: (v: number, label?: string) => void } = $props()
@@ -73,6 +74,10 @@
   }
 
   // ─── blind ───
+  let hid = false
+  $effect(() => {
+    if (q.game === 'blind' && !hid && t >= 3000) (hid = true), live(0, '🙈 ?.??')
+  })
   function stopClock() {
     if (!playing) return
     const ms = Math.round(t)
@@ -97,18 +102,20 @@
   let showing = $state(false)
   let reached = 0
   const rnd = () => Math.floor(Math.random() * 4)
+  const BELLS_MAX = 8
   async function nextRound() {
-    seq = [...seq, rnd()]
+    seq = seq.length ? [...seq, rnd()] : [rnd(), rnd()] // start at two: one bell is no game
     input = 0
     showing = true
+    live(reached, `👀 ${seq.length}`)
     await sleep(600)
     for (const k of seq) {
       if (over) return
       lit = k
       buzz(20)
-      await sleep(Math.max(260, 560 - seq.length * 25))
+      await sleep(Math.max(240, 440 - seq.length * 25))
       lit = null
-      await sleep(160)
+      await sleep(120)
     }
     showing = false
   }
@@ -118,10 +125,11 @@
     setTimeout(() => lit === k && (lit = null), 160)
     if (seq[input] !== k) return finish(reached, String(reached))
     buzz(8)
-    if (++input === seq.length) {
+    if (++input < seq.length) progress(reached + input / seq.length, `${input}/${seq.length}`)
+    if (input === seq.length) {
       reached = seq.length
-      live(reached)
-      if (reached >= 12) return finish(reached)
+      live(reached, `✓ ${reached}`)
+      if (reached >= BELLS_MAX) return finish(reached)
       nextRound()
     }
   }
@@ -136,12 +144,13 @@
     let next = card
     while (next === card) next = 1 + Math.floor(Math.random() * 13)
     const right = up ? next > card : next < card
+    live(streak, `${LABEL(card)} ${up ? '▲' : '▼'}`)
     reveal = { next, right }
     buzz(right ? 15 : 120)
     await sleep(900)
     if (!right) return finish(streak)
     streak++
-    live(streak)
+    live(streak, `✓ ${streak}`)
     card = next
     reveal = null
     if (streak >= 10) finish(streak)
@@ -175,7 +184,7 @@
   })
 </script>
 
-<div class="mg {q.game}" class:dark={q.game === 'snowball' && playing && t < goAt}>
+<div class="mg" class:dark={q.game === 'snowball' && playing && t < goAt}>
   <header>
     <span class="icon">{q.icon}</span>
     <h1>{q.title}</h1>
@@ -225,10 +234,10 @@
       {:else}<strong>{tx('Wait for it…', 'Attends…')}</strong>{/if}
     </button>
   {:else if q.game === 'bells'}
-    <p class="score">{showing ? tx('Watch…', 'Regarde…') : `${input} / ${seq.length}`}</p>
+    <p class="score" class:word={showing}>{showing ? tx('Watch…', 'Regarde…') : `${input} / ${seq.length}`}</p>
     <div class="pads">
       {#each PADS as c, k}
-        <button class="pad" class:lit={lit === k} style="--p:{c}" disabled={showing} onpointerdown={() => pad(k)} aria-label={String(k + 1)}>🔔</button>
+        <button class="pad" class:lit={lit === k} style="--p:{c}" disabled={showing} onpointerdown={() => pad(k)} aria-label={String(k + 1)}><Bell size={56} strokeWidth={2} /></button>
       {/each}
     </div>
   {:else if q.game === 'guess'}
@@ -248,6 +257,7 @@
   .mg {
     position: fixed;
     inset: 0;
+    z-index: 30; /* above the pocket view and any question sheet */
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -255,7 +265,20 @@
     padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(20px + env(safe-area-inset-bottom, 0px));
     background: var(--ink);
     text-align: center;
+    overflow: hidden;
     transition: background 0.15s;
+  }
+  .mg > * {
+    flex-shrink: 0;
+  }
+  .mg > .big,
+  .mg > .sides,
+  .mg > .clock,
+  .mg > .axe,
+  .mg > .draw,
+  .mg > .pads {
+    flex-shrink: 1;
+    min-height: 0;
   }
   .mg.dark {
     background: #000;
@@ -322,6 +345,10 @@
     margin: 0;
     font: 800 56px / 1 var(--label);
     font-variant-numeric: tabular-nums;
+  }
+  .score.word {
+    font-size: 34px;
+    line-height: 56px;
   }
   .big {
     flex: 1;
@@ -413,20 +440,25 @@
   }
   .draw.go strong {
     color: var(--ink);
-    font-size: 40px;
+    font-size: clamp(26px, 8.5vw, 40px);
   }
   .go-icon {
     font-size: 140px;
   }
   .pads {
     flex: 1;
+    min-height: 0;
     width: 100%;
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 12px;
   }
   .pad {
+    display: grid;
+    place-items: center;
+    min-height: 0;
     border: 0;
+    color: var(--bone);
     border-radius: 28px;
     font-size: 54px;
     background: color-mix(in oklab, var(--p) 22%, var(--ink));

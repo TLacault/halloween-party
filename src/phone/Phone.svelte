@@ -72,7 +72,8 @@
   // ─── Answering ───
   let answered = $state(0)
   let lastPrompt = 0
-  const prompt = $derived(v?.prompt && v.prompt.id !== answered ? v.prompt : null)
+  // A finished minigame stays up (score, "watch the screen") until the game moves on.
+  const prompt = $derived(v?.prompt && (v.prompt.id !== answered || v.prompt.kind === 'game') ? v.prompt : null)
   $effect(() => {
     if (prompt && prompt.id !== lastPrompt) {
       lastPrompt = prompt.id

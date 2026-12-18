@@ -54,11 +54,6 @@ export function ask(pid: string, a: Ask, timeout = 0, onLive?: (v: number, label
 }
 
 /** The same kind of question to several phones at once (each may get its own). */
-export async function askAll(pids: string[], a: Ask | ((pid: string) => Ask), timeout = 0, onLive?: (pid: string, v: number, label?: string) => void) {
-  const answers = await Promise.all(pids.map((pid) => ask(pid, typeof a === 'function' ? a(pid) : a, timeout, onLive && ((v, l) => onLive(pid, v, l)))))
-  return new Map(pids.map((pid, i) => [pid, answers[i]]))
-}
-
 /** Drops whatever a phone is being asked (resolves it null). */
 export const cancel = (pid: string) => {
   for (const w of waiting.values()) if (w.pid === pid) w.done(null)

@@ -9,8 +9,8 @@ import {
 } from './rules'
 import { game, ui, scene, toast, byId, current, vehicle, crews, save, clearSave, rollDice, rng3d, type Tone, type LiveRow, type Hit } from './state.svelte'
 import { nextButton, nextButtonOr, type Btn } from './input'
-import { ask, askAll } from './phones.svelte'
-import type { Opt } from './protocol'
+import { ask } from './phones.svelte'
+import type { Ask, Opt } from './protocol'
 import { I } from './theme'
 import { sfx, setMood as audioMood, setTension } from './audio'
 import { say, speakable } from './voice.svelte'
@@ -459,7 +459,7 @@ async function playCard(card: Card, me: Player, kind: string, flavor?: string) {
 }
 
 // ─── Mini-games: everyone at once, each on their own phone ────────────────
-const GAME_MS: Record<Minigame, number> = { mash: 5000, alt: 6000, blind: 20000, axe: 15000, snowball: 9000, bells: 45000, guess: 45000 }
+const GAME_MS: Record<Minigame, number> = { mash: 5000, alt: 6000, blind: 20000, axe: 15000, snowball: 9000, bells: 25000, guess: 30000 }
 const COUNTDOWN = 3000
 
 /** How a phone's raw result ranks (higher is better) and reads on screen. */
@@ -610,9 +610,31 @@ async function hotOrnament(startWith: Player) {
   drink(loser, 'shot')
 }
 
-/** A card on screen while every phone answers something. */
+/** A card on screen while every phone answers something, with who has answered so far. */
 function asking(title: string, body: string, icon: string) {
-  ui.panel = { kind: 'card', title, body, icon: tr(icon), tone: 'party', flip: Math.random(), hint: tx('📱 Everyone answers on their phone', '📱 Tout le monde répond sur son téléphone') }
+  ui.panel = {
+    kind: 'card', title, body, icon: tr(icon), tone: 'party', flip: Math.random(), hint: tx('📱 Everyone answers on their phone', '📱 Tout le monde répond sur son téléphone'),
+    who: game.players.map((p) => ({ pid: p.id, mark: '' })),
+  }
+}
+/** askAll, ticking each player off on the screen's card as their answer lands. */
+async function askEveryone(a: Ask | ((pid: string) => Ask), timeout: number) {
+  const ids = game.players.map((p) => p.id)
+  const answers = await Promise.all(
+    ids.map((pid) =>
+      ask(pid, typeof a === 'function' ? a(pid) : a, timeout).then((v) => {
+        mark(pid, '✓')
+        sfx.tick()
+        return v
+      }),
+    ),
+  )
+  return new Map(ids.map((pid, i) => [pid, answers[i]]))
+}
+/** Sets what the screen shows under a player's face on the current card. */
+function mark(pid: string, m: string) {
+  const w = ui.panel?.kind === 'card' ? ui.panel.who?.find((x) => x.pid === pid) : undefined
+  if (w) w.mark = m
 }
 
 async function countReindeer() {
@@ -623,7 +645,9 @@ async function countReindeer() {
   ui.panel = { kind: 'bats', title, count, start: performance.now(), duration, reveal: false, seed: Math.random() }
   await sleep(duration + 800)
   asking(tx('How many?', 'Combien ?'), tx('Type how many you counted.', 'Tapez combien vous en avez compté.'), '🦌')
-  const guesses = await askAll(game.players.map((p) => p.id), { kind: 'number', title: tx('How many?', 'Combien ?'), icon: '🦌', min: 0, max: 60 }, 30000)
+  const guesses = await askEveryone({ kind: 'number', title: tx('How many?', 'Combien ?'), icon: '🦌', min: 0, max: 60 }, 30000)
+  for (const [pid, g] of guesses) mark(pid, g === null ? '—' : String(g))
+  await sleep(2200)
   ui.panel = { kind: 'bats', title, count, start: 0, duration, reveal: true, seed: 0 }
   sfx.gong()
   await sleep(1800)
@@ -649,8 +673,7 @@ async function vote() {
   readAloud(title, q)
   asking(title, `**${q}**\n${tx('Secret vote. One sip per vote against you.', 'Vote secret. Une gorgée par vote contre toi.')}`, '😈')
   sfx.gong()
-  const votes = await askAll(
-    game.players.map((p) => p.id),
+  const votes = await askEveryone(
     (pid) => ({ kind: 'player', title: q, icon: '😈', ids: game.players.filter((p) => p.id !== pid).map((p) => p.id) }),
     40000,
   )
@@ -674,8 +697,11 @@ async function neverHave() {
     const title = tx(`Never Have I Ever ${i + 1}/3`, `Je n'ai jamais ${i + 1}/3`)
     readAloud(title, n)
     asking(title, `**${n}**\n${tx('If you have: **drink 2 sips.**', 'Si tu l\'as fait : **bois 2 gorgées.**')}`, '🙊')
-    const did = await askAll(game.players.map((p) => p.id), { kind: 'choice', title: n, icon: '🙊', options: [{ icon: '🍺', label: tx('I have', 'Je l\'ai déjà fait') }, { icon: '😇', label: tx('Never', 'Jamais') }] }, 30000)
+    const did = await askEveryone({ kind: 'choice', title: n, icon: '🙊', options: [{ icon: '🍺', label: tx('I have', 'Je l\'ai déjà fait') }, { icon: '😇', label: tx('Never', 'Jamais') }] }, 30000)
     const guilty = game.players.filter((p) => did.get(p.id) === 0)
+    for (const [pid, v] of did) mark(pid, v === 0 ? '🍺' : v === 1 ? '😇' : '—')
+    sfx.boom()
+    await sleep(2600)
     ui.panel = null
     drink(guilty, 2, '🙊')
     await flush(guilty.length ? n : tx('Nobody? Really?', 'Personne ? Vraiment ?'), '🙊')
@@ -834,13 +860,13 @@ async function giftTile(p: Player) {
     const r = Math.max(0, (await play([p], 'bells'))[0])
     await announce({
       title: tx('The bells have spoken', 'Les grelots ont parlé'),
-      body: r >= 6
+      body: r >= 5
         ? tx(`You remembered **${r}**. +${r} gifts.`, `Tu en as retenu **${r}**. +${r} cadeaux.`)
         : tx(`You remembered **${r}**. +${r} gifts, and **3 sips** for the weak memory.`, `Tu en as retenu **${r}**. +${r} cadeaux, et **3 gorgées** pour la mémoire de poisson rouge.`),
-      icon: '🔔', tone: r >= 6 ? 'good' : 'bad',
+      icon: '🔔', tone: r >= 5 ? 'good' : 'bad',
     })
     gifts(p, r)
-    if (r < 6) drink(p, 3)
+    if (r < 5) drink(p, 3)
   } else if (trial === 'guess') {
     await announce({ title: tr(C.MINIGAMES.guess.title), body: tx(`Get **5 in a row** to win big. Every miss costs sips.\n${tr(C.MINIGAMES.guess.text)}`, `Enchaîne **5 bonnes réponses** pour gagner gros. Chaque erreur coûte des gorgées.\n${tr(C.MINIGAMES.guess.text)}`), icon: '🎁', sub: tileName('gift') })
     const [s] = await play([p], 'guess')

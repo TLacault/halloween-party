@@ -80,6 +80,18 @@
               <div class="choice b">{p.b}</div>
             </div>
           {/if}
+          {#if p.who}
+            <!-- Who has answered on their phone; then, when it's not secret, what they answered. -->
+            <ul class="who-strip">
+              {#each p.who as w (w.pid)}
+                {@const q = byId(w.pid)}
+                <li class:on={w.mark !== ''} style="--c:{q.color}">
+                  <span class="wf">{#if portraits[q.avatar]}<img src={portraits[q.avatar]} alt="" />{/if}</span>
+                  {#key w.mark}<b in:scale={{ start: 1.8, duration: 300, easing: backOut }}>{w.mark || '…'}</b>{/key}
+                </li>
+              {/each}
+            </ul>
+          {/if}
           {#if p.hint}<p class="hint">{p.hint}</p>{/if}
         </article>
         </div>
@@ -172,6 +184,45 @@
 {/if}
 
 <style>
+  .who-strip {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin: 14px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .who-strip li {
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+    opacity: 0.45;
+    transition: opacity 0.2s;
+  }
+  .who-strip li.on {
+    opacity: 1;
+  }
+  .wf {
+    width: clamp(40px, 3vw, 58px);
+    aspect-ratio: 1;
+    border-radius: 14px;
+    overflow: hidden;
+    background: color-mix(in oklab, var(--c) 30%, var(--ink));
+    box-shadow: 0 0 0 2px color-mix(in oklab, var(--c) 60%, transparent);
+  }
+  .who-strip li.on .wf {
+    box-shadow: 0 0 0 3px var(--c);
+  }
+  .wf img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .who-strip b {
+    font: 800 clamp(14px, 1vw, 20px) var(--label);
+    line-height: 1;
+  }
   .lost {
     position: fixed;
     z-index: 60;

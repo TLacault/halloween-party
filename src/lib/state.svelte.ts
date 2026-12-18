@@ -29,7 +29,7 @@ export type Panel =
   | { kind: 'rng'; title: string; who: string; done: boolean; outcome: string }
   | { kind: 'hits'; title?: string; icon?: string; items: Hit[] }
   | { kind: 'menu'; title: string; body: string; icon: string; options: { icon?: string; label: string; sub?: string; off?: boolean }[]; index: number }
-  | { kind: 'card'; title: string; body: string; icon: string; tone: Tone; sub?: string; a?: string; b?: string; flip?: number; hint?: string }
+  | { kind: 'card'; title: string; body: string; icon: string; tone: Tone; sub?: string; a?: string; b?: string; flip?: number; hint?: string; who?: { pid: string; mark: string }[] }
   | { kind: 'pick'; title: string; body: string; ids: string[]; index: number; icon: string; auto?: boolean }
   | { kind: 'timer'; title: string; body: string; icon: string; seconds: number; start: number }
   | { kind: 'hotskull'; title: string; category: string; holder: string; start: number; fuse: number; boom: boolean }
