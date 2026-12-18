@@ -1,3 +1,4 @@
+import { iconCanvas } from '../lib/icons'
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { clone as skeletonClone } from 'three/examples/jsm/utils/SkeletonUtils.js'
 import { Box3, CanvasTexture, SRGBColorSpace, Vector3, type Object3D, type Mesh } from 'three'
@@ -31,21 +32,14 @@ let height: Promise<number> | null = null
 const monsterHeight = () =>
   (height ??= cloneModel('character-vampire', true).then(({ object }) => new Box3().setFromObject(object).getSize(new Vector3()).y))
 
-const emojiCache = new Map<string, CanvasTexture>()
-/** Emoji (or text) drawn into a texture, for tile icons and dice. */
-export function emojiTexture(emoji: string, size = 256) {
+const iconCache = new Map<string, CanvasTexture>()
+/** A tile's icon engraved in dark ink, as a texture. */
+export function iconTexture(emoji: string, size = 256) {
   const key = emoji + size
-  if (emojiCache.has(key)) return emojiCache.get(key)!
-  const c = document.createElement('canvas')
-  c.width = c.height = size
-  const g = c.getContext('2d')!
-  g.font = `${size * 0.72}px "Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", sans-serif`
-  g.textAlign = 'center'
-  g.textBaseline = 'middle'
-  g.fillText(emoji, size / 2, size / 2 + size * 0.04)
-  const t = new CanvasTexture(c)
+  if (iconCache.has(key)) return iconCache.get(key)!
+  const t = new CanvasTexture(iconCanvas(emoji, '#120a1c', size, 2.6))
   t.colorSpace = SRGBColorSpace
-  emojiCache.set(key, t)
+  iconCache.set(key, t)
   return t
 }
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { ico } from '../lib/icons'
   import { I } from '../lib/theme'
   import { scale, fade } from 'svelte/transition'
   import { backOut } from 'svelte/easing'
@@ -53,7 +54,7 @@
 
 {#if lost.length}
   <div class="lost" transition:fade={{ duration: 200 }}>
-    📵 {lost.map((id) => byId(id).name).join(', ')} · {tx('phone disconnected. Press Space to answer for them.', 'téléphone déconnecté. Espace pour répondre à sa place.')}
+    {@html ico('📵')} {lost.map((id) => byId(id).name).join(', ')} · {tx('phone disconnected. Press Space to answer for them.', 'téléphone déconnecté. Espace pour répondre à sa place.')}
   </div>
 {/if}
 
@@ -65,13 +66,13 @@
         <div class="flipper" style="--t:{TONE[p.tone]}; --tilt:{((p.flip ?? 0.5) - 0.5) * 6}deg" out:scale={{ start: 0.9, duration: 160 }}>
         <div class="back" aria-hidden="true">
           {@render corners()}
-          <div class="sigil">{I.back}</div>
+          <div class="sigil">{@html ico(I.back)}</div>
         </div>
         <article class="card">
           {@render corners()}
-          {#if p.sub}<p class="sub">{p.sub}</p>{/if}
-          <div class="icon">{p.icon}</div>
-          <h1>{p.title}</h1>
+          {#if p.sub}<p class="sub">{@html ico(p.sub)}</p>{/if}
+          <div class="icon">{@html ico(p.icon)}</div>
+          <h1>{@html ico(p.title)}</h1>
           {#if splitCard(p.body, !!p.a).flavor}<p class="flavor">{splitCard(p.body, !!p.a).flavor}</p>{/if}
           <div class="body"><p>{@html md(splitCard(p.body, !!p.a).action)}</p></div>
           {#if p.a}
@@ -87,12 +88,12 @@
                 {@const q = byId(w.pid)}
                 <li class:on={w.mark !== ''} style="--c:{q.color}">
                   <span class="wf">{#if portraits[q.avatar]}<img src={portraits[q.avatar]} alt="" />{/if}</span>
-                  {#key w.mark}<b in:scale={{ start: 1.8, duration: 300, easing: backOut }}>{w.mark || '…'}</b>{/key}
+                  {#key w.mark}<b in:scale={{ start: 1.8, duration: 300, easing: backOut }}>{@html ico(w.mark || '…')}</b>{/key}
                 </li>
               {/each}
             </ul>
           {/if}
-          {#if p.hint}<p class="hint">{p.hint}</p>{/if}
+          {#if p.hint}<p class="hint">{@html ico(p.hint)}</p>{/if}
         </article>
         </div>
       </div>
@@ -101,17 +102,17 @@
         <div class="who">
           <div class="portrait">{#if portraits[p.player.avatar]}<img src={portraits[p.player.avatar]} alt="" />{/if}</div>
           <div>
-            <p class="your">{hasCrews() ? tx('at the reins', 'aux rênes') : tx('your turn', 'à toi')} · {p.player.stars} {I.star} · {p.player.gifts} {I.gift}{#if p.player.items.length} · {p.player.items.map((k) => ITEMS[k].icon).join(' ')}{/if}</p>
+            <p class="your">{hasCrews() ? tx('at the reins', 'aux rênes') : tx('your turn', 'à toi')} · {p.player.stars} {@html ico(I.star)} · {p.player.gifts} {@html ico(I.gift)}{#if p.player.items.length} · {@html ico(p.player.items.map((k) => ITEMS[k].icon).join(' '))}{/if}</p>
             <h1>{p.player.name}</h1>
           </div>
         </div>
-        <p class="hint">📱 {p.player.name} {tx('chooses on their phone', 'choisit sur son téléphone')}</p>
+        <p class="hint">{@html ico('📱')} {p.player.name} {tx('chooses on their phone', 'choisit sur son téléphone')}</p>
       </div>
     {:else if p.kind === 'pick'}
       <div class="scrim light" transition:fade={{ duration: 150 }}></div>
       <div class="pick" in:scale={{ start: 0.85, duration: 300, easing: backOut }} out:fade={{ duration: 120 }}>
-        <div class="icon sm">{p.icon}</div>
-        <h1>{p.title}</h1>
+        <div class="icon sm">{@html ico(p.icon)}</div>
+        <h1>{@html ico(p.title)}</h1>
         <p class="body">{@html md(p.body)}</p>
         <div class="people">
           {#each p.ids as id, i}
@@ -124,8 +125,8 @@
       {@const left = Math.max(0, p.seconds - (now - p.start) / 1000)}
       <div class="scrim" transition:fade={{ duration: 150 }}></div>
       <div class="timer" in:scale={{ start: 0.6, duration: 300, easing: backOut }} out:fade={{ duration: 150 }}>
-        <div class="icon">{p.icon}</div>
-        <h1>{p.title}</h1>
+        <div class="icon">{@html ico(p.icon)}</div>
+        <h1>{@html ico(p.title)}</h1>
         <p class="body">{@html md(p.body)}</p>
         <div class="count">{Math.ceil(left)}</div>
         <div class="fuse"><div style="width:{(left / p.seconds) * 100}%"></div></div>
@@ -141,10 +142,10 @@
             {#each teams as t, i}
               {@const sc = teamScore(game, t)}
               <li style="--c:{t.color}">
-                <span class="pos">{i === 0 ? '👑' : i === teams.length - 1 ? '🪨' : i + 1}</span>
+                <span class="pos">{@html ico(i === 0 ? '👑' : i === teams.length - 1 ? '🪨' : i + 1)}</span>
                 <span class="nm">{t.name}</span>
-                <span class="st">{crew(game, t).map((q) => `🍺 ${q.sips + q.shots * 3}`).join(' · ')}</span>
-                <span class="sl">{sc.stars} {I.star} · {sc.gifts} {I.gift}</span>
+                <span class="st">{@html ico(crew(game, t).map((q) => `🍺 ${q.sips + q.shots * 3}`).join(' · '))}</span>
+                <span class="sl">{sc.stars} {@html ico(I.star)} · {sc.gifts} {@html ico(I.gift)}</span>
               </li>
             {/each}
           </ol>
@@ -153,10 +154,10 @@
         <ol>
           {#each p.ranking as q, i}
             <li style="--c:{q.color}">
-              <span class="pos">{i === 0 ? '👑' : i === p.ranking.length - 1 ? '🪨' : i + 1}</span>
+              <span class="pos">{@html ico(i === 0 ? '👑' : i === p.ranking.length - 1 ? '🪨' : i + 1)}</span>
               <span class="nm">{q.name}</span>
-              <span class="st">🍺 {q.sips} · 🥃 {q.shots} · 🍻 {q.bottoms}</span>
-              <span class="sl">{q.stars} {I.star} · {q.gifts} {I.gift}</span>
+              <span class="st">{@html ico('🍺')} {q.sips} · {@html ico('🥃')} {q.shots} · {@html ico('🍻')} {q.bottoms}</span>
+              <span class="sl">{q.stars} {@html ico(I.star)} · {q.gifts} {@html ico(I.gift)}</span>
             </li>
           {/each}
         </ol>

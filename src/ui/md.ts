@@ -1,11 +1,13 @@
-/** Tiny markdown: escape, then **bold** and line breaks. Player names are user input, so escape first. */
+import { iconize } from '../lib/icons'
+
+/** Tiny markdown: escape, then **bold**, line breaks and icons. Player names are user input, so escape first. */
 export function md(s: string) {
-  return s
+  return iconize(s
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-    .replace(/\n/g, '<br>')
+    .replace(/\n/g, '<br>'))
 }
 
 /** Splits a card text into flavour (sentences with no **bold**) and action (the rest), and drops

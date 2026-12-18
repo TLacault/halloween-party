@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { ico } from '../lib/icons'
   import { HW } from '../lib/theme'
   import { scale, fade } from 'svelte/transition'
   import { backOut } from 'svelte/easing'
@@ -40,12 +41,12 @@
   {@const heat = 1 - left / p.fuse}
   {@const holder = byId(p.holder)}
   <div class="game" in:scale={{ start: 0.85, duration: 300, easing: backOut }}>
-    <p class="sub">{p.title} · {tx('say one, then pass it on your phone', 'dis-en un, puis passe-la sur ton téléphone')}</p>
+    <p class="sub">{@html ico(p.title)} · {tx('say one, then pass it on your phone', 'dis-en un, puis passe-la sur ton téléphone')}</p>
     <h1 class="cat">{p.category}</h1>
     {#if p.boom}
-      <div class="skull boom" in:scale={{ start: 0.3, duration: 400 }}>💥</div>
+      <div class="skull boom" in:scale={{ start: 0.3, duration: 400 }}>{@html ico('💥')}</div>
     {:else}
-      <div class="skull" style="--heat:{heat}; animation-duration:{Math.max(0.05, 0.5 - heat * 0.45)}s">💣</div>
+      <div class="skull" style="--heat:{heat}; animation-duration:{Math.max(0.05, 0.5 - heat * 0.45)}s">{@html ico('💣')}</div>
     {/if}
     {#key holder.id}<div class="holder" style="--c:{holder.color}" in:scale={{ start: 1.4, duration: 220 }}>{holder.name}</div>{/key}
   </div>
@@ -63,41 +64,41 @@
         {#if t > 0 && t < 1}
           <span
             class="bat"
-            style="left:{(b.fromLeft ? t : 1 - t) * 110 - 5}vw; top:{b.y0 + (b.y1 - b.y0) * t + Math.sin(t * 12 + b.wob) * 4}vh; font-size:{b.size}px; transform:scaleX({b.fromLeft ? -1 : 1})">🦌</span>
+            style="left:{(b.fromLeft ? t : 1 - t) * 110 - 5}vw; top:{b.y0 + (b.y1 - b.y0) * t + Math.sin(t * 12 + b.wob) * 4}vh; font-size:{b.size}px; transform:scaleX({b.fromLeft ? -1 : 1})">{@html ico('🦌')}</span>
         {/if}
       {/each}
     </div>
   {/if}
 {:else if p.kind === 'rng'}
   <!-- The object itself is 3D on the altar: only the label and the result here. -->
-  <div class="rng-top" in:fade={{ duration: 200 }}>{p.title || p.who}</div>
+  <div class="rng-top" in:fade={{ duration: 200 }}>{@html ico(p.title || p.who)}</div>
   {#if p.done}
-    <div class="rng-out" in:scale={{ start: 1.4, duration: 280, easing: backOut }}>{p.outcome}</div>
+    <div class="rng-out" in:scale={{ start: 1.4, duration: 280, easing: backOut }}>{@html ico(p.outcome)}</div>
   {/if}
 {:else if p.kind === 'hits'}
   <div class="game hits" in:scale={{ start: 0.85, duration: 280, easing: backOut }} out:fade={{ duration: 150 }}>
     {#if p.title}
-      <div class="htitle">{#if p.icon}<span>{p.icon}</span>{/if}{p.title}</div>
+      <div class="htitle">{#if p.icon}<span>{@html ico(p.icon)}</span>{/if}{@html ico(p.title)}</div>
     {/if}
     {#each p.items as h, i}
       {@const q = byId(h.pid)}
       <div class="hit {h.tone}" style="--c:{q.color}; animation-delay:{i * 90}ms">
         <span class="hface">{#if portraits[q.avatar]}<img src={portraits[q.avatar]} alt="" />{/if}</span>
         <span class="hname">{q.name}</span>
-        <span class="hwhat"><i>{h.icon}</i>{h.text}</span>
+        <span class="hwhat"><i>{@html ico(h.icon)}</i>{@html ico(h.text)}</span>
       </div>
     {/each}
   </div>
 {:else if p.kind === 'menu'}
   <div class="game menu" in:scale={{ start: 0.9, duration: 260, easing: backOut }}>
-    <div class="micon">{p.icon}</div>
-    <h1 class="mtitle">{p.title}</h1>
+    <div class="micon">{@html ico(p.icon)}</div>
+    <h1 class="mtitle">{@html ico(p.title)}</h1>
     <p class="mbody">{@html md(p.body)}</p>
     <ol class="options" class:grid={p.options.length > 6}>
       {#each p.options as o, i}
         <li class:on={i === p.index} class:off={o.off}>
-          <span class="oi">{o.icon}</span>
-          <span class="ol">{o.label}{#if o.sub}<small>{o.sub}</small>{/if}</span>
+          <span class="oi">{@html ico(o.icon)}</span>
+          <span class="ol">{@html ico(o.label)}{#if o.sub}<small>{@html ico(o.sub)}</small>{/if}</span>
         </li>
       {/each}
     </ol>
@@ -108,21 +109,21 @@
   {@const top = Math.max(1, ...p.rows.map((r) => r.progress))}
   {@const rows = p.done ? [...p.rows].sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99)) : p.rows}
   <div class="game" in:scale={{ start: 0.9, duration: 300, easing: backOut }}>
-    <p class="sub">{p.icon} {p.title}</p>
+    <p class="sub">{@html ico(p.icon)} {@html ico(p.title)}</p>
     {#if count > 0}
       <p class="rules">{@html md(p.text)}</p>
       {#key count}<div class="big count" in:scale={{ start: 1.8, duration: 400 }}>{count}</div>{/key}
-      <p class="hint">📱 {tx('On your phones!', 'Sur vos téléphones !')}</p>
+      <p class="hint">{@html ico('📱')} {tx('On your phones!', 'Sur vos téléphones !')}</p>
     {:else}
       <ol class="lanes" class:many={p.rows.length > 6}>
         {#each rows as r (r.pid)}
           {@const q = byId(r.pid)}
           <li class="lane" class:done={r.done} style="--c:{q.color}" animate:flip={{ duration: 400 }}>
-            <span class="lrank">{p.done ? (r.rank === 1 ? '🥇' : r.rank === 2 ? '🥈' : r.rank === 3 ? '🥉' : r.rank) : ''}</span>
+            <span class="lrank">{@html ico(p.done ? (r.rank === 1 ? '🥇' : r.rank === 2 ? '🥈' : r.rank === 3 ? '🥉' : r.rank) : '')}</span>
             <span class="hface">{#if portraits[q.avatar]}<img src={portraits[q.avatar]} alt="" />{/if}</span>
             <span class="lname">{q.name}</span>
             <span class="lbar"><i style="transform:scaleX({r.progress / top})"></i></span>
-            <span class="lval">{r.label || (r.done ? '' : '…')}</span>
+            <span class="lval">{@html ico(r.label || (r.done ? '' : '…'))}</span>
           </li>
         {/each}
       </ol>

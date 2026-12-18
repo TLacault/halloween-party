@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { ico } from '../lib/icons'
   import { I, HW, THEME, THEMES, setTheme } from '../lib/theme'
   import { game, lobby, loadSave, clearSave, scene } from '../lib/state.svelte'
   import { startAudio, sfx } from '../lib/audio'
@@ -75,7 +76,7 @@
     <p class="sub">{tx(`Round ${saved.round} of ${saved.rounds}`, `Tour ${saved.round} sur ${saved.rounds}`)} · {tx('next up', 'au tour de')} <strong>{saved.players[saved.turn]?.name}</strong></p>
     <ol>
       {#each ranking(saved.players) as p}
-        <li style="--c:{p.color}"><span class="dot"></span>{p.name}<b>{p.stars} {I.star} {p.gifts} {I.gift}</b></li>
+        <li style="--c:{p.color}"><span class="dot"></span>{p.name}<b>{p.stars} {@html ico(I.star)} {p.gifts} {@html ico(I.gift)}</b></li>
       {/each}
     </ol>
     <div class="actions">
@@ -115,10 +116,10 @@
     <div class="themes">
       {#each THEMES as th}
         <button class="theme" class:on={THEME === th.id} onclick={() => setTheme(th.id)}>
-          <span>{th.icon}</span>{th.name[settings.lang === 'fr' ? 1 : 0]}
+          <span>{@html ico(th.icon)}</span>{th.name[settings.lang === 'fr' ? 1 : 0]}
         </button>
       {/each}
-      <button class="theme soon" disabled><span>✨</span>{tx('More soon', 'Bientôt')}</button>
+      <button class="theme soon" disabled><span>{@html ico('✨')}</span>{tx('More soon', 'Bientôt')}</button>
     </div>
     <h2>{tx('Riders per sleigh', 'Joueurs par traîneau')}</h2>
     <div class="crews">
@@ -150,14 +151,14 @@
 
     <div class="status">
       <span class="pill" class:ok={spotify.ok && spotify.playing} title={spotify.error}>
-        ♪ {spotify.track ? spotify.track : tx('No music', 'Pas de musique')}
+        {@html ico('♪')} {spotify.track ? spotify.track : tx('No music', 'Pas de musique')}
       </span>
       <span class="pill" class:ok={voiceStatus.state === 'ready'}>
-        🗣 {voiceStatus.state === 'ready' ? tx('Narrator ready', 'Narrateur prêt') : voiceStatus.state === 'loading' ? `${Math.round(voiceStatus.progress * 100)} %` : tx('Browser voice', 'Voix navigateur')}
+        {@html ico('🗣')} {voiceStatus.state === 'ready' ? tx('Narrator ready', 'Narrateur prêt') : voiceStatus.state === 'loading' ? `${Math.round(voiceStatus.progress * 100)} %` : tx('Browser voice', 'Voix navigateur')}
       </span>
     </div>
     <div class="row">
-      <button class="ghost" onclick={() => (menu.open = true)}>⚙ {tx('Settings', 'Réglages')} <kbd>Esc</kbd></button>
+      <button class="ghost" onclick={() => (menu.open = true)}>{@html ico('⚙')} {tx('Settings', 'Réglages')} <kbd>Esc</kbd></button>
       <button class="ghost" onclick={() => (settings.lang = settings.lang === 'fr' ? 'en' : 'fr')}>{settings.lang === 'fr' ? 'EN' : 'FR'}</button>
     </div>
 

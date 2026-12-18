@@ -86,100 +86,6 @@ const PUNCH: Card[] = [
   },
 ]
 
-const TRUTHS: [string, string][] = [
-  ['What\'s the most embarrassing thing you\'ve done while drunk?', 'Le truc le plus gênant que tu aies fait bourré ?'],
-  ['Who here would help you hide a body, and who would call the cops?', 'Qui ici t\'aiderait à cacher un corps, et qui appellerait les flics ?'],
-  ['What was your last Google search? Read it out loud.', 'Ta dernière recherche Google ? Lis-la à voix haute.'],
-  ['Worst date you\'ve ever been on. Details.', 'Ton pire date. Avec les détails.'],
-  ['What\'s a red flag of yours that you know about and won\'t fix?', 'Un de tes red flags que tu connais et que tu ne corrigeras jamais ?'],
-  ['Have you ever stalked an ex\'s new partner online? How deep did you go?', 'T\'as déjà stalké le ou la nouvelle de ton ex ? Jusqu\'où ?'],
-  ['What\'s the pettiest reason you ever stopped talking to someone?', 'La raison la plus mesquine pour laquelle t\'as arrêté de parler à quelqu\'un ?'],
-  ['What\'s the biggest lie you\'ve told someone in this room?', 'Le plus gros mensonge que t\'aies dit à quelqu\'un ici ?'],
-  ['What\'s your most toxic trait in a relationship?', 'Ton trait le plus toxique en couple ?'],
-  ['Who was your last secret crush?', 'C\'était qui ton dernier crush secret ?'],
-  ['What\'s the weirdest place you\'ve ever hooked up?', 'L\'endroit le plus bizarre où t\'as conclu ?'],
-  ['What\'s the most money you\'ve wasted on something stupid?', 'Le plus d\'argent que t\'aies claqué pour un truc débile ?'],
-  ['What\'s a secret you\'ve never told your parents?', 'Un secret que tes parents ne connaissent pas ?'],
-  ['What\'s the worst thing you did at school or work and never got caught for?', 'Le pire truc que t\'aies fait au boulot ou en cours sans te faire choper ?'],
-  ['Have you ever ghosted someone? Why?', 'T\'as déjà ghosté quelqu\'un ? Pourquoi ?'],
-  ['What would your ex say is your worst quality?', 'Ton ex dirait quoi de ton pire défaut ?'],
-  ['What\'s the most unhinged text you\'ve sent drunk?', 'Le message le plus taré que t\'aies envoyé bourré ?'],
-  ['What\'s the last thing you lied about today?', 'Ton dernier mensonge de la journée ?'],
-  ['Body count: above or below the average of this room? Just say above or below.', 'Body count : au-dessus ou en dessous de la moyenne de la pièce ? Juste « au-dessus » ou « en dessous ».'],
-  ['Whose partner in your friend group do you secretly not like?', 'Le ou la partenaire de quel pote tu ne supportes pas en secret ?'],
-  ['What\'s something you pretended to like to impress someone?', 'Un truc que t\'as fait semblant d\'aimer pour impressionner quelqu\'un ?'],
-  ['What was your first impression of the person on your right?', 'Ta première impression de la personne à ta droite ?'],
-  ['What\'s the most embarrassing nickname you\'ve ever had?', 'Ton surnom le plus gênant ?'],
-  ['Have you ever been kicked out of somewhere? Where and why?', 'T\'as déjà été viré de quelque part ? Où et pourquoi ?'],
-  ['Which app on your phone would you hate most for us to scroll through?', 'Quelle appli de ton tel tu détesterais qu\'on fouille ?'],
-  ['If you had to date someone\'s sibling from this room, whose?', 'Si tu devais sortir avec le frère ou la sœur de quelqu\'un ici, qui ?'],
-  ['What\'s the longest you\'ve gone without showering?', 'Le plus longtemps que t\'aies tenu sans te doucher ?'],
-  ['What\'s a night you wish you could delete from your memory?', 'Une soirée que tu voudrais effacer de ta mémoire ?'],
-  ['Who here do you think is the worst kisser? You have to guess.', 'Qui ici embrasse le plus mal selon toi ? Tu dois deviner.'],
-  ['Most awkward moment with a friend\'s parent?', 'Ton moment le plus gênant avec les parents d\'un pote ?'],
-  ['Rank everyone here by who would survive a horror movie longest.', 'Classe tout le monde ici selon qui survivrait le plus longtemps dans un film d\'horreur.'],
-  ['What\'s the most childish thing you still do?', 'Le truc le plus gamin que tu fais encore ?'],
-  ['Who was your most cringe ex, and why did you date them?', 'Ton ex le plus gênant, et pourquoi t\'es sorti avec ?'],
-  ['What\'s your most irrational fear?', 'Ta peur la plus irrationnelle ?'],
-  ['What\'s the dumbest way you\'ve ever hurt yourself?', 'La façon la plus débile dont tu t\'es blessé ?'],
-  ['What rumour about you was actually true?', 'Quelle rumeur sur toi était en fait vraie ?'],
-]
-const DARES: [string, string][] = [
-  ['Read your **last sent text** out loud, no context.', 'Lis ton **dernier message envoyé** à voix haute, sans contexte.'],
-  ['Show the table the **7th photo** in your camera roll.', 'Montre à la table la **7e photo** de ta galerie.'],
-  ['Let the player on your left **post a story** of their choice on your Instagram (you can delete it in an hour).', 'Laisse le joueur à ta gauche **poster une story** de son choix sur ton Insta (tu peux la supprimer dans une heure).'],
-  ['Text your last contact **"I know what you did."** and don\'t explain until the game ends.', 'Envoie à ton dernier contact **« Je sais ce que t\'as fait. »** et n\'explique rien avant la fin de la partie.'],
-  ['Do your best **horror-movie scream**. Full volume.', 'Fais ton meilleur **cri de film d\'horreur**. À fond.'],
-  ['Talk in a **vampire accent** until your next turn.', 'Parle avec un **accent de vampire** jusqu\'à ton prochain tour.'],
-  ['Let the table **judge your recently played** on Spotify, out loud.', 'Laisse la table **juger tes écoutes récentes** sur Spotify, à voix haute.'],
-  ['Call someone not in this room and **sing them happy birthday**. It\'s not their birthday.', 'Appelle quelqu\'un qui n\'est pas là et **chante-lui joyeux anniversaire**. C\'est pas son anniversaire.'],
-  ['Do **10 push-ups** while the table counts.', 'Fais **10 pompes** pendant que la table compte.'],
-  ['Do an **impression** of someone in the room until someone guesses who.', 'Fais une **imitation** de quelqu\'un ici jusqu\'à ce qu\'on devine qui.'],
-  ['Let the table pick your **phone wallpaper** for the rest of the night.', 'Laisse la table choisir ton **fond d\'écran** pour le reste de la soirée.'],
-  ['Eat a spoonful of something from the kitchen that **the table picks**.', 'Mange une cuillère d\'un truc de la cuisine **choisi par la table**.'],
-  ['Tell a **30-second scary story** where someone in this room dies.', 'Raconte une **histoire d\'horreur de 30 secondes** où quelqu\'un ici meurt.'],
-  ['Send a voice message to your 3rd WhatsApp contact saying **"the ritual is tonight"**.', 'Envoie un vocal à ton 3e contact WhatsApp : **« le rituel, c\'est ce soir »**.'],
-  ['Put an **ice cube down your shirt** and let it melt.', 'Mets un **glaçon dans ton t-shirt** et laisse-le fondre.'],
-  ['Show everyone your **screen time** stats.', 'Montre à tout le monde ton **temps d\'écran**.'],
-  ['Let the table **change your WhatsApp name** for 24 hours.', 'Laisse la table **changer ton nom WhatsApp** pendant 24 h.'],
-  ['Speak in the **third person** until your next turn.', 'Parle de toi à la **troisième personne** jusqu\'à ton prochain tour.'],
-  ['Hold a **plank** for 40 seconds.', 'Tiens la **planche** pendant 40 secondes.'],
-  ['Let someone **draw on your arm** with a pen.', 'Laisse quelqu\'un **dessiner sur ton bras** au stylo.'],
-  ['Do your best **zombie walk** across the room and back.', 'Fais ta meilleure **démarche de zombie** jusqu\'au bout de la pièce et retour.'],
-  ['Read the **last message from your mum or dad** out loud.', 'Lis le **dernier message de ta mère ou ton père** à voix haute.'],
-  ['Show everyone your **last 3 used emojis** and explain them.', 'Montre tes **3 derniers emojis utilisés** et explique-les.'],
-  ['Let the table pick a song and **lip-sync the chorus** like you mean it.', 'Laisse la table choisir une chanson et **fais le refrain en playback** à fond.'],
-  ['Swap your **hoodie or jacket** with the player on your right until your next turn.', 'Échange ton **sweat ou ta veste** avec le joueur à ta droite jusqu\'à ton prochain tour.'],
-  ['Give a 20-second **TED talk** about your favourite snack.', 'Fais un **TED talk** de 20 secondes sur ton snack préféré.'],
-  ['Let the player on your right **scroll your Instagram explore page** for 10 seconds.', 'Laisse le joueur à ta droite **scroller ta page Explorer Insta** pendant 10 secondes.'],
-  ['Do your best **evil laugh**. The table rates it out of 10.', 'Fais ton meilleur **rire maléfique**. La table note sur 10.'],
-]
-const NEVER: [string, string][] = [
-  ['Never have I ever texted an ex after midnight.', 'Je n\'ai jamais écrit à un ex après minuit.'],
-  ['Never have I ever lied about my age.', 'Je n\'ai jamais menti sur mon âge.'],
-  ['Never have I ever slept through an exam or a work shift.', 'Je n\'ai jamais raté un exam ou le boulot parce que je dormais.'],
-  ['Never have I ever been caught sneaking in or out.', 'Je ne me suis jamais fait choper en faisant le mur.'],
-  ['Never have I ever cried at a movie in the cinema.', 'Je n\'ai jamais pleuré devant un film au cinéma.'],
-  ['Never have I ever pretended to be sick to skip something.', 'Je n\'ai jamais fait semblant d\'être malade pour esquiver un truc.'],
-  ['Never have I ever gone through someone\'s phone.', 'Je n\'ai jamais fouillé le téléphone de quelqu\'un.'],
-  ['Never have I ever kissed someone in this room.', 'Je n\'ai jamais embrassé quelqu\'un dans cette pièce.'],
-  ['Never have I ever thrown up in public.', 'Je n\'ai jamais vomi en public.'],
-  ['Never have I ever had a crush on a friend\'s partner.', 'Je n\'ai jamais craqué sur le ou la partenaire d\'un pote.'],
-  ['Never have I ever been on a dating app date.', 'Je n\'ai jamais fait de date Tinder.'],
-  ['Never have I ever said "I love you" without meaning it.', 'Je n\'ai jamais dit « je t\'aime » sans le penser.'],
-  ['Never have I ever woken up not knowing where I was.', 'Je ne me suis jamais réveillé sans savoir où j\'étais.'],
-  ['Never have I ever stalked someone\'s Instagram back to 2016.', 'Je n\'ai jamais stalké un Insta jusqu\'en 2016.'],
-  ['Never have I ever lost my phone on a night out.', 'Je n\'ai jamais perdu mon tel en soirée.'],
-  ['Never have I ever faked laughing at a joke I didn\'t get.', 'Je n\'ai jamais fait semblant de rire à une blague que j\'avais pas comprise.'],
-  ['Never have I ever been scared by a horror movie for more than a week.', 'Je n\'ai jamais eu peur plus d\'une semaine après un film d\'horreur.'],
-  ['Never have I ever skinny dipped.', 'Je ne me suis jamais baigné tout nu.'],
-  ['Never have I ever lied in this game.', 'Je n\'ai jamais menti pendant ce jeu.'],
-  ['Never have I ever had a one-night stand.', 'Je n\'ai jamais eu de coup d\'un soir.'],
-  ['Never have I ever drunk-ordered food I regretted.', 'Je n\'ai jamais commandé à manger bourré en le regrettant.'],
-  ['Never have I ever forgotten someone\'s name right after hearing it.', 'Je n\'ai jamais oublié un prénom juste après l\'avoir entendu.'],
-  ['Never have I ever believed in ghosts.', 'Je n\'ai jamais cru aux fantômes.'],
-  ['Never have I ever gotten a tattoo I regret.', 'Je n\'ai jamais fait un tatouage que je regrette.'],
-]
 const CATEGORIES: [string, string][] = [
   ['Horror movies', 'Films d\'horreur'], ['Horror movie villains', 'Méchants de films d\'horreur'], ['Things in a graveyard', 'Choses dans un cimetière'],
   ['Halloween costumes', 'Déguisements d\'Halloween'], ['Cocktails', 'Cocktails'], ['Words that rhyme with "tomb"', 'Mots qui riment avec « tombe »'],
@@ -188,30 +94,6 @@ const CATEGORIES: [string, string][] = [
   ['Words starting with Z', 'Mots qui commencent par Z'], ['Ways to die in a horror movie', 'Façons de mourir dans un film d\'horreur'], ['Video games', 'Jeux vidéo'],
   ['Car brands', 'Marques de voiture'], ['Things that are orange', 'Choses orange'], ['Fast-food chains', 'Chaînes de fast-food'], ['Countries in Europe', 'Pays d\'Europe'],
   ['Cheeses', 'Fromages'], ['Dating app red flags', 'Red flags sur Tinder'], ['Board games', 'Jeux de société'], ['French singers', 'Chanteurs français'],
-]
-const PAIR_CHALLENGES: typeof C.PAIR_CHALLENGES = [
-  { kind: 'duel', icon: '👁️', title: ['Staring Contest', 'Concours de regard'], text: ['**{a}** and **{b}**, eyes locked, 30 cm apart. First to laugh, blink or look away loses.', '**{a}** et **{b}**, les yeux dans les yeux, à 30 cm. Le premier qui rit, cligne ou détourne le regard perd.'] },
-  { kind: 'duel', icon: '🤫', title: ['Don\'t Smile', 'Interdit de sourire'], text: ['**{a}** tries to make **{b}** smile without touching. 20 seconds. Then swap.', '**{a}** doit faire sourire **{b}** sans le toucher. 20 secondes. Puis on inverse.'] },
-  { kind: 'duel', icon: '✋', title: ['Hand Slap', 'Tape-main'], text: ['**{a}** and **{b}**, palms against palms. Slap the other\'s hands before they pull away. Best of 3.', '**{a}** et **{b}**, paumes contre paumes. Tape les mains de l\'autre avant qu\'il les retire. En 3 manches.'] },
-  { kind: 'do', icon: '🥂', title: ['Arm in Arm', 'Bras dessus, bras dessous'], text: ['**{a}** and **{b}** link arms and drink **3 sips** together, eyes locked.', '**{a}** et **{b}** croisent les bras et boivent **3 gorgées** ensemble, les yeux dans les yeux.'] },
-  { kind: 'do', icon: '💬', title: ['A Secret in the Dark', 'Un secret dans le noir'], text: ['**{a}** whispers something true about **{b}** in their ear. Nobody else hears. **{b}** decides if it counts.', '**{a}** chuchote un truc vrai sur **{b}** à son oreille. Personne d\'autre n\'entend. **{b}** décide si ça compte.'] },
-  { kind: 'do', icon: '🪦', title: ['Bound Spirits', 'Esprits liés'], text: ['**{a}** and **{b}** sit side by side until the next round. Whenever one drinks, the other drinks too.', '**{a}** et **{b}** s\'assoient côte à côte jusqu\'au prochain tour. Quand l\'un boit, l\'autre boit aussi.'] },
-  { kind: 'do', icon: '🌹', title: ['Honest Compliment', 'Compliment sincère'], text: ['**{a}** and **{b}**, one honest compliment each, looking at each other. No jokes allowed.', '**{a}** et **{b}**, un compliment sincère chacun, en se regardant. Interdit de plaisanter.'] },
-  { kind: 'do', icon: '🔄', title: ['Swap Your Poison', 'Échange de poison'], text: ['**{a}** and **{b}** swap drinks until the next round.', '**{a}** et **{b}** échangent leur verre jusqu\'au prochain tour.'] },
-  { kind: 'do', icon: '👉', title: ['On Three', 'À trois'], text: ['On three, **{a}** and **{b}** point at whoever in this room they\'d rather be stuck in a haunted house with. Everyone else watches.', 'À trois, **{a}** et **{b}** pointent la personne de la pièce avec qui ils préféreraient être coincés dans une maison hantée. Les autres regardent.'] },
-  { kind: 'do', icon: '💃', title: ['Danse Macabre', 'Danse macabre'], text: ['**{a}** and **{b}** slow dance for 15 seconds. The dead are watching.', '**{a}** et **{b}** dansent un slow pendant 15 secondes. Les morts regardent.'] },
-]
-const CLOSE_TRUTHS: [string, string][] = [
-  ['Who in this room has the best smile?', 'Qui dans cette pièce a le plus beau sourire ?'],
-  ['Who here would you go into a haunted house with, just the two of you?', 'Avec qui ici irais-tu dans une maison hantée, seul à seul ?'],
-  ['If you had to share a coffin with someone here, who?', 'Si tu devais partager un cercueil avec quelqu\'un ici, qui ?'],
-  ['Has anyone here ever made you blush? Who?', 'Quelqu\'un ici t\'a déjà fait rougir ? Qui ?'],
-  ['Who here would you watch horror movies with all night?', 'Avec qui ici tu regarderais des films d\'horreur toute la nuit ?'],
-  ['Who here would you like to get to know better?', 'Qui ici aimerais-tu mieux connaître ?'],
-  ['Who here would you save first from a zombie?', 'Qui ici sauverais-tu en premier face à un zombie ?'],
-  ['Whose texts do you answer the fastest, in this room?', 'Dans cette pièce, à qui tu réponds le plus vite par message ?'],
-  ['Who here gives the best hugs?', 'Qui ici fait les meilleurs câlins ?'],
-  ['Who here would you dress up with in a duo costume?', 'Avec qui ici ferais-tu un déguisement en duo ?'],
 ]
 
 // ─── Narrator: Dracula ───────────────────────────────────────────────────────
@@ -272,12 +154,7 @@ const swap = <T,>(a: T[], b: T[]) => a.splice(0, a.length, ...b)
 export function applyHalloween() {
   const onScreen = C.PUNCH.filter((c) => (c.title as [string, string])[0] === 'Coin of Fate' || (c.title as [string, string])[0] === 'D20 of Kramptus')
   swap(C.PUNCH, [...PUNCH, ...onScreen])
-  swap(C.TRUTHS, TRUTHS)
-  swap(C.DARES, DARES)
-  swap(C.NEVER, NEVER)
   swap(C.CATEGORIES, CATEGORIES)
-  swap(C.PAIR_CHALLENGES, PAIR_CHALLENGES)
-  swap(C.CLOSE_TRUTHS, CLOSE_TRUTHS)
   Object.assign(C.say, say)
   Object.assign(C.EVENT_INTRO, EVENT_INTRO)
   Object.assign(C.MINIGAMES, MINIGAMES)

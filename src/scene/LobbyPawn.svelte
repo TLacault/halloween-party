@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { ico } from '../lib/icons'
   // One monster in the setup lineup: spotlit in its colour, rises from the grave when summoned,
   // emotes when its phone changes it. The tombstone nameplate under it is plain HTML.
   import { T, useTask } from '@threlte/core'
@@ -84,8 +85,8 @@
 <HTML position={[position[0], 0, position[2] + 0.4]} center zIndexRange={[50, 10]}>
   <div class="plate" data-ui style="--c:{entry.color}" class:ready={entry.ready} class:away={phones.online[entry.id] === false}>
     <span class="name">{entry.name || '…'}</span>
-    <span class="state">{phones.online[entry.id] === false ? `📵 ${tx('away', 'absent')}` : entry.ready ? `✓ ${tx('ready', 'prêt')}` : tx('getting ready…', 'se prépare…')}</span>
-    <button class="x" onclick={remove} aria-label={tx('Remove', 'Retirer')}>✕</button>
+    <span class="state">{@html ico(phones.online[entry.id] === false ? `📵 ${tx('away', 'absent')}` : entry.ready ? `✓ ${tx('ready', 'prêt')}` : tx('getting ready…', 'se prépare…'))}</span>
+    <button class="x" onclick={remove} aria-label={tx('Remove', 'Retirer')}>{@html ico('✕')}</button>
   </div>
 </HTML>
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { ico } from '../lib/icons'
   // The phone: join the game, then a quiet pocket view of your stats. It only asks for attention
   // (vibrates, takes the full screen) when the game needs your answer.
   import { onMount } from 'svelte'
@@ -213,7 +214,7 @@
       <section class="panel">
         <h2><Backpack size={15} /> {tx('Your bag', 'Ton sac')} <em>{m.items.length}/3</em></h2>
         {#each m.items as it}
-          <div class="item"><span class="itile">{it.icon}</span><div><b>{it.name}</b><small>{it.text}</small></div></div>
+          <div class="item"><span class="itile">{@html ico(it.icon)}</span><div><b>{it.name}</b><small>{@html ico(it.text)}</small></div></div>
         {/each}
         <p class="note">{tx('Use them at the start of your turn.', 'À utiliser au début de ton tour.')}</p>
       </section>
@@ -247,22 +248,22 @@
       {:else}
         <div class="sheet" class:urgent={prompt.kind === 'ok' && prompt.urgent} style="--c:{m.color}; --bg:url(/phone/bg-{HW ? 'halloween' : 'xmas'}.webp)" transition:fly={{ y: 80, duration: 260 }}>
           <div class="ask">
-            {#if prompt.icon}<div class="aicon">{prompt.icon}</div>{/if}
-            <h1>{prompt.title}</h1>
+            {#if prompt.icon}<div class="aicon">{@html ico(prompt.icon)}</div>{/if}
+            <h1>{@html ico(prompt.title)}</h1>
             {#if prompt.body}<p class="body">{@html md(prompt.body)}</p>
             {:else if prompt.kind === 'ok'}<p class="body onscreen"><Tv size={18} /> {tx("It's on the big screen", 'Tout est sur le grand écran')}</p>{/if}
           </div>
           <div class="answers">
             {#if prompt.kind === 'ok'}
-              <button class="cta" onclick={() => answer(prompt, 1)}>{#if prompt.urgent}<Hand size={22} />{/if} {prompt.label}</button>
+              <button class="cta" onclick={() => answer(prompt, 1)}>{#if prompt.urgent}<Hand size={22} />{/if} {@html ico(prompt.label)}</button>
             {:else if prompt.kind === 'choice'}
               {@const heads = groups(prompt.options)}
               <div class="options" class:grid={prompt.grid}>
                 {#each prompt.options as o, i}
                   {#if heads[i]}<h2 class="group">{heads[i]}</h2>{/if}
                   <button class="option" disabled={o.off} onclick={() => answer(prompt, i)}>
-                    {#if o.icon}<span class="oi">{o.icon}</span>{/if}
-                    <span class="ol"><b>{o.label}</b>{#if o.sub}<small>{o.sub}</small>{/if}</span>
+                    {#if o.icon}<span class="oi">{@html ico(o.icon)}</span>{/if}
+                    <span class="ol"><b>{@html ico(o.label)}</b>{#if o.sub}<small>{@html ico(o.sub)}</small>{/if}</span>
                   </button>
                 {/each}
               </div>

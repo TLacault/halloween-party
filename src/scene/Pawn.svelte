@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { ico } from '../lib/icons'
   import { T, useTask } from '@threlte/core'
   import { HTML } from '@threlte/extras'
   import { AnimationMixer, Group, LoopOnce, type AnimationAction, type Object3D } from 'three'
@@ -84,7 +85,7 @@
     <div class="tag" class:on={isTurn} class:hl={highlighted} style="--c:{player.color}">
       <span class="name">{player.name}</span>
       {#if player.effects.length}
-        <span class="fx">{player.effects.map((e) => e.label?.split(' ')[0] ?? '').join('')}</span>
+        <span class="fx">{@html ico(player.effects.map((e) => e.label?.split(' ')[0] ?? '').join(''))}</span>
       {/if}
     </div>
   </HTML>

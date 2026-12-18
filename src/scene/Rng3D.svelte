@@ -9,6 +9,7 @@
   import { rng3d } from '../lib/state.svelte'
   import { ALTAR } from '../lib/layout'
   import { WHEEL, cardLabel } from '../lib/rules'
+  import { iconCanvas } from '../lib/icons'
   const SEG = 360 / WHEEL.length // degrees per roulette segment
   import { tx } from '../lib/settings.svelte'
 
@@ -22,7 +23,6 @@
     t.anisotropy = 8
     return t
   }
-  const EMOJI = '"Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", sans-serif'
 
   // ─── coin ───
   const coinFace = (emoji: string, label: string) =>
@@ -42,8 +42,7 @@
       g.stroke()
       g.textAlign = 'center'
       g.textBaseline = 'middle'
-      g.font = `220px ${EMOJI}`
-      g.fillText(emoji, 256, 230)
+      g.drawImage(iconCanvas(emoji, '#5a3a00', 200, 2.4), 156, 130)
       g.fillStyle = '#5a3a00'
       g.font = '800 64px Unbounded, sans-serif'
       g.fillText(label, 256, 400)
@@ -81,8 +80,8 @@
       g.fillStyle = i % 2 || seg.drink === 'shot' || seg.gifts ? '#fff' : '#3a0a12'
       g.font = '800 96px Unbounded, sans-serif'
       g.fillText(String(seg.steps), 0, -360)
-      g.font = `72px ${EMOJI}`
-      g.fillText(seg.drink === 'shot' ? '🥃' : seg.drink ? '🍺' : seg.gifts ? '🎁' : '', 0, -230)
+      const mark = seg.drink === 'shot' ? '🥃' : seg.drink ? '🍺' : seg.gifts ? '🎁' : ''
+      if (mark) g.drawImage(iconCanvas(mark, g.fillStyle as string, 84, 2.6), -42, -272)
       g.restore()
     }
     g.fillStyle = '#ffc531'
@@ -105,10 +104,7 @@
       g.lineTo(i + 512, 512)
       g.stroke()
     }
-    g.font = `150px ${EMOJI}`
-    g.textAlign = 'center'
-    g.textBaseline = 'middle'
-    g.fillText('🎄', 180, 260)
+    g.drawImage(iconCanvas('🎄', '#fbf7ee', 180, 2.4), 90, 170)
   })
   const cardFace = $derived(
     canvas(360, 512, (g) => {

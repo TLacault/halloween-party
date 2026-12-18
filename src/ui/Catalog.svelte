@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { ico } from '../lib/icons'
   // Every card and challenge in the game, for the current theme and language (Esc → Cards).
   import * as C from '../lib/content'
   import { tr, tx } from '../lib/settings.svelte'
@@ -26,16 +27,16 @@
 </script>
 
 {#each SECTIONS as s}
-  <h3>{s.icon} {s.title} <small>{s.cards.length}</small></h3>
+  <h3>{@html ico(s.icon)} {@html ico(s.title)} <small>{s.cards.length}</small></h3>
   <div class="grid">
     {#each s.cards as c}
-      <article><span>{c.icon}</span><div><b>{c.title}</b><p>{@html md(c.text)}</p></div></article>
+      <article><span>{@html ico(c.icon)}</span><div><b>{@html ico(c.title)}</b><p>{@html md(c.text)}</p></div></article>
     {/each}
   </div>
 {/each}
 {#each LISTS as l}
   <details>
-    <summary>{l.title} <small>{l.items.length}</small></summary>
+    <summary>{@html ico(l.title)} <small>{l.items.length}</small></summary>
     <ul>{#each l.items as it}<li>{@html md(it)}</li>{/each}</ul>
   </details>
 {/each}

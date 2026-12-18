@@ -60,3 +60,12 @@ strong {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Inline icons from src/lib/icons.ts: sit on the text line like a glyph. */
+svg.ic {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.14em;
+  flex-shrink: 0;
+}

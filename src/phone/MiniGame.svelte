@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { ico } from '../lib/icons'
   // A minigame running on this phone only. Three seconds to get ready, then play; the raw result goes
   // back to the game (taps, ms, a streak…), which ranks everyone. Progress is sent as it happens so the
   // big screen can show the race.
@@ -186,8 +187,8 @@
 
 <div class="mg" class:dark={q.game === 'snowball' && playing && t < goAt}>
   <header>
-    <span class="icon">{q.icon}</span>
-    <h1>{q.title}</h1>
+    <span class="icon">{@html ico(q.icon)}</span>
+    <h1>{@html ico(q.title)}</h1>
   </header>
 
   {#if t < 0}
@@ -201,7 +202,7 @@
     </div>
   {:else if q.game === 'mash'}
     <p class="score">{count}</p>
-    <button class="big" onpointerdown={tap}>{q.icon}</button>
+    <button class="big" onpointerdown={tap}>{@html ico(q.icon)}</button>
     <div class="timer"><i style="transform:scaleX({1 - t / q.duration})"></i></div>
   {:else if q.game === 'alt'}
     <p class="score">{count}</p>
@@ -230,7 +231,7 @@
     </button>
   {:else if q.game === 'snowball'}
     <button class="draw" class:go={t >= goAt} onpointerdown={draw}>
-      {#if t >= goAt}<span class="go-icon">{q.icon}</span><strong>{tx('NOW!', 'MAINTENANT !')}</strong>
+      {#if t >= goAt}<span class="go-icon">{@html ico(q.icon)}</span><strong>{tx('NOW!', 'MAINTENANT !')}</strong>
       {:else}<strong>{tx('Wait for it…', 'Attends…')}</strong>{/if}
     </button>
   {:else if q.game === 'bells'}

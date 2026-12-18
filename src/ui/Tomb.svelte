@@ -1,17 +1,14 @@
 <script lang="ts">
   import { I } from '../lib/theme'
-  // One scoreboard row: portrait, name, and the two numbers that decide the game (stars, gifts)
-  // as big chips readable from the couch. Drinks and items are the small line underneath.
+  // One scoreboard row: portrait, name, stars, gifts. Drinks, items and effects live on the phones.
+  import { ico } from '../lib/icons'
   import { Tween } from 'svelte/motion'
   import { cubicOut } from 'svelte/easing'
   import { fade, scale } from 'svelte/transition'
-  import { ITEMS } from '../lib/content'
-  import { tx } from '../lib/settings.svelte'
   import type { Player } from '../lib/rules'
   import { portraits } from '../scene/portraits.svelte'
-  import { crews } from '../lib/state.svelte'
 
-  let { p, rank, turn }: { p: Player; rank: number; turn: boolean } = $props()
+  let { p, turn }: { p: Player; turn: boolean } = $props()
 
   const shown = new Tween(p.gifts, { duration: 700, easing: cubicOut })
   let deltas = $state<{ id: number; d: number }[]>([])
@@ -30,143 +27,76 @@
 </script>
 
 <div class="row" class:turn style="--c:{p.color}">
-  {#if turn}<span class="driver" in:scale={{ start: 0.6, duration: 260 }}>{crews() ? `${I.ride} ${tx('driving', 'aux rênes')}` : tx('playing', 'joue')}</span>{/if}
-  <div class="face">
-    {#if portraits[p.avatar]}<img src={portraits[p.avatar]} alt="" />{/if}
-    <span class="rank">{rank}</span>
-  </div>
-  <div class="who">
-    <span class="name">{p.name}</span>
-    <span class="meta">
-      <b>🍺 {p.sips}</b>{#if p.shots}<b>🥃 {p.shots}</b>{/if}{#if p.bottoms}<b>🍻 {p.bottoms}</b>{/if}
-      {#each p.items as k}<b class="item">{ITEMS[k].icon}</b>{/each}
-      {#each p.effects as e}<b class="fx">{e.label}</b>{/each}
-    </span>
-  </div>
-  <div class="chips">
-    {#key p.stars}<span class="chip star" in:scale={{ start: 1.8, duration: 450 }}><i>{I.star}</i>{p.stars}</span>{/key}
-    <span class="chip gift"><i>{I.gift}</i>{Math.round(shown.current)}</span>
-  </div>
+  <div class="face">{#if portraits[p.avatar]}<img src={portraits[p.avatar]} alt="" />{/if}</div>
+  <span class="name">{p.name}</span>
+  <span class="n star">{@html ico(I.star)}{#key p.stars}<b in:scale={{ start: 1.8, duration: 450 }}>{p.stars}</b>{/key}</span>
+  <span class="n gift">{@html ico(I.gift)}<b>{Math.round(shown.current)}</b></span>
   {#each deltas as d (d.id)}
     <span class="delta" class:neg={d.d < 0} out:fade={{ duration: 200 }}>{d.d > 0 ? '+' : ''}{d.d}</span>
   {/each}
 </div>
 
 <style>
+  /* Frosted glass tinted with the player's colour: just who, and the two numbers that decide the game. */
   .row {
     position: relative;
     display: grid;
-    grid-template-columns: auto 1fr auto;
+    grid-template-columns: auto 1fr auto auto;
     align-items: center;
-    gap: 12px;
-    padding: 10px 12px 10px 10px;
-    border-radius: 18px;
-    background: linear-gradient(90deg, color-mix(in oklab, var(--c) 22%, var(--ink-2)), color-mix(in oklab, var(--ink-2) 80%, transparent));
-    box-shadow: inset 5px 0 0 var(--c), 0 8px 20px rgba(0, 0, 0, 0.35);
-    transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s;
+    gap: 10px;
+    padding: 6px 14px 6px 6px;
+    border-radius: 999px;
+    background: linear-gradient(120deg, color-mix(in oklab, var(--c) 30%, transparent), color-mix(in oklab, var(--c) 10%, transparent));
+    backdrop-filter: blur(14px) saturate(1.4);
+    -webkit-backdrop-filter: blur(14px) saturate(1.4);
+    border: 1px solid color-mix(in oklab, var(--c) 45%, rgba(255, 255, 255, 0.15));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 8px 24px rgba(0, 0, 0, 0.25);
+    transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), background 0.3s, box-shadow 0.3s;
   }
   .row.turn {
-    transform: translateX(8px) scale(1.05);
-    box-shadow: inset 5px 0 0 var(--c), 0 0 0 3px var(--c), 0 0 40px color-mix(in oklab, var(--c) 50%, transparent);
-  }
-  .driver {
-    position: absolute;
-    top: -11px;
-    right: 14px;
-    padding: 3px 10px;
-    border-radius: 999px;
-    background: var(--c);
-    color: var(--ink);
-    font: 800 clamp(10px, 0.7vw, 13px) var(--label);
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
+    transform: translateX(8px) scale(1.04);
+    background: linear-gradient(120deg, color-mix(in oklab, var(--c) 62%, transparent), color-mix(in oklab, var(--c) 28%, transparent));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 0 32px color-mix(in oklab, var(--c) 55%, transparent);
   }
   .face {
-    position: relative;
-    width: clamp(48px, 3.4vw, 68px);
+    width: clamp(36px, 2.5vw, 50px);
     aspect-ratio: 1;
     border-radius: 50%;
-    background: radial-gradient(circle at 50% 35%, color-mix(in oklab, var(--c) 60%, #fff 10%), color-mix(in oklab, var(--c) 35%, var(--ink)));
-    box-shadow: 0 0 0 3px var(--c);
+    overflow: hidden;
+    background: color-mix(in oklab, var(--c) 45%, var(--ink));
   }
   .face img {
     width: 100%;
     height: 100%;
-    border-radius: 50%;
     object-fit: cover;
   }
-  .rank {
-    position: absolute;
-    left: -6px;
-    top: -6px;
-    display: grid;
-    place-items: center;
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
-    background: var(--bone);
-    color: var(--ink);
-    font: 800 12px var(--label);
-  }
-  .who {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-    gap: 4px;
-  }
   .name {
-    font: 800 clamp(15px, 1.15vw, 23px) / 1.05 var(--label);
-    text-transform: uppercase;
-    color: var(--c);
+    min-width: 0;
+    font: 800 clamp(14px, 1.05vw, 21px) / 1 var(--label);
+    color: #fff;
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .meta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 8px;
-    font-size: clamp(12px, 0.8vw, 15px);
-    color: var(--bone-dim);
-  }
-  .meta b {
-    font-weight: 600;
-  }
-  .meta .fx {
-    padding: 0 6px;
-    border-radius: 6px;
-    background: rgba(255, 255, 255, 0.1);
-    color: var(--bone);
-  }
-  .chips {
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-  }
-  .chip {
-    display: flex;
+  .n {
+    display: inline-flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 6px;
-    min-width: 3.6em;
-    padding: 3px 10px 3px 7px;
-    border-radius: 999px;
-    font: 800 clamp(16px, 1.3vw, 26px) / 1 var(--label);
+    gap: 4px;
+    font: 800 clamp(15px, 1.15vw, 23px) / 1 var(--label);
     font-variant-numeric: tabular-nums;
+    color: #fff;
   }
-  .chip i {
-    font-style: normal;
-    font-size: 0.8em;
+  .n :global(svg) {
+    width: 0.85em;
+    height: 0.85em;
   }
-  .star {
-    background: #2a2108;
-    border: 2px solid #ffd23f;
+  .star :global(svg) {
     color: #ffd23f;
-    box-shadow: 0 0 14px rgba(255, 210, 63, 0.35);
+    filter: drop-shadow(0 0 6px rgba(255, 210, 63, 0.6));
   }
   .gift {
-    background: rgba(255, 255, 255, 0.12);
-    color: var(--bone);
+    opacity: 0.85;
   }
   .delta {
     position: absolute;

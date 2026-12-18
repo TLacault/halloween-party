@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { ico } from '../lib/icons'
   import { flip } from 'svelte/animate'
   import { fly } from 'svelte/transition'
   import { game, ui, current, crews as hasCrews } from '../lib/state.svelte'
@@ -23,21 +24,21 @@
 </script>
 
 <aside class="rail left">
-  <h2>{tx('Ranking', 'Classement')} <small>⭐ {tx('then', 'puis')} 🎁</small></h2>
+  <h2>{tx('Ranking', 'Classement')} <small>{@html ico(I.star)} {tx('then', 'puis')} {@html ico(I.gift)}</small></h2>
   {#if crews}
     <ol>
       {#each teams as t, i (t.id)}
         {@const sc = teamScore(game, t)}
         <li class="crew" style="--c:{t.color}" animate:flip={{ duration: 500 }}>
-          <div class="crewhead"><span>{i + 1}. {t.name}</span><b>{sc.stars} {I.star} · {sc.gifts} {I.gift}</b></div>
-          {#each crew(game, t) as p (p.id)}<Tomb {p} rank={ranked.indexOf(p) + 1} turn={p.id === turnId} />{/each}
+          <div class="crewhead"><span>{i + 1}. {t.name}</span><b>{sc.stars} {@html ico(I.star)} · {sc.gifts} {@html ico(I.gift)}</b></div>
+          {#each crew(game, t) as p (p.id)}<Tomb {p} turn={p.id === turnId} />{/each}
         </li>
       {/each}
     </ol>
   {:else}
     <ol>
       {#each ranked as p, i (p.id)}
-        <li animate:flip={{ duration: 500 }}><Tomb {p} rank={i + 1} turn={p.id === turnId} /></li>
+        <li animate:flip={{ duration: 500 }}><Tomb {p} turn={p.id === turnId} /></li>
       {/each}
     </ol>
   {/if}
@@ -49,7 +50,7 @@
     <span class="round">{tx('Round', 'Tour')} {Math.min(game.round, game.rounds)} / {game.rounds}</span>
     <div class="bar"><div style="transform:scaleX({time.frac})"></div></div>
   </div>
-  <div class="mood mood-{game.mood}">{MOOD[game.mood].icon} {MOOD[game.mood].label}</div>
+  <div class="mood mood-{game.mood}">{@html ico(MOOD[game.mood].icon)} {@html ico(MOOD[game.mood].label)}</div>
 
   {#if spotify.track}
     <div class="music">
@@ -64,7 +65,7 @@
 
 <div class="toasts">
   {#each ui.toasts.filter((t) => !t.pid) as t (t.id)}
-    <div class="toast" style="--c:{t.color}" in:fly={{ x: 60, duration: 300 }} out:fly={{ y: -20, duration: 300 }} animate:flip={{ duration: 300 }}>{t.text}</div>
+    <div class="toast" style="--c:{t.color}" in:fly={{ x: 60, duration: 300 }} out:fly={{ y: -20, duration: 300 }} animate:flip={{ duration: 300 }}>{@html ico(t.text)}</div>
   {/each}
 </div>
 

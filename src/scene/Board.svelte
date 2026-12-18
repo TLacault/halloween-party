@@ -4,7 +4,7 @@
   import { BOARD, TILE_INFO } from '../lib/rules'
   import { tiles, curve } from '../lib/layout'
   import { game } from '../lib/state.svelte'
-  import { emojiTexture } from './models'
+  import { iconTexture } from './models'
   import { starGeometry, pumpkin, pickup } from './xmas'
   import { HW } from '../lib/theme'
 
@@ -85,7 +85,7 @@
     </T.Mesh>
     <T.Mesh bind:ref={icons[i]} rotation.x={-Math.PI / 2} position.y={0.2}>
       <T.PlaneGeometry args={[0.9, 0.9]} />
-      <T.MeshBasicMaterial map={emojiTexture(info.icon)} transparent depthWrite={false} toneMapped={false} />
+      <T.MeshBasicMaterial map={iconTexture(info.icon)} transparent depthWrite={false} toneMapped={false} />
     </T.Mesh>
   </T.Group>
 {/each}

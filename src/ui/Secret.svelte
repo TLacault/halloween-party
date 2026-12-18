@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { ico } from '../lib/icons'
   // Deliberately dull and unreadable from the couch: colour dots and monsters, no names, a fake technical title.
   // Click two dots to link or unlink them. Ctrl+Shift+Y or Esc closes.
   import { secret, togglePair, isPair, norm } from '../lib/secret.svelte'
@@ -25,7 +26,7 @@
     <p class="t">sync · spectre v0.3</p>
     <div class="dots">
       {#each people as p}
-        <button class="dot" class:sel={first === p.name} style="--c:{p.color}" title={p.name} onclick={() => tap(p.name)}>{p.icon}</button>
+        <button class="dot" class:sel={first === p.name} style="--c:{p.color}" title={p.name} onclick={() => tap(p.name)}>{@html ico(p.icon)}</button>
       {/each}
     </div>
     <div class="links">
@@ -33,7 +34,7 @@
         {@const pa = byName(a)}
         {@const pb = byName(b)}
         {#if pa && pb}
-          <button class="link" onclick={() => togglePair(a, b)} title="✕">
+          <button class="link" onclick={() => togglePair(a, b)} title="x">
             <span style="--c:{pa.color}"></span>–<span style="--c:{pb.color}"></span>
           </button>
         {/if}

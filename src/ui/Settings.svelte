@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { ico } from '../lib/icons'
   import { fade, scale } from 'svelte/transition'
   import { backOut } from 'svelte/easing'
   import { settings, menu, persist, tx, type Gfx } from '../lib/settings.svelte'
@@ -62,7 +63,7 @@
 
     <nav>
       {#each TABS as [id, label]}
-        <button class:on={tab === id} onclick={() => (tab = id)}>{label}</button>
+        <button class:on={tab === id} onclick={() => (tab = id)}>{@html ico(label)}</button>
       {/each}
     </nav>
 
@@ -71,8 +72,8 @@
         <div class="row">
           <span class="label">{tx('Language', 'Langue')}</span>
           <div class="seg">
-            <button class:on={settings.lang === 'fr'} onclick={() => (settings.lang = 'fr')}>🇫🇷 Français</button>
-            <button class:on={settings.lang === 'en'} onclick={() => (settings.lang = 'en')}>🇬🇧 English</button>
+            <button class:on={settings.lang === 'fr'} onclick={() => (settings.lang = 'fr')}>Français</button>
+            <button class:on={settings.lang === 'en'} onclick={() => (settings.lang = 'en')}>English</button>
           </div>
         </div>
         <div class="row">
@@ -107,7 +108,7 @@
       {:else if tab === 'audio'}
         {#each [['master', tx('Master', 'Général')], ['sfx', tx('Sound effects', 'Effets sonores')], ['ambient', tx('Spooky ambience', 'Ambiance')], ['voice', tx('Narrator', 'Narrateur')]] as [k, label]}
           <label class="row">
-            <span class="label">{label}</span>
+            <span class="label">{@html ico(label)}</span>
             <input type="range" min="0" max="1" step="0.05" bind:value={settings[k as 'master']} />
             <span class="val">{Math.round(settings[k as 'master'] * 100)}</span>
           </label>
@@ -141,14 +142,14 @@
         <Catalog />
       {:else if tab === 'music'}
         <div class="music">
-          {#if spotify.art}<img src={spotify.art} alt="" />{:else}<div class="noart">♪</div>{/if}
+          {#if spotify.art}<img src={spotify.art} alt="" />{:else}<div class="noart">{@html ico('♪')}</div>{/if}
           <div class="col">
             <strong>{spotify.track || tx('Nothing playing', 'Rien en lecture')}</strong>
             <span class="note">{spotify.artist || spotify.error || tx('Open Spotify on this computer', 'Ouvre Spotify sur cet ordinateur')}</span>
             <div class="seg">
-              <button onclick={previous} aria-label="Previous">⏮</button>
-              <button onclick={toggle} aria-label="Play/pause">{spotify.playing ? '⏸' : '▶'}</button>
-              <button onclick={skip} aria-label="Next">⏭</button>
+              <button onclick={previous} aria-label="Previous">{@html ico('⏮')}</button>
+              <button onclick={toggle} aria-label="Play/pause">{@html ico(spotify.playing ? '⏸' : '▶')}</button>
+              <button onclick={skip} aria-label="Next">{@html ico('⏭')}</button>
             </div>
           </div>
         </div>
