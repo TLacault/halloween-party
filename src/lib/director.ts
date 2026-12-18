@@ -7,7 +7,7 @@ import {
   drinkLabel, placeStar, ranking, resolveDrink, scatterPiles, steal as stealRule, tickRound, walk, crew, teamRanking,
   type Drink, type Item, type Mood, type Player, type Rng, type Segment, type Team,
 } from './rules'
-import { game, ui, scene, toast, byId, current, vehicle, crews, save, clearSave, rollDice, dice, rng3d, type Tone, type LiveRow, type Hit } from './state.svelte'
+import { game, ui, scene, toast, byId, current, vehicle, crews, save, clearSave, rollDice, tossCoin, dice, rng3d, type Tone, type LiveRow, type Hit } from './state.svelte'
 import { nextButton, nextButtonOr, type Btn } from './input'
 import { ask } from './phones.svelte'
 import type { Ask, Opt } from './protocol'
@@ -317,20 +317,24 @@ async function teleport(pos: number, v = vehicle()) {
 }
 
 // ─── On-screen randomizers ─────────────────────────────────────────────────
-const SPIN_MS = { coin: 2400, wheel: 4200, card: 1800, d20: 2600 }
+const SPIN_MS = { wheel: 4200, card: 2600, d20: 2600 }
 
-/** The 3D coin, roulette, card or d20 on the altar. The camera zooms in, the result shows underneath. */
-async function showRng(type: 'coin' | 'wheel' | 'card' | 'd20', value: number, outcome: string, who = current().name, title = '', suit?: (typeof SUITS)[number]) {
+/** The 3D coin, roulette, card or d20 on the altar. The camera zooms in, the result shows underneath.
+ *  The coin is real physics: `value` is ignored and the face it lands on is returned (1 = heads). */
+async function showRng(type: 'coin' | 'wheel' | 'card' | 'd20', value: number, outcome: string | ((v: number) => string), who = current().name, title = '', suit?: (typeof SUITS)[number]) {
   await flush()
   scene.diceZoom = true
   await sleep(600)
-  Object.assign(rng3d, { type, value, suit: suit ?? '♥', start: performance.now(), duration: SPIN_MS[type] })
-  ui.panel = { kind: 'rng', title, who, done: false, outcome }
+  ui.panel = { kind: 'rng', title, who, done: false, outcome: '' }
   sfx.dice()
-  const ticker = setInterval(() => sfx.tick(), type === 'wheel' ? 140 : 220)
-  await sleep(SPIN_MS[type])
-  clearInterval(ticker)
-  ;(ui.panel as { done: boolean }).done = true
+  if (type === 'coin') value = (await Promise.race([tossCoin(), sleep(9000).then(() => Math.random() < 0.5)])) ? 1 : 0
+  else {
+    Object.assign(rng3d, { type, value, suit: suit ?? '♥', start: performance.now(), duration: SPIN_MS[type] })
+    const ticker = setInterval(() => sfx.tick(), type === 'wheel' ? 140 : 220)
+    await sleep(SPIN_MS[type])
+    clearInterval(ticker)
+  }
+  Object.assign(ui.panel as { done: boolean; outcome: string }, { done: true, outcome: typeof outcome === 'function' ? outcome(value) : outcome })
   sfx.gong()
   await sleep(500)
   await nextButtonOr(2200)
@@ -338,13 +342,11 @@ async function showRng(type: 'coin' | 'wheel' | 'card' | 'd20', value: number, o
   rng3d.type = null
   scene.diceZoom = false
   await sleep(300)
+  return value
 }
 
-async function coin(title: string) {
-  const heads = Math.random() < 0.5
-  await showRng('coin', heads ? 1 : 0, heads ? tx('Heads', 'Face') : tx('Tails', 'Pile'), current().name, title)
-  return heads
-}
+const face = (v: number) => (v ? tx('Heads', 'Face') : tx('Tails', 'Pile'))
+const coin = async (title: string) => (await showRng('coin', 0, face, current().name, title)) === 1
 async function d20(title: string) {
   const n = C.randInt(1, 20)
   await showRng('d20', n, n === 20 ? tx('NATURAL 20', '20 NATUREL') : n === 1 ? tx('NATURAL 1', '1 NATUREL') : String(n), current().name, title)
@@ -380,9 +382,8 @@ async function roll(p: Player, rng: Rng, twice = false): Promise<number> {
     seg = doubleOutcome(a, b)
     label = `🎲 ${a} + ${b} = ${a + b}`
   } else if (rng === 'coin') {
-    const heads = Math.random() < 0.5
+    const heads = (await showRng('coin', 0, (v) => `${face(v)} · ${segText(coinOutcome(!!v))}`, p.name)) === 1
     seg = coinOutcome(heads)
-    await showRng('coin', heads ? 1 : 0, `${heads ? tx('Heads', 'Face') : tx('Tails', 'Pile')} · ${segText(seg)}`, p.name)
   } else if (rng === 'wheel') {
     const i = C.randInt(0, WHEEL.length - 1)
     seg = WHEEL[i]

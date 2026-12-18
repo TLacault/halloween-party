@@ -1,13 +1,17 @@
 <script lang="ts">
   // The coin, the roulette, the card and the d20, in 3D on the altar where the dice roll.
-  // The result is decided by the director first; each object is animated so it lands on it.
+  // The coin is real physics and reports the face it lands on. For the others the director decides
+  // first and each object is animated to land on it: the roulette lies on the ground under a
+  // top-down camera, the card flies out of one of the presents around the altar.
   import { T, useTask } from '@threlte/core'
+  import { RigidBody, Collider } from '@threlte/rapier'
+  import type { RigidBody as RB } from '@dimforge/rapier3d-compat'
   import {
     CanvasTexture, CylinderGeometry, Float32BufferAttribute, IcosahedronGeometry, MeshStandardMaterial, Quaternion,
     SRGBColorSpace, Vector3, type Group, type Mesh,
   } from 'three'
-  import { rng3d } from '../lib/state.svelte'
-  import { ALTAR } from '../lib/layout'
+  import { rng3d, settleCoin } from '../lib/state.svelte'
+  import { ALTAR, ALTAR_PRESENTS } from '../lib/layout'
   import { WHEEL, cardLabel } from '../lib/rules'
   import { iconCanvas } from '../lib/icons'
   const SEG = 360 / WHEEL.length // degrees per roulette segment
@@ -54,7 +58,9 @@
   ]
   // Cylinder caps map UVs sideways: turn each face so it reads upright once the coin stands.
   for (const [m, r] of [[coinMats[1], Math.PI / 2], [coinMats[2], -Math.PI / 2]] as const) (m.map!.center.set(0.5, 0.5), (m.map!.rotation = r), m.map!.repeat.set(-1, 1))
-  const coinGeo = new CylinderGeometry(0.9, 0.9, 0.14, 48)
+  const COIN_R = 0.55
+  const COIN_H = 0.08
+  const coinGeo = new CylinderGeometry(COIN_R, COIN_R, COIN_H, 48)
 
   // ─── roulette ───
   const wheelTex = canvas(1024, 1024, (g) => {
@@ -208,7 +214,30 @@
   const spinAxis = new Vector3(1, 0.3, 0.6).normalize()
   const qSpin = new Quaternion()
 
-  let coin: Mesh | undefined = $state()
+  // ─── coin physics: tossed spinning, read once it lies still ───
+  let coinBody: RB | null = null
+  let calm = 0
+  function toss(rb: RB) {
+    coinBody = rb
+    calm = 0
+    rb.setLinvel({ x: (Math.random() - 0.5) * 1.2, y: 9 + Math.random() * 2, z: -0.4 + Math.random() * 0.6 }, true)
+    rb.setAngvel({ x: 22 + Math.random() * 14, y: (Math.random() - 0.5) * 3, z: (Math.random() - 0.5) * 6 }, true)
+  }
+  const up = new Vector3()
+  const q = new Quaternion()
+
+  // ─── card: out of a present, never the same one twice in a row ───
+  const ORIGIN: [number, number] = [ALTAR[0], ALTAR[2] - 0.2] // this group's position
+  let lastGift = -1
+  let gift = $state<[number, number] | null>(null)
+  $effect(() => {
+    if (rng3d.type !== 'card' || !ALTAR_PRESENTS.length) return void (gift = null)
+    void rng3d.start
+    let i = lastGift
+    while (i === lastGift) i = Math.floor(Math.random() * ALTAR_PRESENTS.length)
+    lastGift = i
+    gift = [ALTAR_PRESENTS[i][0] - ORIGIN[0], ALTAR_PRESENTS[i][1] - ORIGIN[1]]
+  })
   let wheel: Mesh | undefined = $state()
   let card: Group | undefined = $state()
   let die: Mesh | undefined = $state()
@@ -218,15 +247,35 @@
     if (!rng3d.type) return
     const k = Math.min(1, (performance.now() - rng3d.start) / rng3d.duration)
     const e = ease(k)
-    if (coin && rng3d.type === 'coin') {
-      // Ends standing up, tilted toward the camera, the winning face out.
-      coin.position.y = 1.4 + Math.sin(Math.PI * k) * 2.6
-      coin.rotation.x = e * (Math.PI * 2 * 7 + 0.8 + (rng3d.value ? 0 : Math.PI))
+    if (coinBody && rng3d.type === 'coin') {
+      const v = coinBody.linvel()
+      const w = coinBody.angvel()
+      calm = Math.hypot(v.x, v.y, v.z) < 0.03 && Math.hypot(w.x, w.y, w.z) < 0.05 ? calm + 1 : 0
+      if (calm > 20) {
+        const r = coinBody.rotation()
+        const y = up.set(0, 1, 0).applyQuaternion(q.set(r.x, r.y, r.z, r.w)).y
+        if (Math.abs(y) < 0.8 && performance.now() - rng3d.start < 8000) {
+          // Standing on its edge: tip it over.
+          coinBody.applyImpulse({ x: 0, y: 0.15, z: 0 }, true)
+          coinBody.applyTorqueImpulse({ x: 0.01, y: 0, z: 0.006 }, true)
+          calm = 0
+        } else {
+          const b = coinBody
+          coinBody = null
+          settleCoin(y > 0)
+        }
+      }
     }
     if (wheel && rng3d.type === 'wheel') wheel.rotation.z = e * (Math.PI * 2 * 5) + ((rng3d.value * SEG + SEG / 2) * Math.PI) / 180
     if (card && rng3d.type === 'card') {
-      card.position.y = 0.2 + e * 1.3
-      card.rotation.y = Math.PI * (1 - e) * 3
+      // Rises out of its present face down, then flies to the middle and turns over.
+      const [gx, gz] = gift ?? [0, 0.4]
+      const rise = ease(Math.min(1, k / 0.35))
+      const fly = ease(Math.max(0, (k - 0.35) / 0.65))
+      card.position.set(gx * (1 - fly), 0.4 + rise * 1.4 + fly * -0.2, gz + (0.6 - gz) * fly)
+      card.scale.setScalar(0.35 + rise * 0.4 + fly * 0.25)
+      card.rotation.y = Math.PI * 3 * (1 - fly) // back first, face last
+      card.rotation.x = -0.55 * fly - 0.2 * (1 - fly)
     }
     if (die && rng3d.type === 'd20') {
       qSpin.setFromAxisAngle(spinAxis, (1 - e) * Math.PI * 7)
@@ -238,9 +287,17 @@
 
 <T.Group position={[ALTAR[0], 0, ALTAR[2] - 0.2]}>
   {#if rng3d.type === 'coin'}
-    <T.Mesh bind:ref={coin} geometry={coinGeo} material={coinMats} castShadow />
+    {#key rng3d.start}
+      <T.Group position={[0, 0.9, 0.8]}>
+        <RigidBody type="dynamic" ccd oncreate={toss}>
+          <Collider shape="cylinder" args={[COIN_H / 2, COIN_R]} mass={0.15} friction={0.6} restitution={0.35} />
+          <T.Mesh geometry={coinGeo} material={coinMats} castShadow />
+        </RigidBody>
+      </T.Group>
+    {/key}
   {:else if rng3d.type === 'wheel'}
-    <T.Group position.y={1.35} rotation.x={-0.6} scale={0.78}>
+    <!-- lying on the ground; the camera looks straight down at it (CameraRig) -->
+    <T.Group position.y={0.24} rotation.x={-Math.PI / 2} scale={0.95}>
       <T.Mesh bind:ref={wheel} castShadow>
         <T.CircleGeometry args={[1.6, 64]} />
         <T.MeshStandardMaterial map={wheelTex} roughness={0.5} />

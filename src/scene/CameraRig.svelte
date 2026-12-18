@@ -1,7 +1,7 @@
 <script lang="ts">
   import { T, useTask } from '@threlte/core'
   import { CatmullRomCurve3, Vector3, type PerspectiveCamera } from 'three'
-  import { game, scene } from '../lib/state.svelte'
+  import { game, scene, rng3d } from '../lib/state.svelte'
   import { sleighAt, ALTAR } from '../lib/layout'
 
   let cam: PerspectiveCamera | undefined = $state()
@@ -37,6 +37,10 @@
     if (!game.started) {
       wantPos.copy(SETUP_POS)
       wantLook.copy(SETUP_LOOK)
+    } else if (scene.diceZoom && rng3d.type === 'wheel') {
+      // The roulette lies on the ground: look straight down so it sits in the middle of the screen.
+      wantLook.set(ALTAR[0], 0, ALTAR[2] - 0.2)
+      wantPos.set(ALTAR[0], 5.6, ALTAR[2] + 0.6)
     } else if (scene.diceZoom) {
       wantLook.set(ALTAR[0], 0.3, ALTAR[2])
       wantPos.set(ALTAR[0], 6.5, ALTAR[2] + 6.5)

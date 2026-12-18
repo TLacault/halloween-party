@@ -44,9 +44,16 @@ export function pawnSpot(tile: number, slot: number, crowd: number): [number, nu
   return [c.x + Math.cos(a) * r, c.y, c.z + Math.sin(a) * r]
 }
 
-/** Dice land on the stone altar at the front of the island. */
-// On the skull, the altar sits in the nose cavity.
-export const ALTAR: [number, number, number] = HW ? [0, 0, 4.4] : [0, 0, 2.7]
+/** Where the dice, coin, roulette and cards land. Christmas: the centre of the star; the skull: its nose cavity. */
+export const ALTAR: [number, number, number] = HW ? [0, 0, 4.4] : [0, 0, -1.2]
+/** Christmas: the presents piled around the altar, on its back half so the camera keeps a clear view.
+ *  The drawn card comes out of one of them. [x, z, model, yaw] */
+export const ALTAR_PRESENTS: [number, number, string, number][] = HW
+  ? []
+  : Array.from({ length: 9 }, (_, k) => {
+      const a = Math.PI * (0.92 + (k / 8) * 1.16) // from left, round the back, to right
+      return [ALTAR[0] + Math.cos(a) * 3.25, ALTAR[2] + Math.sin(a) * 2.9, ['present-a-cube', 'present-b-round', 'present-a-rectangle', 'present-b-cube'][k % 4], k * 1.7]
+    })
 
 /** Where the sleigh is drawn right now (it glides between tiles). The camera and spotlight follow it. */
 export const sleighAt = new Vector3(tiles[0].x, tiles[0].y, tiles[0].z)

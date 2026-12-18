@@ -4,7 +4,7 @@
   import Model from './Model.svelte'
   import { tiles, SKULL_FEATURES as SK } from '../lib/layout'
   import { Shape } from 'three'
-  import { ALTAR } from '../lib/layout'
+  import { ALTAR, ALTAR_PRESENTS } from '../lib/layout'
   import { seeded } from './models'
   import { HW } from '../lib/theme'
   import { game } from '../lib/state.svelte'
@@ -66,6 +66,22 @@
   }
   scatter(['rocks-tall', 'trunk', 'trunk-long', 'rocks'], n(12), 8, 13, 1.4, [1.2, 1.8], true)
 
+  function place(name: string, x: number, z: number, s: number, gap: number) {
+    if (!clear(x, z, gap) || props.some((p) => Math.hypot(p.p[0] - x, p.p[2] - z) < gap * 0.9)) return
+    props.push({ name, p: [x, 0, z], r: rnd() * Math.PI * 2, s })
+  }
+  // Along the road: small trees just outside it, red-and-white candy canes just inside (Christmas).
+  tiles.forEach((t, i) => {
+    if (lite ? i % 6 : i % 3) return
+    const out = Math.atan2(t.z + 0.6, t.x)
+    const tree = HW ? (i % 2 ? 'pine' : 'pine-crooked') : `holiday/tree-snow-${'abc'[i % 3]}`
+    place(tree, t.x + Math.cos(out) * 1.35, t.z + Math.sin(out) * 1.35, HW ? 0.9 + rnd() * 0.3 : 1 + rnd() * 0.35, 0.95)
+    if (!HW && i % 6 === 3) place('holiday/candy-cane-red', t.x - Math.cos(out) * 1.15, t.z - Math.sin(out) * 1.15, 2 + rnd() * 0.4, 0.85)
+  })
+  // A wall of big trees behind the star's top point, where the ground was empty.
+  for (let k = 0; k < (lite ? 7 : 14); k++)
+    place(HW ? 'pine' : `holiday/tree-snow-${'abc'[k % 3]}`, -13 + (k / ((lite ? 7 : 14) - 1)) * 26 + (rnd() - 0.5) * 1.5, -16.5 - rnd() * 5 - (k % 2) * 1.5, HW ? 3.6 + rnd() * 1.2 : 3.8 + rnd() * 1.4, 2)
+
   // A few lanterns carry flickering warm lights.
   const glows = (
     [[-11.5, 0.5, 5.2], [10.4, 0.5, -3.8], [-4.2, 0.5, -5.2], [11.5, 0.5, 4.4], [-11, 0.5, -1], [3.2, 0.5, -5]] as [number, number, number][]
@@ -100,8 +116,8 @@
   <Model name="crypt-large-door" position={[0, 0, -1.6 + 1.2 * 2.6]} scale={2.6} />
 {:else}
   <!-- No giant tree here: from the camera it hid the star's top point. Just the pile of presents. -->
-  {#each [0, 1, 2, 3, 4, 5, 6, 7] as k}
-    <Model name={['holiday/present-a-cube', 'holiday/present-b-round', 'holiday/present-a-rectangle', 'holiday/present-b-cube'][k % 4]} position={[Math.cos(k * 0.8 + 0.4) * 2.7, 0, -1.6 + Math.sin(k * 0.8 + 0.4) * 2.3]} rotation={k} scale={2.4} />
+  {#each ALTAR_PRESENTS as [x, z, name, yaw]}
+    <Model name={`holiday/${name}`} position={[x, 0, z]} rotation={yaw} scale={2.4} />
   {/each}
 {/if}
 {#each [[-2.4, 1.6], [2.4, 1.6]] as [x, z]}

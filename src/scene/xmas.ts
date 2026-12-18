@@ -3,6 +3,7 @@ import {
   BoxGeometry, CanvasTexture, CatmullRomCurve3, ConeGeometry, CylinderGeometry, DodecahedronGeometry, ExtrudeGeometry, Group, Mesh,
   MeshStandardMaterial, RepeatWrapping, SRGBColorSpace, Shape, SphereGeometry, TorusGeometry, TubeGeometry, Vector3, type Object3D,
 } from 'three'
+import { Box3 } from 'three'
 import { cloneModel } from './models'
 import { HW } from '../lib/theme'
 
@@ -77,17 +78,21 @@ export function hearse(rows: number) {
 export function pickup(n: number, seed: number) {
   const g = new Group()
   if (!HW) {
-    // The pile's value as that many small Holiday Kit presents, the same as the decorations.
+    // The pile's value as that many small Holiday Kit presents, the same as the decorations: each
+    // scaled to the same footprint and set on a ring wide enough that they never touch.
     const names = ['present-a-cube', 'present-b-round', 'present-a-rectangle', 'present-b-cube']
-    const spots = [[0, 0], [-0.24, 0.16], [0.24, 0.14], [0, -0.24]].slice(0, n)
-    spots.forEach(([x, z], k) =>
+    const count = Math.min(n, 5)
+    const SIZE = 0.24 // widest side of one present
+    const ring = count === 1 ? 0 : (SIZE * 0.78) / Math.sin(Math.PI / count) // centre spacing ≈ 1.56 × size: corners never meet
+    for (let k = 0; k < count; k++)
       cloneModel(`holiday/${names[(k + Math.floor(seed * 97)) % names.length]}`).then(({ object }) => {
-        object.scale.setScalar(0.85)
-        object.position.set(n === 1 ? 0 : x, 0, n === 1 ? 0 : z)
-        object.rotation.y = k * 1.3 + seed * 6
+        const box = new Box3().setFromObject(object).getSize(new Vector3())
+        object.scale.setScalar(SIZE / Math.max(box.x, box.z))
+        const a = (k / count) * Math.PI * 2 + seed * 6
+        object.position.set(Math.cos(a) * ring, 0, Math.sin(a) * ring)
+        object.rotation.y = seed * 6 + k * 0.4
         g.add(object)
-      }),
-    )
+      })
     return g
   }
   const COL = ['#ff4fd8', '#3dff8a', '#ffb000', '#00e5ff']
