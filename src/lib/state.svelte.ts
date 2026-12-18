@@ -136,18 +136,18 @@ export type { Drink }
 // Dice: the director asks, the physics scene answers once the dice settle.
 /** The coin, roulette, card and d20 drawn in 3D on the altar. `type` null = nothing showing. */
 export const rng3d = $state({ type: null as null | 'coin' | 'wheel' | 'card' | 'd20', value: 0, suit: '♥' as Suit, start: 0, duration: 0 })
-let coinResolve: ((heads: boolean) => void) | null = null
-/** Tosses the physical coin (Rng3D.svelte); resolves with the face it lands on. */
-export function tossCoin() {
-  return new Promise<boolean>((r) => {
-    coinResolve = r
-    Object.assign(rng3d, { type: 'coin', value: 0, start: performance.now(), duration: 0 })
+let tossResolve: ((v: number) => void) | null = null
+/** Throws the physical coin or d20 (Rng3D.svelte); resolves with what lands face up (coin: 1 = heads). */
+export function toss(type: 'coin' | 'd20') {
+  return new Promise<number>((r) => {
+    tossResolve = r
+    Object.assign(rng3d, { type, value: 0, start: performance.now(), duration: 0 })
   })
 }
-export function settleCoin(heads: boolean) {
-  rng3d.value = heads ? 1 : 0
-  coinResolve?.(heads)
-  coinResolve = null
+export function settleToss(v: number) {
+  rng3d.value = v
+  tossResolve?.(v)
+  tossResolve = null
 }
 
 /** `faces`: what the six faces read (a character die); null = classic pips. */

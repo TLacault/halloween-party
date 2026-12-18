@@ -10,7 +10,7 @@
     CanvasTexture, CylinderGeometry, Float32BufferAttribute, IcosahedronGeometry, MeshStandardMaterial, Quaternion,
     SRGBColorSpace, Vector3, type Group, type Mesh,
   } from 'three'
-  import { rng3d, settleCoin } from '../lib/state.svelte'
+  import { rng3d, settleToss } from '../lib/state.svelte'
   import { ALTAR, ALTAR_PRESENTS } from '../lib/layout'
   import { WHEEL, cardLabel } from '../lib/rules'
   import { iconCanvas } from '../lib/icons'
@@ -198,30 +198,44 @@
       g.fillText(String(f + 1) + (f === 5 || f === 8 ? '.' : ''), x, y + 22)
     }
   })
-  // For each face: the rotation that turns it toward the camera with its number upright.
-  const toCam = new Vector3(0, 0.72, 0.7).normalize()
-  const screenUp = new Vector3(0, 1, 0).addScaledVector(toCam, -toCam.y).normalize()
-  const faceQ = Array.from({ length: 20 }, (_, f) => {
+  // Face normals (local) and hull points of the d20, for the physical throw: face f shows f + 1.
+  const d20Normals = Array.from({ length: 20 }, (_, f) => {
     const pos = d20Geo.attributes.position
     const p = [0, 1, 2].map((k) => new Vector3().fromBufferAttribute(pos, f * 3 + k))
-    const n = new Vector3().subVectors(p[1], p[0]).cross(new Vector3().subVectors(p[2], p[0])).normalize()
-    const c = p[0].clone().add(p[1]).add(p[2]).divideScalar(3)
-    const q1 = new Quaternion().setFromUnitVectors(n, toCam)
-    const up = p[2].clone().sub(c).applyQuaternion(q1).normalize()
-    const angle = Math.atan2(new Vector3().crossVectors(up, screenUp).dot(toCam), up.dot(screenUp))
-    return new Quaternion().setFromAxisAngle(toCam, angle).multiply(q1)
+    return new Vector3().subVectors(p[1], p[0]).cross(new Vector3().subVectors(p[2], p[0])).normalize()
   })
-  const spinAxis = new Vector3(1, 0.3, 0.6).normalize()
-  const qSpin = new Quaternion()
+  const d20Hull = new Float32Array(d20Geo.attributes.position.array)
 
-  // ─── coin physics: tossed spinning, read once it lies still ───
-  let coinBody: RB | null = null
+  // ─── coin and d20: real throws, read once they lie still ───
+  let body: RB | null = null
   let calm = 0
-  function toss(rb: RB) {
-    coinBody = rb
+  function throwIt(rb: RB) {
+    body = rb
     calm = 0
-    rb.setLinvel({ x: (Math.random() - 0.5) * 1.2, y: 9 + Math.random() * 2, z: -0.4 + Math.random() * 0.6 }, true)
-    rb.setAngvel({ x: 22 + Math.random() * 14, y: (Math.random() - 0.5) * 3, z: (Math.random() - 0.5) * 6 }, true)
+    if (rng3d.type === 'coin') {
+      rb.setLinvel({ x: (Math.random() - 0.5) * 1.2, y: 8 + Math.random() * 2, z: -0.3 + Math.random() * 0.4 }, true)
+      rb.setAngvel({ x: 20 + Math.random() * 12, y: (Math.random() - 0.5) * 2, z: (Math.random() - 0.5) * 4 }, true)
+    } else {
+      rb.setRotation(new Quaternion().setFromAxisAngle(new Vector3(Math.random(), Math.random(), Math.random()).normalize(), Math.random() * 6.3), true)
+      rb.setLinvel({ x: 3 + Math.random() * 2, y: 2, z: -0.4 - Math.random() * 0.6 }, true)
+      rb.setAngvel({ x: (Math.random() - 0.5) * 24, y: (Math.random() - 0.5) * 24, z: (Math.random() - 0.5) * 24 }, true)
+    }
+  }
+  /** What lies face up, and whether it lies flat. */
+  function reading(rb: RB) {
+    const r = rb.rotation()
+    q.set(r.x, r.y, r.z, r.w)
+    if (rng3d.type === 'coin') {
+      const y = up.set(0, 1, 0).applyQuaternion(q).y
+      return { value: y > 0 ? 1 : 0, flat: Math.abs(y) > 0.9, lean: Math.abs(y) }
+    }
+    let best = 0
+    let bestY = -2
+    d20Normals.forEach((n, f) => {
+      const y = up.copy(n).applyQuaternion(q).y
+      if (y > bestY) (bestY = y), (best = f)
+    })
+    return { value: best + 1, flat: bestY > 0.95, lean: bestY }
   }
   const up = new Vector3()
   const q = new Quaternion()
@@ -240,29 +254,31 @@
   })
   let wheel: Mesh | undefined = $state()
   let card: Group | undefined = $state()
-  let die: Mesh | undefined = $state()
 
   const ease = (k: number) => 1 - Math.pow(1 - k, 3)
   useTask(() => {
     if (!rng3d.type) return
     const k = Math.min(1, (performance.now() - rng3d.start) / rng3d.duration)
     const e = ease(k)
-    if (coinBody && rng3d.type === 'coin') {
-      const v = coinBody.linvel()
-      const w = coinBody.angvel()
-      calm = Math.hypot(v.x, v.y, v.z) < 0.03 && Math.hypot(w.x, w.y, w.z) < 0.05 ? calm + 1 : 0
-      if (calm > 20) {
-        const r = coinBody.rotation()
-        const y = up.set(0, 1, 0).applyQuaternion(q.set(r.x, r.y, r.z, r.w)).y
-        if (Math.abs(y) < 0.8 && performance.now() - rng3d.start < 8000) {
-          // Standing on its edge: tip it over.
-          coinBody.applyImpulse({ x: 0, y: 0.15, z: 0 }, true)
-          coinBody.applyTorqueImpulse({ x: 0.01, y: 0, z: 0.006 }, true)
+    if (body && (rng3d.type === 'coin' || rng3d.type === 'd20')) {
+      const v = body.linvel()
+      const w = body.angvel()
+      calm = Math.hypot(v.x, v.y, v.z) < 0.05 && Math.hypot(w.x, w.y, w.z) < 0.1 ? calm + 1 : 0
+      const age = performance.now() - rng3d.start
+      const late = age > 7000
+      const got = reading(body)
+      // A coin can wobble round on its rim for ages: once it is slow and clearly lying on one side, that side wins.
+      const wobbling = rng3d.type === 'coin' && age > 2500 && Math.hypot(v.x, v.y, v.z) < 0.4 && got.lean > 0.6
+      if (calm > 15 || late || wobbling) {
+        if (!got.flat && !late && !wobbling) {
+          // Leaning on an edge: a firm flick so it falls one way or the other.
+          const coin = rng3d.type === 'coin'
+          body.applyImpulse({ x: 0, y: coin ? 0.6 : 0.4, z: 0 }, true)
+          body.applyTorqueImpulse({ x: (Math.random() < 0.5 ? -1 : 1) * (coin ? 0.05 : 0.08), y: 0, z: (Math.random() - 0.5) * 0.04 }, true)
           calm = 0
         } else {
-          const b = coinBody
-          coinBody = null
-          settleCoin(y > 0)
+          body = null
+          settleToss(got.value)
         }
       }
     }
@@ -277,11 +293,6 @@
       card.rotation.y = Math.PI * 3 * (1 - fly) // back first, face last
       card.rotation.x = -0.55 * fly - 0.2 * (1 - fly)
     }
-    if (die && rng3d.type === 'd20') {
-      qSpin.setFromAxisAngle(spinAxis, (1 - e) * Math.PI * 7)
-      die.quaternion.copy(qSpin).multiply(faceQ[rng3d.value - 1])
-      die.position.y = 1.5 + Math.abs(Math.sin(k * Math.PI * 3)) * (1 - k) * 2.2
-    }
   })
 </script>
 
@@ -289,15 +300,17 @@
   {#if rng3d.type === 'coin'}
     {#key rng3d.start}
       <T.Group position={[0, 0.9, 0.8]}>
-        <RigidBody type="dynamic" ccd oncreate={toss}>
-          <Collider shape="cylinder" args={[COIN_H / 2, COIN_R]} mass={0.15} friction={0.6} restitution={0.35} />
+        <!-- damped like a heavy coin on snow-packed stone: it lands, settles and lies flat -->
+        <RigidBody type="dynamic" ccd oncreate={throwIt} angularDamping={0.9} linearDamping={0.3}>
+          <Collider shape="cylinder" args={[COIN_H / 2, COIN_R]} mass={0.3} friction={0.5} restitution={0.12} />
           <T.Mesh geometry={coinGeo} material={coinMats} castShadow />
         </RigidBody>
       </T.Group>
     {/key}
   {:else if rng3d.type === 'wheel'}
     <!-- lying on the ground; the camera looks straight down at it (CameraRig) -->
-    <T.Group position.y={0.24} rotation.x={-Math.PI / 2} scale={0.95}>
+    <!-- the size of the altar (rim r = 2.25 ≈ its disc) and on its centre (this group sits 0.2 in front of it) -->
+    <T.Group position={[0, 0.24, 0.2]} rotation.x={-Math.PI / 2} scale={1.3}>
       <T.Mesh bind:ref={wheel} castShadow>
         <T.CircleGeometry args={[1.6, 64]} />
         <T.MeshStandardMaterial map={wheelTex} roughness={0.5} />
@@ -324,9 +337,16 @@
       </T.Mesh>
     </T.Group>
   {:else if rng3d.type === 'd20'}
-    <T.Mesh bind:ref={die} geometry={d20Geo} castShadow>
-      <T.MeshStandardMaterial map={d20Tex} flatShading roughness={0.35} emissive="#2a1060" emissiveIntensity={0.3} />
-    </T.Mesh>
+    {#key rng3d.start}
+      <T.Group position={[-1.3, 1.6, 0.8]}>
+        <RigidBody type="dynamic" ccd oncreate={throwIt} angularDamping={0.6} linearDamping={0.2}>
+          <Collider shape="convexHull" args={[d20Hull]} mass={0.4} friction={0.7} restitution={0.3} />
+          <T.Mesh geometry={d20Geo} castShadow>
+            <T.MeshStandardMaterial map={d20Tex} flatShading roughness={0.35} emissive="#2a1060" emissiveIntensity={0.3} />
+          </T.Mesh>
+        </RigidBody>
+      </T.Group>
+    {/key}
   {/if}
   {#if rng3d.type}<T.PointLight color="#fff2d8" intensity={14} distance={7} position={[0, 4, 2.5]} />{/if}
 </T.Group>

@@ -2,7 +2,7 @@
   import { T, useTask } from '@threlte/core'
   import type { PointLight } from 'three'
   import Model from './Model.svelte'
-  import { tiles, SKULL_FEATURES as SK } from '../lib/layout'
+  import { tiles, curve, SKULL_FEATURES as SK } from '../lib/layout'
   import { Shape } from 'three'
   import { ALTAR, ALTAR_PRESENTS } from '../lib/layout'
   import { seeded } from './models'
@@ -17,9 +17,12 @@
   const rnd = seeded(31)
   /** Between the setup camera (z ≈ 14) and the lobby line-up (z ≈ 2.4–6): nothing may stand there. */
   const lobbyView = (x: number, z: number) => Math.abs(x) < 8 + (z - 2) * 0.25 && z > -0.4
+  // The whole road, not just the tiles: a prop between two tiles blocked the path. The ribbon is
+  // up to 1.1 wide each side; a prop of spacing r reaches about 0.6 r from its centre.
+  const road = curve.getSpacedPoints(500)
   const clear = (x: number, z: number, r: number) =>
     !lobbyView(x, z) &&
-    tiles.every((t) => Math.hypot(t.x - x, t.z - z) > r) && Math.hypot(x - ALTAR[0], z - ALTAR[2]) > 3 && Math.hypot(x, z + 1.5) > 3.2 &&
+    road.every((t) => Math.hypot(t.x - x, t.z - z) > 1.1 + r * 0.6) && Math.hypot(x - ALTAR[0], z - ALTAR[2]) > 3 && Math.hypot(x, z + 1.5) > 3.2 &&
     (!HW || (SK.eyes.every(([ex, ez]) => Math.hypot(x - ex, z - ez) > SK.eyeR + 0.8) && !(Math.abs(x) < 3.6 && z > 1 && z < 8.5)))
 
   // Skull face (Halloween): two sunken eye sockets with a ghost-fire inside, a nose cavity under the altar,
@@ -75,8 +78,8 @@
     if (lite ? i % 6 : i % 3) return
     const out = Math.atan2(t.z + 0.6, t.x)
     const tree = HW ? (i % 2 ? 'pine' : 'pine-crooked') : `holiday/tree-snow-${'abc'[i % 3]}`
-    place(tree, t.x + Math.cos(out) * 1.35, t.z + Math.sin(out) * 1.35, HW ? 0.9 + rnd() * 0.3 : 1 + rnd() * 0.35, 0.95)
-    if (!HW && i % 6 === 3) place('holiday/candy-cane-red', t.x - Math.cos(out) * 1.15, t.z - Math.sin(out) * 1.15, 2 + rnd() * 0.4, 0.85)
+    place(tree, t.x + Math.cos(out) * 1.9, t.z + Math.sin(out) * 1.9, HW ? 0.9 + rnd() * 0.3 : 1 + rnd() * 0.35, 0.95)
+    if (!HW && i % 6 === 3) place('holiday/candy-cane-red', t.x - Math.cos(out) * 1.8, t.z - Math.sin(out) * 1.8, 2 + rnd() * 0.4, 0.85)
   })
   // A wall of big trees behind the star's top point, where the ground was empty.
   for (let k = 0; k < (lite ? 7 : 14); k++)

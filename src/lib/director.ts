@@ -7,7 +7,7 @@ import {
   drinkLabel, placeStar, ranking, resolveDrink, scatterPiles, steal as stealRule, tickRound, walk, crew, teamRanking,
   type Drink, type Item, type Mood, type Player, type Rng, type Segment, type Team,
 } from './rules'
-import { game, ui, scene, toast, byId, current, vehicle, crews, save, clearSave, rollDice, tossCoin, dice, rng3d, type Tone, type LiveRow, type Hit } from './state.svelte'
+import { game, ui, scene, toast, byId, current, vehicle, crews, save, clearSave, rollDice, toss, dice, rng3d, type Tone, type LiveRow, type Hit } from './state.svelte'
 import { nextButton, nextButtonOr, type Btn } from './input'
 import { ask } from './phones.svelte'
 import type { Ask, Opt } from './protocol'
@@ -317,17 +317,17 @@ async function teleport(pos: number, v = vehicle()) {
 }
 
 // ─── On-screen randomizers ─────────────────────────────────────────────────
-const SPIN_MS = { wheel: 4200, card: 2600, d20: 2600 }
+const SPIN_MS = { wheel: 4200, card: 2600 }
 
 /** The 3D coin, roulette, card or d20 on the altar. The camera zooms in, the result shows underneath.
- *  The coin is real physics: `value` is ignored and the face it lands on is returned (1 = heads). */
+ *  The coin and the d20 are real physics: `value` is ignored and what lands face up is returned (coin: 1 = heads). */
 async function showRng(type: 'coin' | 'wheel' | 'card' | 'd20', value: number, outcome: string | ((v: number) => string), who = current().name, title = '', suit?: (typeof SUITS)[number]) {
   await flush()
   scene.diceZoom = true
   await sleep(600)
   ui.panel = { kind: 'rng', title, who, done: false, outcome: '' }
   sfx.dice()
-  if (type === 'coin') value = (await Promise.race([tossCoin(), sleep(9000).then(() => Math.random() < 0.5)])) ? 1 : 0
+  if (type === 'coin' || type === 'd20') value = await Promise.race([toss(type), sleep(9000).then(() => (type === 'coin' ? C.randInt(0, 1) : C.randInt(1, 20)))])
   else {
     Object.assign(rng3d, { type, value, suit: suit ?? '♥', start: performance.now(), duration: SPIN_MS[type] })
     const ticker = setInterval(() => sfx.tick(), type === 'wheel' ? 140 : 220)
@@ -347,11 +347,8 @@ async function showRng(type: 'coin' | 'wheel' | 'card' | 'd20', value: number, o
 
 const face = (v: number) => (v ? tx('Heads', 'Face') : tx('Tails', 'Pile'))
 const coin = async (title: string) => (await showRng('coin', 0, face, current().name, title)) === 1
-async function d20(title: string) {
-  const n = C.randInt(1, 20)
-  await showRng('d20', n, n === 20 ? tx('NATURAL 20', '20 NATUREL') : n === 1 ? tx('NATURAL 1', '1 NATUREL') : String(n), current().name, title)
-  return n
-}
+const nat = (n: number) => (n === 20 ? tx('NATURAL 20', '20 NATUREL') : n === 1 ? tx('NATURAL 1', '1 NATUREL') : String(n))
+const d20 = (title: string) => showRng('d20', 0, nat, current().name, title)
 
 const segText = (s: Segment) =>
   [s.steps === 1 ? tx('1 tile', '1 case') : tx(`${s.steps} tiles`, `${s.steps} cases`), s.gifts ? `+${G(s.gifts)}` : '', s.drink ? `🍺 ${drinkLabel(s.drink, fr())}` : ''].filter(Boolean).join(' · ')
@@ -394,9 +391,8 @@ async function roll(p: Player, rng: Rng, twice = false): Promise<number> {
     seg = cardOutcome(rank, suit)
     await showRng('card', rank, `${cardLabel(rank)}${suit} · ${segText(seg)}`, p.name, '', suit)
   } else {
-    const n = C.randInt(1, 20)
+    const n = await showRng('d20', 0, (v) => `${nat(v)} · ${segText(d20Outcome(v))}`, p.name)
     seg = d20Outcome(n)
-    await showRng('d20', n, `${n === 20 ? tx('NAT 20!', '20 NATUREL !') : n === 1 ? tx('NAT 1…', '1 NATUREL…') : n} · ${segText(seg)}`, p.name)
     if (n === 1) scare()
   }
   if (seg.gifts) gifts(p, seg.gifts), sfx.good()
