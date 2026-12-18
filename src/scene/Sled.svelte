@@ -1,5 +1,5 @@
 <script lang="ts">
-  // One crew's vehicle. It glides tile to tile along the path; the driver sits alone up front, the
+  // One crew's vehicle (a solo player walks the road on foot, no vehicle). It glides tile to tile along the path; the driver sits alone up front, the
   // rest of the crew two by two behind. Vehicles sharing a tile park side by side, and a vehicle
   // gliding through another one hops over it (the overtake).
   import { T, useTask } from '@threlte/core'
@@ -16,11 +16,13 @@
   const N = BOARD.length
   const riders = $derived(crew(game, team))
   const rows = $derived(1 + Math.ceil((riders.length - 1) / 2))
-  const built = $derived<{ group: Group; length: number; wheels?: Group[] }>(HW ? hearse(rows) : sleigh(rows))
+  const solo = $derived(team.members.length === 1)
+  const built = $derived<{ group: Group; length: number; wheels?: Group[] } | null>(solo ? null : HW ? hearse(rows) : sleigh(rows))
   const driverIdx = $derived(team.drives % team.members.length)
 
   /** Seat of the k-th rider: the driver (k = 0) alone up front, then rows of two. */
   function seat(k: number, L: number): [number, number, number] {
+    if (solo) return [0, 0.05, 0]
     const front = L / 2 - 0.75
     if (k === 0) return [0, 0.75, front]
     const row = 1 + Math.floor((k - 1) / 2)
@@ -41,6 +43,7 @@
   let lift = 0
   let side = 0
   let bounce = 0
+  let moving = $state(false)
 
   useTask((dt) => {
     // Shortest way round to the target tile; far jumps (chimneys, avalanches) fly over in an arc.
@@ -50,17 +53,17 @@
     const speed = far ? Math.max(8, Math.abs(d) * 2.5) : 3.2
     const step = Math.sign(d) * Math.min(Math.abs(d), speed * dt)
     u = (u + step + N) % N
-    const moving = Math.abs(d) > 0.01
+    moving = Math.abs(d) > 0.01
     // Gliding through a parked vehicle: hop over it.
     const over = moving && game.teams.some((t) => t !== team && Math.abs(((t.pos - u + N + N / 2) % N) - N / 2) < 0.6)
     lift += ((far ? 6 : over ? 1.4 : 0) - lift) * Math.min(1, dt * (far ? 4 : 6))
     side += ((moving ? 0 : lane) - side) * Math.min(1, dt * 4)
     bounce += moving ? dt * 7 : 0
-    for (const w of built.wheels ?? []) w.rotation.x += step * 4.5
+    for (const w of built?.wheels ?? []) w.rotation.x += step * 4.5
 
     const p = curve.getPointAt(u / N)
     const ahead = curve.getPointAt(((u + 0.4) % N) / N)
-    root.position.set(p.x, p.y + 0.08 + lift + (moving ? Math.abs(Math.sin(bounce)) * 0.06 : 0), p.z)
+    root.position.set(p.x, p.y + 0.08 + lift + (moving && !solo ? Math.abs(Math.sin(bounce)) * 0.06 : 0), p.z)
     look.set(ahead.x, ahead.y + lift + 0.08, ahead.z)
     root.lookAt(look)
     root.translateX(side)
@@ -70,9 +73,9 @@
 
 <T is={root}>
   <T.Group scale={0.75}>
-    <T is={built.group} />
+    {#if built}<T is={built.group} />{/if}
     {#each riders as p, i (p.id)}
-      <Pawn player={p} seat={seat((i - driverIdx + riders.length) % riders.length, built.length)} />
+      <Pawn player={p} walking={solo && moving} seat={seat((i - driverIdx + riders.length) % riders.length, built?.length ?? 0)} />
     {/each}
   </T.Group>
 </T>

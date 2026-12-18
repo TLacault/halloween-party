@@ -5,8 +5,7 @@
   import { ui, scene, byId, game, crews as hasCrews } from '../lib/state.svelte'
   import { md, splitCard } from './md'
   import { tx, tr } from '../lib/settings.svelte'
-  import { BOARD, TILE_INFO, superDie, teamOf, teamRanking, teamScore, crew } from '../lib/rules'
-  import { RNGS, RNG_INFO } from '../lib/director'
+  import { BOARD, TILE_INFO, teamOf, teamRanking, teamScore, crew } from '../lib/rules'
   import { ITEMS } from '../lib/content'
   import Games from './Games.svelte'
   import { portraits } from '../scene/portraits.svelte'
@@ -86,14 +85,13 @@
         </div>
       </div>
     {:else if p.kind === 'banner'}
-      {@const faces = superDie(p.player.avatar)}
       {@const from = teamOf(game, p.player.id).pos}
       {@const toStar = (game.star - from + BOARD.length) % BOARD.length}
       <div class="banner" style="--c:{p.player.color}" in:scale={{ start: 0.8, duration: 380, easing: backOut }} out:fade={{ duration: 150 }}>
         <div class="who">
           <div class="portrait">{#if portraits[p.player.avatar]}<img src={portraits[p.player.avatar]} alt="" />{/if}</div>
           <div>
-            <p class="your">{tx('at the reins', 'aux rênes')} · {p.player.stars} {I.star} · {p.player.gifts} {I.gift}{#if p.player.items.length} · {p.player.items.map((k) => ITEMS[k].icon).join(' ')}{/if}</p>
+            <p class="your">{hasCrews() ? tx('at the reins', 'aux rênes') : tx('your turn', 'à toi')} · {p.player.stars} {I.star} · {p.player.gifts} {I.gift}{#if p.player.items.length} · {p.player.items.map((k) => ITEMS[k].icon).join(' ')}{/if}</p>
             <h1>{p.player.name}</h1>
           </div>
         </div>
@@ -108,16 +106,6 @@
             </div>
           {/each}
           {#if toStar > 12}<div class="far">{I.star} {tx(`in ${toStar}`, `dans ${toStar}`)}</div>{/if}
-        </div>
-        <div class="rngs">
-          {#each RNGS as r, i}
-            {@const info = RNG_INFO[r]}
-            <div class="rng" class:on={i === p.index}>
-              <span class="ri">{info.icon}</span>
-              <b>{r === 'die' ? tx('Your die', 'Ton dé') : tr(info.name)}</b>
-              <small>{r === 'die' ? faces.join(' · ') : tr(info.text)}</small>
-            </div>
-          {/each}
         </div>
         <p class="hint">📱 {p.player.name} {tx('chooses on their phone', 'choisit sur son téléphone')}</p>
       </div>
@@ -196,42 +184,6 @@
     color: #fff;
     font: 700 clamp(14px, 1vw, 19px) var(--label);
     box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
-  }
-  .rngs {
-    display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 8px;
-    width: min(980px, 70vw);
-    margin: 14px auto 0;
-  }
-  .rng {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 3px;
-    padding: 10px 8px;
-    border-radius: 16px;
-    background: color-mix(in oklab, var(--ink) 80%, transparent);
-    border: 2px solid transparent;
-    opacity: 0.6;
-    transition: transform 0.18s cubic-bezier(0.2, 1.4, 0.4, 1), opacity 0.15s, border-color 0.15s;
-  }
-  .rng.on {
-    opacity: 1;
-    transform: translateY(-6px) scale(1.08);
-    border-color: var(--c);
-    box-shadow: 0 0 30px color-mix(in oklab, var(--c) 45%, transparent);
-  }
-  .rng .ri {
-    font-size: clamp(26px, 2vw, 40px);
-  }
-  .rng b {
-    font: 700 clamp(12px, 0.85vw, 16px) var(--label);
-  }
-  .rng small {
-    font-size: clamp(10px, 0.65vw, 13px);
-    color: var(--bone-dim);
-    line-height: 1.2;
   }
   .flash {
     position: fixed;

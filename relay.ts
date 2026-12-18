@@ -33,7 +33,8 @@ function attach(http: Server | null, use: (path: string, fn: (req: any, res: any
     wss.handleUpgrade(req, socket, head, (ws) => {
       const id = url.searchParams.get('id')?.slice(0, 64)
       if (!id) {
-        host?.close()
+        // One game per server: a second screen can't take over a running game (it waits and retries).
+        if (host?.readyState === 1) return ws.close(4000, 'busy')
         host = ws
         for (const pid of phones.keys()) toHost({ from: pid, t: 'hello' })
         ws.on('message', (raw) => {

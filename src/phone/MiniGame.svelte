@@ -7,6 +7,11 @@
   import { tx } from '../lib/settings.svelte'
   import { md } from '../ui/md'
   import { buzz } from './link.svelte'
+  import ChevronLeft from '@lucide/svelte/icons/chevron-left'
+  import ChevronRight from '@lucide/svelte/icons/chevron-right'
+  import CircleCheck from '@lucide/svelte/icons/circle-check'
+  import CircleAlert from '@lucide/svelte/icons/circle-alert'
+  import Tv from '@lucide/svelte/icons/tv'
 
   type G = Extract<Ask, { kind: 'game' }>
   let { q, done, live }: { q: G; done: (v: number, label: string) => void; live: (v: number, label?: string) => void } = $props()
@@ -181,9 +186,9 @@
     {#key Math.ceil(-t / 1000)}<div class="count">{Math.ceil(-t / 1000)}</div>{/key}
   {:else if over}
     <div class="over">
-      <p>{early ? '😬' : '✓'}</p>
+      <p class:bad={early}>{#if early}<CircleAlert size={64} strokeWidth={1.75} />{:else}<CircleCheck size={64} strokeWidth={1.75} />{/if}</p>
       <strong>{over}</strong>
-      <span>{tx('Look at the screen', 'Regarde l\'écran')} 📺</span>
+      <span><Tv size={16} /> {tx('Look at the screen', 'Regarde l\'écran')}</span>
     </div>
   {:else if q.game === 'mash'}
     <p class="score">{count}</p>
@@ -192,8 +197,8 @@
   {:else if q.game === 'alt'}
     <p class="score">{count}</p>
     <div class="sides" class:stunned>
-      <button class:want={want === 'L'} onpointerdown={() => side('L')}>◀</button>
-      <button class:want={want === 'R'} onpointerdown={() => side('R')}>▶</button>
+      <button class:want={want === 'L'} onpointerdown={() => side('L')} aria-label={tx('Left', 'Gauche')}><ChevronLeft size={72} strokeWidth={2.5} /></button>
+      <button class:want={want === 'R'} onpointerdown={() => side('R')} aria-label={tx('Right', 'Droite')}><ChevronRight size={72} strokeWidth={2.5} /></button>
     </div>
     <div class="timer"><i style="transform:scaleX({1 - t / q.duration})"></i></div>
   {:else if q.game === 'blind'}
@@ -297,13 +302,20 @@
   }
   .over p {
     margin: 0;
-    font-size: 64px;
+    color: var(--slime);
+  }
+  .over p.bad {
+    color: var(--blood);
   }
   .over strong {
     font: 800 44px var(--label);
     color: var(--candy);
   }
   .over span {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
     color: var(--bone-dim);
   }
   .score {
@@ -345,6 +357,8 @@
     gap: 12px;
   }
   .sides button {
+    display: grid;
+    place-items: center;
     border: 0;
     border-radius: 28px;
     font-size: 80px;

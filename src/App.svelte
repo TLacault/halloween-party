@@ -1,4 +1,5 @@
 <script lang="ts">
+  import * as win from 'svelte/reactivity/window'
   import { Canvas } from '@threlte/core'
   import { ACESFilmicToneMapping, NoToneMapping, PCFShadowMap, PCFSoftShadowMap } from 'three'
   import Scene from './scene/Scene.svelte'
@@ -23,6 +24,12 @@
   initVoice()
   startSpotify()
   renderPortraits()
+  /** Pixel ratio, with a pixel budget per preset: a wide or 4K screen at full res melts a laptop GPU. */
+  function dpr() {
+    const want = settings.gfx === 'low' ? 0.75 : settings.gfx === 'medium' ? 1 : Math.min(devicePixelRatio, 1.5)
+    const budget = settings.gfx === 'low' ? 1.2e6 : settings.gfx === 'medium' ? 2.1e6 : 3.7e6
+    return Math.min(want, Math.sqrt(budget / ((win.innerWidth.current ?? 1920) * (win.innerHeight.current ?? 1080))))
+  }
   if (import.meta.env.DEV) Object.assign(window, { mc: { game, ui, scene, rng3d, rollDice, voiceStatus, sfx, pairMoment } })
 </script>
 
@@ -32,8 +39,8 @@
     <Canvas
       toneMapping={settings.gfx === 'low' ? ACESFilmicToneMapping : NoToneMapping}
       shadows={settings.gfx === 'low' ? false : settings.gfx === 'high' ? PCFSoftShadowMap : PCFShadowMap}
-      dpr={settings.gfx === 'low' ? 0.75 : settings.gfx === 'medium' ? 1 : Math.min(devicePixelRatio, 1.5)}
-      renderMode="always"
+      dpr={dpr()}
+      renderMode="manual"
     >
       <Scene />
     </Canvas>

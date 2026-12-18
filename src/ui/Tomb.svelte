@@ -9,6 +9,7 @@
   import { tx } from '../lib/settings.svelte'
   import type { Player } from '../lib/rules'
   import { portraits } from '../scene/portraits.svelte'
+  import { crews } from '../lib/state.svelte'
 
   let { p, rank, turn }: { p: Player; rank: number; turn: boolean } = $props()
 
@@ -29,7 +30,7 @@
 </script>
 
 <div class="row" class:turn style="--c:{p.color}">
-  {#if turn}<span class="driver" in:scale={{ start: 0.6, duration: 260 }}>{I.ride} {tx('driving', 'aux rênes')}</span>{/if}
+  {#if turn}<span class="driver" in:scale={{ start: 0.6, duration: 260 }}>{crews() ? `${I.ride} ${tx('driving', 'aux rênes')}` : tx('playing', 'joue')}</span>{/if}
   <div class="face">
     {#if portraits[p.avatar]}<img src={portraits[p.avatar]} alt="" />{/if}
     <span class="rank">{rank}</span>
@@ -158,9 +159,10 @@
     font-size: 0.8em;
   }
   .star {
-    background: #ffd23f;
-    color: #3a2a00;
-    box-shadow: 0 0 16px rgba(255, 210, 63, 0.45);
+    background: #2a2108;
+    border: 2px solid #ffd23f;
+    color: #ffd23f;
+    box-shadow: 0 0 14px rgba(255, 210, 63, 0.35);
   }
   .gift {
     background: rgba(255, 255, 255, 0.12);

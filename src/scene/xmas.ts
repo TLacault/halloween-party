@@ -3,6 +3,7 @@ import {
   BoxGeometry, CanvasTexture, CatmullRomCurve3, ConeGeometry, CylinderGeometry, DodecahedronGeometry, ExtrudeGeometry, Group, Mesh,
   MeshStandardMaterial, RepeatWrapping, SRGBColorSpace, Shape, SphereGeometry, TorusGeometry, TubeGeometry, Vector3, type Object3D,
 } from 'three'
+import { cloneModel } from './models'
 import { HW } from '../lib/theme'
 
 const mats = new Map<string, MeshStandardMaterial>()
@@ -76,9 +77,17 @@ export function hearse(rows: number) {
 export function pickup(n: number, seed: number) {
   const g = new Group()
   if (!HW) {
-    const p = present(seed, n <= 2 ? 0.32 : n === 3 ? 0.42 : 0.55)
-    if (n >= 4) p.add(mesh(new TorusGeometry(0.18, 0.05, 6, 12), mat('#ffd23f', 1.2), 0, 0.6, 0))
-    g.add(p)
+    // The Holiday Kit presents, the same as the decorations: bigger box for a bigger pile.
+    const v = Math.floor(seed * 97) % 2 ? 'b' : 'a'
+    const box = (name: string, k: number, x = 0, z = 0) =>
+      cloneModel(`holiday/present-${v}-${name}`).then(({ object }) => {
+        object.scale.setScalar(k)
+        object.position.set(x, 0, z)
+        g.add(object)
+      })
+    if (n <= 2) box('cube', 1.5)
+    else if (n === 3) box('rectangle', 1.8)
+    else box('round', 2.1, -0.12), box('cube', 1.2, 0.3, 0.2)
     return g
   }
   const COL = ['#ff4fd8', '#3dff8a', '#ffb000', '#00e5ff']

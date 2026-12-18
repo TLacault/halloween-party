@@ -7,8 +7,9 @@
   import { cloneModel } from './models'
   import { settings } from '../lib/settings.svelte'
 
-  // A monster riding in the sleigh. `seat` is in the sleigh's own space; changing seats is a little hop.
-  let { player, seat }: { player: Player; seat: [number, number, number] } = $props()
+  // A monster riding in the sleigh, or walking the road alone (`walking`: hops along).
+  // `seat` is in the vehicle's own space; changing seats is a little hop.
+  let { player, seat, walking = false }: { player: Player; seat: [number, number, number]; walking?: boolean } = $props()
 
   const group = new Group()
   let model = $state<Object3D>()
@@ -58,7 +59,11 @@
       group.position.z = from[2] + (seat[2] - from[2]) * e
       group.position.y = from[1] + (seat[1] - from[1]) * e + Math.sin(Math.PI * hop) * 0.9
       if (hop === 1) play('idle')
+    } else if (walking) {
+      play(actions.walk ? 'walk' : 'jump')
+      group.rotation.y = 0
     } else {
+      if (playing === 'walk' || playing === 'jump') play('idle')
       // Riding: a little sway, the driver waves now and then.
       group.position.y = seat[1] + Math.abs(Math.sin(t * 6)) * 0.03
       group.rotation.y = Math.sin(t * 0.7 + seat[2]) * 0.25

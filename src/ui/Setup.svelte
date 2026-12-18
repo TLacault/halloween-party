@@ -31,6 +31,7 @@
   const vehicles = $derived(Math.ceil(Math.max(2, named) / lobby.crew))
   // ~75 s per vehicle turn, plus a ~45 s minigame everyone plays at once each round.
   const minutes = (r: number) => Math.round((r * (vehicles * 75 + 45)) / 60)
+  let bigQr = $state(false)
   const qr = $derived(phones.url ? renderSVG(phones.url, { border: 1, blackColor: '#08101f', whiteColor: '#f6f1e4' }) : '')
   const fmt = (m: number) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`)
 
@@ -89,14 +90,11 @@
     {/if}
   </div>
 
-  <div class="join" data-ui>
+  {#if bigQr}<button class="scrim" data-ui aria-label={tx('Shrink', 'Réduire')} onclick={() => (bigQr = false)}></button>{/if}
+  <div class="join" class:big={bigQr} data-ui>
+    <button class="zoom" onclick={() => (bigQr = !bigQr)} aria-label={bigQr ? tx('Shrink', 'Réduire') : tx('Enlarge', 'Agrandir')}>{bigQr ? '✕' : '⤢'}</button>
     {#if qr}<div class="qr">{@html qr}</div>{/if}
-    <div>
-      <p class="kicker">{tx('Join the game', 'Rejoindre la partie')}</p>
-      <p class="how">{tx('Scan with your phone camera, pick a name and a character, then tap ready.', 'Scanne avec l\'appareil photo, choisis un nom et un personnage, puis « prêt ».')}</p>
-      <p class="url">{phones.url.replace(/^https?:\/\//, '')}</p>
-      <p class="how small">{tx('Same Wi-Fi as this computer.', 'Même Wi-Fi que cet ordinateur.')}</p>
-    </div>
+    <p class="kicker">📱 {tx('Scan to join', 'Scanne pour rejoindre')}</p>
   </div>
 
   <aside class="card" data-ui>
@@ -163,18 +161,55 @@
     top: clamp(130px, 17vh, 230px);
     z-index: 5;
     display: flex;
+    flex-direction: column;
     align-items: center;
-    gap: 22px;
-    padding: 18px 26px 18px 18px;
+    gap: 12px;
+    width: clamp(190px, 14vw, 270px);
+    padding: 18px 18px 14px;
     border-radius: 24px;
     background: linear-gradient(180deg, rgba(16, 30, 58, 0.92), rgba(9, 17, 33, 0.95));
     border: 1px solid rgba(242, 234, 214, 0.14);
     box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
-    max-width: min(620px, 40vw);
+    transition: width 0.35s cubic-bezier(0.16, 1, 0.3, 1), left 0.35s cubic-bezier(0.16, 1, 0.3, 1), top 0.35s cubic-bezier(0.16, 1, 0.3, 1), translate 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .join.big {
+    z-index: 30;
+    left: 50%;
+    top: 50%;
+    translate: -50% -50%;
+    width: min(76vh, 90vw);
+    padding: 28px 28px 22px;
+  }
+  .join .kicker {
+    margin: 0;
+    font-size: clamp(14px, 1vw, 18px);
+  }
+  .join.big .kicker {
+    font-size: clamp(22px, 2.2vw, 40px);
+  }
+  .zoom {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    border: 1px solid rgba(242, 234, 214, 0.2);
+    background: rgba(8, 16, 31, 0.85);
+    color: var(--bone);
+    font-size: 17px;
+    cursor: pointer;
+  }
+  .scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 29;
+    border: 0;
+    background: rgba(4, 8, 18, 0.7);
+    cursor: zoom-out;
   }
   .qr {
-    flex: none;
-    width: clamp(150px, 11vw, 220px);
+    width: 100%;
     aspect-ratio: 1;
     border-radius: 14px;
     overflow: hidden;
@@ -183,22 +218,6 @@
     display: block;
     width: 100%;
     height: 100%;
-  }
-  .how {
-    margin: 0 0 10px;
-    font-size: clamp(14px, 1vw, 18px);
-    line-height: 1.4;
-  }
-  .how.small {
-    margin: 8px 0 0;
-    font-size: 13px;
-    color: var(--bone-dim);
-  }
-  .url {
-    margin: 0;
-    font: 700 clamp(15px, 1.05vw, 20px) var(--label);
-    color: var(--candy);
-    word-break: break-all;
   }
   .crews {
     display: grid;

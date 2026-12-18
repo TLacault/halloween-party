@@ -955,7 +955,7 @@ async function resolveTile(p: Player, depth = 0) {
       return duel(p)
     case 'chimney':
       say(C.say.chimney(p.name))
-      await flush(tx('Down the chimney! The sleigh pops out somewhere else', 'Par la cheminée ! Le traîneau ressort ailleurs'), '🧱')
+      await flush(crews() ? tx('Down the chimney! The sleigh pops out somewhere else', 'Par la cheminée ! Le traîneau ressort ailleurs') : tx(`Down the chimney! ${p.name} pops out somewhere else`, `Par la cheminée ! ${p.name} ressort ailleurs`), '🧱')
       await teleport(C.randInt(1, BOARD.length - 1))
       if (depth < 1) return resolveTile(p, depth + 1)
       return
@@ -1016,10 +1016,10 @@ async function takeTurn(p: Player) {
     else if (item.twice) steps = await roll(p, 'die', true)
   }
   if (steps === 0) {
-    await announce({ title: tx('The reindeer refuse', 'Les rennes refusent'), body: tx('**0.** The sleigh doesn\'t move.', '**0.** Le traîneau ne bouge pas.'), icon: '🦌', tone: 'bad', who: p })
+    await announce({ title: tx('The reindeer refuse', 'Les rennes refusent'), body: crews() ? tx('**0.** The sleigh doesn\'t move.', '**0.** Le traîneau ne bouge pas.') : tx(`**0.** ${p.name} doesn't move.`, `**0.** ${p.name} ne bouge pas.`), icon: '🦌', tone: 'bad', who: p })
     return
   }
-  await flush(tx(`The sleigh moves ${steps}`, `Le traîneau avance de ${steps}`), '🛷')
+  await flush(crews() ? tx(`The sleigh moves ${steps}`, `Le traîneau avance de ${steps}`) : tx(`${p.name} moves ${steps}`, `${p.name} avance de ${steps}`), crews() ? '🛷' : '👣')
   await move(steps, p)
   await resolveTile(p)
   await flush()
@@ -1038,7 +1038,7 @@ async function roundEvent() {
   if (e === 'aurora') return mood('aurora', 1)
   if (e === 'avalanche') {
     const intro = tr(C.EVENT_INTRO.avalanche)
-    await announce({ title: tx('Avalanche', 'Avalanche'), body: tx('**Every sleigh is thrown somewhere else.**', '**Tous les traîneaux sont projetés ailleurs.**'), icon: '🏔️', tone: 'scary', speak: intro })
+    await announce({ title: tx('Avalanche', 'Avalanche'), body: crews() ? tx('**Every sleigh is thrown somewhere else.**', '**Tous les traîneaux sont projetés ailleurs.**') : tx('**Everyone is thrown somewhere else.**', '**Tout le monde est projeté ailleurs.**'), icon: '🏔️', tone: 'scary', speak: intro })
     scene.shake++
     sfx.whoosh()
     for (const t of game.teams) t.pos = C.randInt(1, BOARD.length - 1)
