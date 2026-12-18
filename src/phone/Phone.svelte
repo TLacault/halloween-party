@@ -819,13 +819,6 @@
     overflow-y: auto;
     overscroll-behavior: contain;
   }
-  .sheet::before {
-    content: '';
-    position: absolute;
-    inset: 0 0 auto;
-    height: 4px;
-    background: var(--c);
-  }
   .sheet.urgent {
     background: radial-gradient(circle at 50% 30%, #7a0f22, var(--ink));
     animation: throb 0.6s ease-in-out infinite alternate;
