@@ -229,7 +229,6 @@ const say: typeof C.say = {
   gift: L([['Sweet. Enjoy it while you can, {n}.', 'Sucré. Profites-en tant que tu peux, {n}.'], ['Candy for {n}. How disappointing.', 'Des bonbons pour {n}. Quelle déception.']]),
   punch: L([['Blood is owed, {n}.', 'Tu dois du sang, {n}.'], ['Drink, {n}. Drink for the dead.', 'Bois, {n}. Bois pour les morts.'], ['The crypt is thirsty, {n}.', 'La crypte a soif, {n}.']]),
   krampus: L([['Draw a card, {n}. Dracula decides.', 'Tire une carte, {n}. Dracula décide.'], ['The cards whisper your name, {n}.', 'Les cartes murmurent ton nom, {n}.']]),
-  duel: L([['A duel. Choose your victim, {n}.', 'Un duel. Choisis ta victime, {n}.'], ['Two enter. One drinks.', 'Deux entrent. Un seul boit.']]),
   chimney: L([['The grave swallows us, {n}.', 'La tombe nous avale, {n}.'], ['Where are we going, {n}? Nobody knows.', 'On va où, {n} ? Personne ne sait.']]),
   naughty: L([['{n} is on the black list. Roll for your life.', '{n} est sur la liste noire. Lance pour ta vie.'], ['The door slams shut behind {n}.', 'La porte claque derrière {n}.']]),
   party: L([['Everyone. Gather around. The haunting begins.', 'Approchez tous. La hantise commence.'], ['The spirits want all of you.', 'Les esprits vous veulent tous.']]),

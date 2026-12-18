@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {
-  BOARD, SUPER_DICE, WHEEL, walk, resolveDrink, tickRound, clockTime, steal, ranking, scatterPiles, placeStar,
+  BOARD, WHEEL, walk, resolveDrink, tickRound, clockTime, steal, ranking, scatterPiles, placeStar,
   cardOutcome, d20Outcome, doubleOutcome, makeTeams, teamRanking, driverOf, type Game, type Player,
 } from './rules.ts'
 
@@ -21,8 +21,7 @@ for (let i = 0; i < BOARD.length; i++) {
 }
 
 // Character dice are all fair-average gambles.
-for (const [k, faces] of Object.entries(SUPER_DICE)) assert.equal(faces.reduce((a, b) => a + b, 0), 21, k)
-assert.equal(WHEEL.length, 10)
+assert.equal(WHEEL.length, 12)
 
 assert.deepEqual(walk(46, 3), { path: [47, 0, 1], to: 1, lapped: true })
 assert.deepEqual(walk(1, -3), { path: [0, 47, 46], to: 46, lapped: false })

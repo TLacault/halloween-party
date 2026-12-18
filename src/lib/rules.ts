@@ -104,16 +104,6 @@ export function walk(from: number, steps: number, n = BOARD.length) {
 }
 
 // ─── Randomizers ───────────────────────────────────────────────────────────
-/** Every character die adds up to 21 like a normal d6: same average, different gamble. */
-export const SUPER_DICE: Record<string, number[]> = {
-  'character-skeleton': [3, 3, 3, 4, 4, 4],
-  'character-vampire': [0, 0, 1, 6, 7, 7],
-  'character-zombie': [1, 1, 1, 2, 6, 10],
-  'character-ghost': [1, 2, 3, 4, 5, 6],
-  'character-keeper': [0, 2, 4, 4, 5, 6],
-}
-export const superDie = (avatar: string) => SUPER_DICE[avatar] ?? [1, 2, 3, 4, 5, 6]
-
 export interface Segment {
   steps: number
   gifts?: number
@@ -121,8 +111,8 @@ export interface Segment {
 }
 /** The roulette: risk and reward next to each other. */
 export const WHEEL: Segment[] = [
-  { steps: 2 }, { steps: 10, drink: 3 }, { steps: 4 }, { steps: 0, drink: 'shot' }, { steps: 6 },
-  { steps: 12, drink: 'shot' }, { steps: 3, gifts: 4 }, { steps: 8 }, { steps: 5 }, { steps: 1, gifts: 6 },
+  { steps: 2 }, { steps: 10, drink: 3 }, { steps: 4 }, { steps: 0, drink: 'shot' }, { steps: 6 }, { steps: 7, drink: 4 },
+  { steps: 12, drink: 'shot' }, { steps: 3, gifts: 4 }, { steps: 8 }, { steps: 9, drink: 'shot' }, { steps: 5 }, { steps: 1, gifts: 6 },
 ]
 
 export const SUITS = ['♥', '♦', '♣', '♠'] as const

@@ -5,7 +5,7 @@
   import { ui, scene, byId, game, crews as hasCrews } from '../lib/state.svelte'
   import { md, splitCard } from './md'
   import { tx, tr } from '../lib/settings.svelte'
-  import { BOARD, TILE_INFO, teamOf, teamRanking, teamScore, crew } from '../lib/rules'
+  import { teamRanking, teamScore, crew } from '../lib/rules'
   import { ITEMS } from '../lib/content'
   import Games from './Games.svelte'
   import { portraits } from '../scene/portraits.svelte'
@@ -97,8 +97,6 @@
         </div>
       </div>
     {:else if p.kind === 'banner'}
-      {@const from = teamOf(game, p.player.id).pos}
-      {@const toStar = (game.star - from + BOARD.length) % BOARD.length}
       <div class="banner" style="--c:{p.player.color}" in:scale={{ start: 0.8, duration: 380, easing: backOut }} out:fade={{ duration: 150 }}>
         <div class="who">
           <div class="portrait">{#if portraits[p.player.avatar]}<img src={portraits[p.player.avatar]} alt="" />{/if}</div>
@@ -106,18 +104,6 @@
             <p class="your">{hasCrews() ? tx('at the reins', 'aux rênes') : tx('your turn', 'à toi')} · {p.player.stars} {I.star} · {p.player.gifts} {I.gift}{#if p.player.items.length} · {p.player.items.map((k) => ITEMS[k].icon).join(' ')}{/if}</p>
             <h1>{p.player.name}</h1>
           </div>
-        </div>
-        <div class="road">
-          {#each Array(12) as _, k}
-            {@const i = (from + k + 1) % BOARD.length}
-            {@const info = TILE_INFO[BOARD[i]]}
-            <div class="rt" class:star={i === game.star} style="--tc:{info.color}">
-              <span class="rn">{k + 1}</span>
-              <span class="ri">{info.icon}</span>
-              <span class="rp">{i === game.star ? I.star : game.piles[i] > 0 ? `${I.gift}${game.piles[i]}` : game.piles[i] < 0 ? I.coal : ''}</span>
-            </div>
-          {/each}
-          {#if toStar > 12}<div class="far">{I.star} {tx(`in ${toStar}`, `dans ${toStar}`)}</div>{/if}
         </div>
         <p class="hint">📱 {p.player.name} {tx('chooses on their phone', 'choisit sur son téléphone')}</p>
       </div>
@@ -482,49 +468,6 @@
     color: var(--c);
     margin: 0;
     text-shadow: 0 0 60px var(--c), 0 6px 0 #000;
-  }
-  .road {
-    position: relative;
-    display: flex;
-    justify-content: center;
-    gap: 6px;
-    margin: 0 0 18px;
-  }
-  .rt {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 2px;
-    width: clamp(54px, 4.2vw, 84px);
-    padding: 6px 0 8px;
-    border-radius: 12px;
-    background: color-mix(in oklab, var(--tc) 22%, var(--ink) 85%);
-    border-bottom: 4px solid var(--tc);
-  }
-  .rt.star {
-    box-shadow: 0 0 0 2px #ffd23f, 0 0 26px #ffd23f;
-  }
-  .rn {
-    font: 800 clamp(12px, 0.8vw, 16px) var(--label);
-    color: var(--bone-dim);
-  }
-  .ri {
-    font-size: clamp(22px, 1.8vw, 36px);
-    line-height: 1;
-  }
-  .rp {
-    min-height: 1.3em;
-    font: 800 clamp(13px, 0.95vw, 19px) var(--label);
-    color: #ffd23f;
-  }
-  .far {
-    position: absolute;
-    right: -6.5em;
-    top: 50%;
-    translate: 0 -50%;
-    font: 800 clamp(14px, 1vw, 20px) var(--label);
-    color: #ffd23f;
-    white-space: nowrap;
   }
   .pick,
   .timer {

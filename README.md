@@ -53,8 +53,8 @@ The game saves after every turn. If the page dies, reload and press **Resume**.
 - **Sleighs and crews**: pick *Solo* (a sleigh each) or random crews of 2, 3 or 4 on the setup screen. Crews share a sleigh and a score and take the reins in turn. The driver moves it, picks up every floating 🎁 it passes (worth 1 to 4), and gets the tile's effect. Passing another sleigh is an overtake (it hops over); landing on one is a bump that steals 2 🎁 from its richest rider.
 - **Stars**: one ⭐ waits on the road and costs 15 🎁 when a sleigh passes it (a crew pays together), then flies elsewhere. Ranking is stars, then gifts. Three **bonus stars** at midnight: biggest thief, minigame champion, biggest drinker.
 - **Randomizers**: every turn the driver picks one of six, free:
-  - their monster's own die (every die sums to 21 but gambles differently: skeleton 3-3-3-4-4-4, vampire 0-0-1-6-7-7, zombie 1-1-1-2-6-10, ghost 1–6, keeper 0-2-4-4-5-6)
-  - two dice (a 1 = shot, a double = +5 🎁), a coin (8, or 1 plus sips), a roulette (0–12 with gifts and shots), a card (♥ gifts, ♠ sips), a d20 (half; a natural 20 makes everyone drink, a natural 1 is a shot).
+  - pick 1 to 6 tiles, then a die sets the sips (2–6, a 1 is a shot)
+  - two dice (a 1 = shot, a double = +5 🎁), a coin (8, or 1 plus sips), a roulette (0–12 with gifts, sips and shots), a card (♥ gifts, ♠ sips), a d20 (half; a natural 20 makes everyone drink, a natural 1 is a shot).
 - **Items** from the Christmas Market (max 3): Kramptus Glove (steal 5), Golden Bell (roll twice), Santa's Compass (pick 1–10), Armoured Stocking (blocks a drink or a theft), Cracker (someone's shot), Chimney Key (jump before the star).
 - **Tiles**: Gift, Mulled Wine (drink cards), Kramptus (chaos and theft), Snowball Duel (with stakes), Chimney (warp), Naughty List (d20), Christmas Eve (group game), Mistletoe (truth or dare), Market.
 - **End of every round**: a minigame for everyone at once, each on their phone, the big screen showing the race: Express Wrapping (tap), Reindeer Sprint (left-right), Midnight Sharp (stop a hidden clock at 10.00), Chop the Tree, Snowball Quick Draw, Jingle Bells (Simon), Higher or Lower.

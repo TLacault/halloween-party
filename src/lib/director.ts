@@ -4,7 +4,7 @@
 // with a minigame everyone plays at once on their phone.
 import {
   BOARD, LAP_BONUS, MAX_ITEMS, STAR_PRICE, SUITS, TILE_INFO, WHEEL, cardLabel, cardOutcome, clockTime, coinOutcome, d20Outcome, doubleOutcome,
-  drinkLabel, placeStar, ranking, resolveDrink, scatterPiles, steal as stealRule, superDie, tickRound, walk, crew, teamRanking,
+  drinkLabel, placeStar, ranking, resolveDrink, scatterPiles, steal as stealRule, tickRound, walk, crew, teamRanking,
   type Drink, type Item, type Mood, type Player, type Rng, type Segment, type Team,
 } from './rules'
 import { game, ui, scene, toast, byId, current, vehicle, crews, save, clearSave, rollDice, rng3d, type Tone, type LiveRow, type Hit } from './state.svelte'
@@ -222,7 +222,7 @@ async function move(steps: number, driver = current()) {
     sfx.hop(i)
     await sleep(380)
     if (steps < 0) continue
-    for (const t of game.teams) if (t !== v && t.pos === v.pos && i < path.length - 1) passed.add(t)
+    for (const t of game.teams) if (t !== v && t.pos === v.pos) passed.add(t)
     const pile = game.piles[v.pos]
     if (pile > 0) {
       game.piles[v.pos] = 0
@@ -237,7 +237,8 @@ async function move(steps: number, driver = current()) {
     }
     if (v.pos === game.star) await starStop(driver)
   }
-  for (const t of passed) sfx.whoosh(), toast(`${I.ride} ${v.name} ${tx('overtakes', 'double')} ${t.name}`, v.color)
+  // Overtaken or caught: the crew left in the snow drinks 3.
+  for (const t of passed) sfx.whoosh(), toast(`${I.ride} ${v.name} ${tx('overtakes', 'double')} ${t.name}`, v.color), drink(crew(game, t), 3, '💨')
   if (lapped) say(C.say.lap(driver.name)), gifts(driver, LAP_BONUS), await flush(tx('North Pole lap', 'Tour du Pôle Nord'), '🏠')
   if (steps > 0) await bump(driver, v)
   await sleep(250)
@@ -354,14 +355,16 @@ async function roll(p: Player, rng: Rng, twice = false): Promise<number> {
   let seg: Segment & { others?: Drink }
   let label: string | undefined
   if (rng === 'die') {
+    // You pick how far you go; the die picks what it costs: 2–6 sips, a 1 is a shot.
+    const max = twice ? 12 : 6
+    const steps = 1 + (await menu(tx('How far?', 'Combien de cases ?'), tx('Then the die decides your sips. **A 1 is a shot.**', 'Puis le dé décide tes gorgées. **Un 1, c\'est un shot.**'), '🎯', Array.from({ length: max }, (_, k) => ({ label: String(k + 1) })), p, true))
     scene.diceZoom = true
     sfx.dice()
-    const faces = superDie(p.avatar)
-    const n = twice ? 2 : 1
-    const got = await Promise.race([rollDice(n, faces), sleep(7000).then(() => Array.from({ length: n }, () => C.randInt(1, 6)))])
+    const [d] = await Promise.race([rollDice(1), sleep(7000).then(() => [C.randInt(1, 6)])])
     await sleep(900)
     scene.diceZoom = false
-    seg = { steps: got.reduce((a, v) => a + faces[v - 1], 0) }
+    seg = { steps, drink: d === 1 ? 'shot' : d }
+    label = `🎲 ${d} · ${d === 1 ? tx('shot!', 'shot !') : tx(`${d} sips`, `${d} gorgées`)}`
   } else if (rng === 'double') {
     scene.diceZoom = true
     sfx.dice()
@@ -402,7 +405,7 @@ async function roll(p: Player, rng: Rng, twice = false): Promise<number> {
 
 /** What each randomizer is, for the banner. */
 export const RNG_INFO: Record<Rng, { icon: string; name: [string, string]; text: [string, string] }> = {
-  die: { icon: '🎲', name: ['Your die', 'Ton dé'], text: ['', ''] },
+  die: { icon: '🎯', name: ['Pick 1 to 6', 'Choisis 1 à 6'], text: ['then a die sets your sips · 1 = shot', 'puis un dé fixe tes gorgées · 1 = shot'] },
   double: { icon: '🎲', name: ['Two dice', 'Deux dés'], text: ['2–12 · a 1 = shot · a double = +5 🎁', '2–12 · un 1 = shot · un double = +5 🎁'] },
   coin: { icon: '🪙', name: ['Coin flip', 'Pile ou face'], text: ['Heads 8 · Tails 1 and 2 sips', 'Face 8 · Pile 1 et 2 gorgées'] },
   wheel: { icon: '🎡', name: ['Roulette', 'Roulette'], text: ['0 to 12 · gifts or shots', '0 à 12 · cadeaux ou shots'] },
@@ -811,7 +814,7 @@ async function duel(p: Player) {
   if (partners.length && Math.random() < 0.4) {
     rival = C.rand(partners)
     await roulette(rival, tx('Snowball Duel', 'Duel de boules de neige'), tx(`The spirits pick ${p.name}'s rival…`, `Les esprits choisissent l'adversaire de ${p.name}…`), [p.id])
-  } else rival = await pick(tx('Snowball Duel', 'Duel de boules de neige'), C.say.duel(p.name) + ' ' + tx(`${p.name}, pick your rival.`, `${p.name}, choisis ton adversaire.`), '❄️', [p.id], p)
+  } else rival = await pick(tx('Snowball Duel', 'Duel de boules de neige'), tx('Who gets the snowball?', 'Qui se prend la boule de neige ?'), '❄️', [p.id], p)
   const high = (await choose({
     title: tx('The stakes', 'La mise'),
     body: tx(`**${p.name}** vs **${rival.name}** (${G(rival.gifts)}). The loser pays the winner.`, `**${p.name}** contre **${rival.name}** (${G(rival.gifts)}). Le perdant paie le gagnant.`),
@@ -1020,11 +1023,10 @@ async function takeTurn(p: Player) {
   while (steps === undefined) {
     await flush()
     ui.panel = { kind: 'banner', player: p, index: -1 }
-    const faces = superDie(p.avatar)
     const rolls = tx('Roll', 'Lancer')
     const bag = tx('Use an item first', 'Utiliser un objet avant')
     const options: Opt[] = [
-      ...RNGS.map((r) => ({ icon: RNG_INFO[r].icon, label: r === 'die' ? tx('Your die', 'Ton dé') : tr(RNG_INFO[r].name), sub: r === 'die' ? faces.join(' · ') : tr(RNG_INFO[r].text), group: rolls })),
+      ...RNGS.map((r) => ({ icon: RNG_INFO[r].icon, label: tr(RNG_INFO[r].name), sub: tr(RNG_INFO[r].text), group: rolls })),
       ...p.items.map((k) => ({ icon: C.ITEMS[k].icon, label: tr(C.ITEMS[k].name), sub: tr(C.ITEMS[k].text), group: bag })),
     ]
     const i = (await ask(p.id, { kind: 'choice', title: tx(`${p.name}, your turn`, `${p.name}, à toi`), icon: I.ride, options, grid: true })) as number

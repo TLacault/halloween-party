@@ -9,6 +9,7 @@
   import { rng3d } from '../lib/state.svelte'
   import { ALTAR } from '../lib/layout'
   import { WHEEL, cardLabel } from '../lib/rules'
+  const SEG = 360 / WHEEL.length // degrees per roulette segment
   import { tx } from '../lib/settings.svelte'
 
   function canvas(w: number, h: number, draw: (g: CanvasRenderingContext2D) => void) {
@@ -61,8 +62,8 @@
     const c = 512
     for (let i = 0; i < WHEEL.length; i++) {
       const seg = WHEEL[i]
-      const a0 = ((i * 36 - 90) * Math.PI) / 180
-      const a1 = (((i + 1) * 36 - 90) * Math.PI) / 180
+      const a0 = ((i * SEG - 90) * Math.PI) / 180
+      const a1 = (((i + 1) * SEG - 90) * Math.PI) / 180
       g.fillStyle = seg.drink === 'shot' ? '#1a1020' : seg.gifts ? '#1fbf5f' : i % 2 ? '#d8162f' : '#f6f1e4'
       g.beginPath()
       g.moveTo(c, c)
@@ -74,7 +75,7 @@
       g.stroke()
       g.save()
       g.translate(c, c)
-      g.rotate(((i + 0.5) * 36 * Math.PI) / 180)
+      g.rotate(((i + 0.5) * SEG * Math.PI) / 180)
       g.textAlign = 'center'
       g.textBaseline = 'middle'
       g.fillStyle = i % 2 || seg.drink === 'shot' || seg.gifts ? '#fff' : '#3a0a12'
@@ -188,7 +189,7 @@
       coin.position.y = 1.4 + Math.sin(Math.PI * k) * 2.6
       coin.rotation.x = e * (Math.PI * 2 * 7 + 0.8 + (rng3d.value ? 0 : Math.PI))
     }
-    if (wheel && rng3d.type === 'wheel') wheel.rotation.z = e * (Math.PI * 2 * 5) + ((rng3d.value * 36 + 18) * Math.PI) / 180
+    if (wheel && rng3d.type === 'wheel') wheel.rotation.z = e * (Math.PI * 2 * 5) + ((rng3d.value * SEG + SEG / 2) * Math.PI) / 180
     if (card && rng3d.type === 'card') {
       card.position.y = 0.2 + e * 1.3
       card.rotation.y = Math.PI * (1 - e) * 3

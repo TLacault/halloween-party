@@ -70,7 +70,7 @@ const t = tr
 // ─── Items: bought at the Christmas market, used before rolling ─────────────
 export const ITEMS: Record<Item, { icon: string; name: Tx; text: Tx; price: number }> = {
   glove: { icon: '🧤', name: ['Kramptus Glove', 'Gant de Kramptus'], text: ['Steal 5 gifts from anyone.', 'Vole 5 cadeaux à qui tu veux.'], price: 6 },
-  bell: { icon: '🔔', name: ['Golden Bell', 'Grelot doré'], text: ['Roll your die twice and add them up.', 'Lance ton dé deux fois et additionne.'], price: 4 },
+  bell: { icon: '🔔', name: ['Golden Bell', 'Grelot doré'], text: ['Pick up to 12 tiles instead of 6.', 'Choisis jusqu\'à 12 cases au lieu de 6.'], price: 4 },
   compass: { icon: '🧭', name: ['Santa\'s Compass', 'Boussole du Père Noël'], text: ['Pick exactly how far the sleigh goes (1 to 10).', 'Choisis exactement de combien avance le traîneau (1 à 10).'], price: 8 },
   stocking: { icon: '🧦', name: ['Armoured Stocking', 'Chaussette blindée'], text: ['Blocks the next drink or theft aimed at you.', 'Bloque la prochaine boisson ou le prochain vol contre toi.'], price: 3 },
   cracker: { icon: '🧨', name: ['Christmas Cracker', 'Pétard surprise'], text: ['Someone of your choice takes a shot.', 'La personne de ton choix prend un shot.'], price: 5 },
@@ -436,7 +436,6 @@ export const say = {
   gift: L([['A gift for {n}. Enjoy it while it lasts.', 'Un cadeau pour {n}. Profites-en tant que ça dure.'], ['Presents for {n}. How disappointing.', 'Des cadeaux pour {n}. Quelle déception.']]),
   punch: L([['Drink, {n}. It\'s Christmas.', 'Bois, {n}. C\'est Noël.'], ['The wine is hot, {n}.', 'Le vin est chaud, {n}.'], ['A toast, {n}. To your downfall.', 'Un toast, {n}. À ta chute.']]),
   krampus: L([['Draw a card, {n}. Kramptus decides.', 'Tire une carte, {n}. Kramptus décide.'], ['My cards whisper your name, {n}.', 'Mes cartes murmurent ton nom, {n}.']]),
-  duel: L([['A snowball fight. Choose your victim, {n}.', 'Une bataille de boules de neige. Choisis ta victime, {n}.'], ['Two elves enter. One drinks.', 'Deux lutins entrent. Un seul boit.']]),
   chimney: L([['Down the chimney, {n}.', 'Par la cheminée, {n}.'], ['Where are we going, {n}? Nobody knows.', 'On va où, {n} ? Personne ne sait.']]),
   naughty: L([['{n} is on the naughty list. Roll for your life.', '{n} est sur la liste des vilains. Lance pour ta vie.'], ['I checked my list twice, {n}.', 'J\'ai vérifié ma liste deux fois, {n}.']]),
   party: L([['Everyone. Gather around the tree.', 'Approchez tous du sapin.'], ['It\'s Christmas Eve. Nobody escapes.', 'C\'est la veillée. Personne n\'y échappe.']]),
