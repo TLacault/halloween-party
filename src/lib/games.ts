@@ -107,7 +107,7 @@ function ladder(ps: Player[]) {
     const [a, b] = row
     const last = row.at(-1)
     const [body, options] = [
-      [tx('Red or black?', 'Rouge ou noire ?'), [{ icon: '🔴', label: tx('Red', 'Rouge') }, { icon: '⚫', label: tx('Black', 'Noire') }]],
+      [tx('Red or black?', 'Rouge ou noire ?'), [{ icon: '♥', label: tx('Red', 'Rouge') }, { icon: '♠', label: tx('Black', 'Noire') }]],
       [tx(`Higher or lower than ${cardLabel(last?.rank ?? 0)}?`, `Plus haute ou plus basse que ${cardLabel(last?.rank ?? 0)} ?`), [{ icon: '⬆️', label: tx('Higher', 'Plus haute') }, { icon: '⬇️', label: tx('Lower', 'Plus basse') }]],
       [tx(`Between ${cardLabel(a?.rank ?? 0)} and ${cardLabel(b?.rank ?? 0)}, or outside?`, `Entre ${cardLabel(a?.rank ?? 0)} et ${cardLabel(b?.rank ?? 0)}, ou à l'extérieur ?`), [{ icon: '↔️', label: tx('Inside', 'Entre') }, { icon: '🚪', label: tx('Outside', 'À l\'extérieur') }]],
       [tx('Which suit?', 'Quelle couleur ?'), SUITS.map((s) => ({ icon: s, label: { '♥': tx('Hearts', 'Cœur'), '♦': tx('Diamonds', 'Carreau'), '♣': tx('Clubs', 'Trèfle'), '♠': tx('Spades', 'Pique') }[s] }))],

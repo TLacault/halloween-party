@@ -48,6 +48,7 @@ export function skinFor(map: [RegExp | string, string][]) {
 // New Year: the same trick, from Christmas to an '80s club. Kramptus is Gino, the bouncer; the sleigh is a car
 // ("bolide", to stay masculine). Same words in both languages where French and English share one (Blizzard → Smog).
 export const NEWYEAR: [RegExp | string, string][] = [
+  ['Hot chocolate by the fire.', 'A stamp on the hand, a glass in the other.'], ['Un chocolat chaud au coin du feu.', 'Un tampon sur la main, un verre dans l\'autre.'],
   // cards, events and phone games whose picture doesn't survive a word swap
   ['A Little Mulled Wine', 'A Little Bubbly'], ['Un petit vin chaud', 'Une petite coupe'], ['It\'s cold out.', 'It\'s hot in here.'], ['Il fait froid dehors.', 'Il fait chaud ici.'],
   ['Tongue on the Pole', 'Tongue on the Mirror Ball'], ['La langue collée au poteau', 'Langue sur la boule à facettes'],

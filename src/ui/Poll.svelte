@@ -32,7 +32,7 @@
   </span>
 {/snippet}
 
-<div class="poll" class:two={n === 2} class:revealed={p.reveal} in:scale={{ start: 0.94, duration: 260, easing: cubicOut }}>
+<div class="poll" class:two={n === 2} style="--f:{p.ids.length > 6 ? 4 : 5}em" class:revealed={p.reveal} in:scale={{ start: 0.94, duration: 260, easing: cubicOut }}>
   <header>
     <div class="ring" class:hurry={left < 3500 && !p.reveal} style="--p:{left / p.ms}">
       <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" /><circle class="run" cx="50" cy="50" r="44" pathLength="1" /></svg>
@@ -127,6 +127,8 @@
     color: var(--candy);
   }
   .ring span {
+    position: relative; /* above the ring */
+    color: var(--bone);
     font: 800 2.9em var(--label);
     font-variant-numeric: tabular-nums;
     display: grid;
@@ -230,7 +232,7 @@
     display: flex;
     justify-content: center;
     gap: 1em;
-    min-height: 5.6em;
+    min-height: 7em;
   }
   .face {
     display: grid;
@@ -239,7 +241,7 @@
     transition: opacity 0.3s;
   }
   .face i {
-    width: 3.7em;
+    width: var(--f);
     aspect-ratio: 1;
     border-radius: 1.1em;
     overflow: hidden;
@@ -253,7 +255,7 @@
     display: block;
   }
   .face b {
-    font: 700 1em var(--ui);
+    font: 700 1.2em var(--ui);
     max-width: 7em;
     overflow: hidden;
     text-overflow: ellipsis;
