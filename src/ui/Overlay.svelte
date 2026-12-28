@@ -76,9 +76,9 @@
       <div class="middle">
         <article class="card glass" style="--c:{TONE[p.tone]}" in:scale={{ start: 0.92, duration: 280, easing: cubicOut }} out:scale={{ start: 0.96, duration: 140 }}>
           {#if p.sub}<p class="sub">{@html ico(p.sub)}</p>{/if}
-          <div class="icon" class:star={p.icon === '🌟'}>{@html ico(p.icon)}</div>
+          <div class="icon" class:star={p.icon === '🌟' || p.icon === '🔥'}>{@html ico(p.icon)}</div>
           <h1>{@html ico(p.title)}</h1>
-          {#if text.flavor}<p class="flavor">{text.flavor}</p>{/if}
+          {#if text.flavor && text.flavor.replace('.', '').toLowerCase() !== p.title.toLowerCase()}<p class="flavor">{text.flavor}</p>{/if}
           <p class="body">{@html md(text.action)}</p>
           {#if p.a}
             <div class="chips">
@@ -180,7 +180,7 @@
                 <b class="pos">{i + 1}</b>
                 <span class="mates">{#each r.who as q}{@render face(q)}{/each}</span>
                 <b class="nm">{r.name}</b>
-                <span class="st">{@html ico('🍺')} {r.who.reduce((n, q) => n + q.sips, 0)}&ensp;{@html ico('🥃')} {r.who.reduce((n, q) => n + q.shots, 0)}&ensp;{@html ico('🍻')} {r.who.reduce((n, q) => n + q.bottoms, 0)}</span>
+                <span class="st">{#each [['🍺', 'sips'], ['🥃', 'shots'], ['🍻', 'bottoms']] as const as [icon, k]}<span>{@html ico(icon)} {r.who.reduce((n, q) => n + q[k], 0)}</span>{/each}</span>
                 <b class="sl">{@html ico(I.star)} {r.stars}</b>
                 <b class="sl">{@html ico(I.gift)} {r.gifts}</b>
               </li>
@@ -259,7 +259,7 @@
   /* A star bought, the winner: slow rays behind the icon. */
   .icon.star {
     position: relative;
-    color: #ffe08a;
+    color: color-mix(in oklab, #ffe08a 75%, var(--c));
   }
   .icon.star::before {
     content: '';
@@ -308,7 +308,7 @@
     list-style: none;
   }
   .off {
-    opacity: 0.35;
+    opacity: 0.45;
   }
 
   .card {
@@ -372,9 +372,9 @@
     position: fixed;
     z-index: 20;
     top: 50%;
-    right: calc(50% + var(--u) * 12);
+    right: calc(50% + var(--u) * 11);
     translate: 0 -50%;
-    width: calc(var(--u) * 17);
+    width: calc(var(--u) * 16);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -386,7 +386,7 @@
   }
   .road.right {
     right: auto;
-    left: calc(50% + var(--u) * 12);
+    left: calc(50% + var(--u) * 11);
   }
   .road.lit {
     --fill: 45%;
@@ -397,7 +397,7 @@
   }
   .road h2 {
     margin: 0;
-    font: 400 calc(var(--u) * 2.7) / 1.05 var(--display);
+    font: 400 calc(var(--u) * 2.2) / 1.1 var(--display);
     text-wrap: balance;
   }
   .promise {
@@ -512,6 +512,8 @@
     text-align: center;
   }
   .st {
+    display: grid;
+    grid-template-columns: repeat(3, calc(var(--u) * 3.4));
     font: 600 var(--fs-s) var(--ui);
     color: var(--bone-dim);
   }

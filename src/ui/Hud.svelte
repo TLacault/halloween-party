@@ -4,17 +4,17 @@
   import { fly, scale } from 'svelte/transition'
   import { game, ui, current, vehicle, crews as hasCrews } from '../lib/state.svelte'
   import { ranking, teamRanking, teamScore, crew, distances, nextStar, ZONES, ZONE_INFO } from '../lib/rules'
-  import { I } from '../lib/theme'
+  import { I, DISCO } from '../lib/theme'
   import Tomb from './Tomb.svelte'
   import { spotify } from '../lib/spotify.svelte'
   import { tx, tr } from '../lib/settings.svelte'
 
   const ranked = $derived(ranking(game.players))
   const MOOD = $derived({
-    night: { label: tx('Silent Night', 'Douce nuit'), icon: '🌙' },
-    mulled: { label: tx('Mulled Wine Fever · sips x2', 'Fièvre du vin chaud · gorgées x2'), icon: '🍷' },
-    blizzard: { label: tx('Blizzard', 'Blizzard'), icon: '🌨️' },
-    aurora: { label: tx('Northern Lights', 'Aurore boréale'), icon: '🌌' },
+    night: { label: DISCO ? tx('Dancefloor open', 'Piste ouverte') : tx('Silent Night', 'Douce nuit'), icon: '🌙' },
+    mulled: { label: DISCO ? tx('Open bar · sips x2', 'Open bar · gorgées x2') : tx('Mulled Wine Fever · sips x2', 'Fièvre du vin chaud · gorgées x2'), icon: '🍷' },
+    blizzard: { label: DISCO ? tx('Smoke machine', 'Machine à fumée') : tx('Blizzard', 'Blizzard'), icon: '🌨️' },
+    aurora: { label: DISCO ? tx('Laser show', 'Show laser') : tx('Northern Lights', 'Aurore boréale'), icon: '🌌' },
     fever: { label: tx('Last round · gifts x2', 'Dernier tour · cadeaux x2'), icon: '🔥' },
     evil: { label: tx('Cursed presents', 'Cadeaux maudits'), icon: '😈' },
     blackout: { label: tx('Blackout', 'Panne de courant'), icon: '🔦' },
