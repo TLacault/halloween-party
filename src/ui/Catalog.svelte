@@ -41,48 +41,49 @@
 
 <style>
   h3 {
-    margin: 22px 0 10px;
-    font: 700 18px var(--label);
+    margin: 1.4em 0 0.6em;
+    font: 700 1.1em var(--label);
+  }
+  h3:first-child {
+    margin-top: 0;
   }
   small {
     color: var(--bone-dim);
     font-size: 0.75em;
-    margin-left: 6px;
+    margin-left: 0.3em;
   }
   .grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-    gap: 8px;
+    grid-template-columns: repeat(auto-fill, minmax(calc(var(--u) * 18), 1fr));
+    gap: calc(var(--u) * 1) calc(var(--u) * 1.6);
   }
   article {
     display: flex;
-    gap: 10px;
-    padding: 10px 12px;
-    border-radius: 12px;
-    background: rgba(255, 255, 255, 0.05);
-    font-size: 14px;
+    gap: 0.7em;
+    font-size: max(14px, calc(var(--u) * 1.1));
+    line-height: 1.4;
   }
-  article span {
-    font-size: 26px;
+  article > span {
+    font-size: 1.7em;
+    line-height: 1;
+    color: var(--candy);
   }
   article p {
-    margin: 4px 0 0;
+    margin: 0.2em 0 0;
     color: var(--bone-dim);
   }
   details {
-    margin-top: 10px;
-    padding: 10px 14px;
-    border-radius: 12px;
-    background: rgba(255, 255, 255, 0.05);
+    margin-top: 1em;
   }
   summary {
     cursor: pointer;
-    font: 700 16px var(--label);
+    font: 700 1em var(--label);
   }
   ul {
-    margin: 10px 0 0;
-    padding-left: 20px;
-    font-size: 14px;
+    margin: 0.6em 0 0;
+    padding-left: 1.3em;
+    font-size: max(14px, calc(var(--u) * 1.1));
+    line-height: 1.5;
     color: var(--bone-dim);
   }
 </style>

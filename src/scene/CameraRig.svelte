@@ -1,7 +1,7 @@
 <script lang="ts">
   import { T, useTask } from '@threlte/core'
   import { CatmullRomCurve3, Vector3, type PerspectiveCamera } from 'three'
-  import { game, scene, rng3d, ui } from '../lib/state.svelte'
+  import { game, lobby, scene, rng3d, ui } from '../lib/state.svelte'
   import { sleighAt, ALTAR } from '../lib/layout'
 
   let cam: PerspectiveCamera | undefined = $state()
@@ -13,7 +13,7 @@
 
   // Setup = character select, low and close. Starting the game swoops in toward the crypt, then up over the board.
   const SETUP_POS = new Vector3(0, 3.4, 13.8)
-  const SETUP_LOOK = new Vector3(0, 0.9, 3.6)
+  const SETUP_LOOK = new Vector3(0, 0.45, 3.6)
   const INTRO = 2.8
   const introPos = new CatmullRomCurve3([SETUP_POS, new Vector3(0, 2.6, 8.5), new Vector3(0, 6, 6.5), new Vector3(0, 14, 15), new Vector3(0, 19, 22)])
   const introLook = new CatmullRomCurve3([SETUP_LOOK, new Vector3(0, 1.4, 1), new Vector3(0, 1, -1), new Vector3(0, 0.3, -0.8), new Vector3(0, 0, -0.5)])
@@ -35,8 +35,16 @@
       return
     }
     if (!game.started) {
+      // Step back as the line grows: it has to fit between the QR card and the options. (The intro starts from here too.)
+      const back = Math.min(6.5, Math.max(0, lobby.players.length - 2) * 1.3)
+      SETUP_POS.set(0, 3.4 + back * 0.3, 13.8 + back)
       wantPos.copy(SETUP_POS)
       wantLook.copy(SETUP_LOOK)
+    } else if (scene.look) {
+      // Steep, so nothing tall hides the tile; aimed a little in front of it, so it sits above the guide card.
+      const { at: [x, y, z], dist } = scene.look
+      wantLook.set(x, y, z + dist * 0.09)
+      wantPos.set(x, y + dist * 0.95, z + dist * 0.5)
     } else if (scene.diceZoom && rng3d.type === 'wheel') {
       // The roulette lies on the ground: look straight down so it sits in the middle of the screen.
       // fov 38°: from 12 up, the 4.5-wide wheel fills about two thirds of the screen height.

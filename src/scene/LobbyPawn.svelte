@@ -83,7 +83,7 @@
 {/if}
 
 <HTML position={[position[0], 0, position[2] + 0.4]} center zIndexRange={[50, 10]}>
-  <div class="plate" data-ui style="--c:{entry.color}" class:ready={entry.ready} class:away={phones.online[entry.id] === false}>
+  <div class="plate pill" data-ui style="--c:{entry.color}" class:ready={entry.ready} class:away={phones.online[entry.id] === false}>
     <span class="name">{entry.name || '…'}</span>
     <span class="state">{@html ico(phones.online[entry.id] === false ? `📵 ${tx('away', 'absent')}` : entry.ready ? `✓ ${tx('ready', 'prêt')}` : tx('getting ready…', 'se prépare…'))}</span>
     <button class="x" onclick={remove} aria-label={tx('Remove', 'Retirer')}>{@html ico('✕')}</button>
@@ -94,30 +94,22 @@
   .plate {
     position: relative;
     translate: 0 45%;
-    width: clamp(124px, 7.6vw, 180px);
-    padding: 14px 10px 10px;
-    border-radius: 60px 60px 10px 10px;
-    background: linear-gradient(180deg, #5d566b, #39334a 70%, #2a2537);
-    box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.12), inset 0 -10px 20px rgba(0, 0, 0, 0.35), 0 10px 30px rgba(0, 0, 0, 0.5),
-      0 0 26px color-mix(in oklab, var(--c) 35%, transparent);
-    border: 2px solid color-mix(in oklab, var(--c) 55%, #8a8396);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
+    max-width: calc(var(--u) * 9.5);
+    padding: 0.45em 1.2em;
+    text-align: center;
   }
-  .name {
-    color: var(--bone);
-    font: 700 clamp(15px, 1vw, 19px) var(--label);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    max-width: 100%;
+  .name,
+  .state {
+    display: block;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  .name {
+    font: 700 var(--fs-m) / 1.25 var(--label);
+  }
   .state {
-    font: 600 clamp(11px, 0.7vw, 13px) var(--ui);
+    font: 600 var(--fs-s) / 1.25 var(--ui);
     color: var(--bone-dim);
   }
   .ready .state {
@@ -128,14 +120,14 @@
   }
   .x {
     position: absolute;
-    top: -8px;
-    right: -8px;
+    top: -10px;
+    right: -6px;
     width: 24px;
     height: 24px;
     border-radius: 50%;
     border: 1px solid rgba(242, 234, 214, 0.3);
-    background: #1c1033;
-    color: var(--bone-dim);
+    background: var(--ink);
+    color: var(--bone);
     font-size: 11px;
     cursor: pointer;
   }

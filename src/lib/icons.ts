@@ -57,7 +57,7 @@ const CUSTOM: Record<string, Node> = {
 /** Emoji key → icon name. Anything missing is dropped from the screen, never shown as an emoji. */
 const MAP: Record<string, string> = {
   '🎁': 'gift', '⭐': 'star', '🌟': 'star', '💫': 'sparkles', '✨': 'sparkles', '🧦': 'sock', '😈': 'devil',
-  '🍺': 'beer', '🍻': 'beer', '🥂': 'wine', '🍷': 'wine', '🥃': 'glass-water', '🦌': 'reindeer',
+  '🍺': 'beer', '🍻': 'wine', '🥂': 'wine', '🍷': 'wine', '🥃': 'glass-water', '🦌': 'reindeer',
   '♥': 'heart', '♦': 'diamond', '♣': 'club', '♠': 'spade', '🪨': 'mountain', '🔔': 'bell', '🔗': 'link',
   '🏆': 'trophy', '🛷': 'sleigh', '🧝': 'users', '🩸': 'droplet', '✋': 'hand', '🖐': 'hand', '👋': 'hand',
   '🪙': 'coins', '💰': 'coins', '🎄': 'tree-pine', '🧨': 'bomb', '💣': 'bomb', '🎲': 'dices', '🐉': 'dices',
@@ -75,7 +75,7 @@ const MAP: Record<string, string> = {
   '🪓': 'axe', '💬': 'message-circle', '🌹': 'rose', '💃': 'person-arms-spread', '🃏': 'spade', '🂡': 'spade',
   '😇': 'sparkles', '✕': 'x', '♪': 'disc', '🕸': 'web', '🌬': 'wind', '💨': 'wind', '🚧': 'ban', '📦': 'package',
   '✊': 'hand-fist', '🗡': 'sword', '👉': 'pointer', '🧻': 'scroll', '🎡': 'ferris-wheel', '👣': 'footprints',
-  '⏮': 'skip-back', '⏸': 'pause', '▶': 'play', '⏭': 'skip-forward', '🎮': 'gamepad-2', '💞': 'heart-handshake',
+  '⏮': 'skip-back', '⏸': 'pause', '▶': 'play', '⏭': 'skip-forward', '🎮': 'gamepad-2', '🎓': 'graduation-cap', '💻': 'laptop', '💞': 'heart-handshake',
   '⚙': 'settings', '🍾': 'wine', '🔥': 'flame', '😬': 'face-slightly-frowning', '🤡': 'venetian-mask', '📸': 'scan-face',
   '🎤': 'mic-vocal', '💋': 'heart', '🤝': 'handshake', '⚡': 'zap', '🏰': 'castle', '🎉': 'party-popper', '🐛': 'bug', '🧠': 'brain', '🗳': 'vote', '🕵': 'search',
   '🪩': 'discoball', '🕶': 'glasses', '🛣': 'route', '🔀': 'split', '🔦': 'flashlight', '🕹': 'joystick', '🎰': 'cherry',

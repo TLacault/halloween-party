@@ -1,6 +1,6 @@
 // Plays the game alone: its own dev server, headless Chrome on the real GPU, and fake phones that answer everything.
 // node scripts/playtest.mjs --out /tmp/run [--port 5199] [--players 4] [--theme disco] [--rounds 8]
-//   [--secs 40] [--every 10] [--speed 3] [--gfx medium] [--size 1920x1080] [--eval "js run once the game has started"] [--lobby] [--arena sumo,floor,…]
+//   [--secs 40] [--every 10] [--speed 3] [--gfx medium] [--size 1920x1080] [--tutorial watch|skip] [--eval "js run once the game has started"] [--lobby] [--arena sumo,floor,…]
 //   [--force ladder,rps] [--event conga] [--tile jackpot] [--crew 2] (what comes first, and crews of 2)
 //   [--phone] (the last player is the real phone page, played by keyboard and random taps, shown at 390x844)
 // Screenshots land in --out; page errors and stalls are printed. window.mc = { game, ui, scene, … } in dev.
@@ -19,7 +19,7 @@ mkdirSync(out, { recursive: true })
 const server = await createServer({ server: { port, strictPort: true, hmr: false }, logLevel: 'error' })
 await server.listen()
 
-const seen = {}
+const seen = {}, tutorial = arg('tutorial', '') // watch: no phone touches the tutorial · skip: the first phone skips it
 function bot(i, colors) {
   const ws = new WebSocket(`ws://localhost:${port}/ws?id=bot${i}`)
   const say = (o) => ws.readyState === 1 && ws.send(JSON.stringify(o))
@@ -34,10 +34,12 @@ function bot(i, colors) {
       say({ t: 'ready', on: true })
     }
     const p = v.prompt
+    if (p?.icon === '🎓' && (tutorial !== 'skip' || i)) return
     if (p?.id !== last) clearInterval(pad)
     if (!p || p.id === last) return
     last = p.id
     seen[p.kind + (p.game ? ':' + p.game : '')] = (seen[p.kind + (p.game ? ':' + p.game : '')] ?? 0) + 1
+    if (p.icon === '🎓') return void setTimeout(() => say({ t: 'answer', q: p.id, v: 1 }), 5000)
     const ok = (p.options ?? []).map((o, k) => (o.off ? -1 : k)).filter((k) => k >= 0)
     if (p.kind === 'poll') for (let n = 0; n < 3; n++) await sleep((400 + Math.random() * 900) / speed), say({ t: 'live', q: p.id, v: any(ok) })
     else if (p.kind === 'pad') pad = setInterval(() => say({ t: 'pad', q: p.id, x: Math.random() * 2 - 1, y: Math.random() * 2 - 1, a: Math.random() < 0.3 }), 150)
@@ -58,9 +60,9 @@ const errors = new Map()
 const err = (m) => errors.set(m, (errors.get(m) ?? 0) + 1)
 page.on('pageerror', (e) => err(String(e.stack ?? e).split('\n').slice(0, 3).join(' | ')))
 page.on('console', (m) => m.type() === 'error' && err(m.text().slice(0, 300)))
-const setup = (theme, gfx, speed) => {
+const setup = (theme, gfx, speed, tutorial) => {
   const k = 'midnight-crypt-settings'
-  localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k) ?? '{}'), edition: 2, theme, gfx }))
+  localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k) ?? '{}'), edition: 2, theme, gfx, tutorial }))
   if (speed > 1) {
     // Every clock at once, or countdowns and timeouts drift apart.
     const st = window.setTimeout, si = window.setInterval, pn = performance.now.bind(performance)
@@ -69,7 +71,7 @@ const setup = (theme, gfx, speed) => {
     performance.now = () => pn() * speed
   }
 }
-const look = [arg('theme', 'disco'), arg('gfx', 'medium'), speed]
+const look = [arg('theme', 'disco'), arg('gfx', 'medium'), speed, !!tutorial]
 await page.evaluateOnNewDocument(setup, ...look)
 let phone
 async function openPhone(id) {

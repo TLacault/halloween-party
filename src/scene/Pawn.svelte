@@ -82,7 +82,7 @@
     <T.PointLight color={player.color} intensity={isTurn || highlighted ? 5 : 0} distance={2.5} position={[0, 1.4, 0.6]} />
   {/if}
   <HTML position.y={1.75} center pointerEvents="none" zIndexRange={[10, 0]}>
-    <div class="tag" class:on={isTurn} class:hl={highlighted} style="--c:{player.color}">
+    <div class="tag pill" class:on={isTurn} class:lit={isTurn} class:hl={highlighted} style="--c:{player.color}">
       <span class="name">{player.name}</span>
       {#if player.effects.length}
         <span class="fx">{@html ico(player.effects.map((e) => e.label?.split(' ')[0] ?? '').join(''))}</span>
@@ -98,11 +98,11 @@
     align-items: center;
     gap: 0.3em;
     padding: 0.15em 0.6em;
-    border-radius: 999px;
-    background: color-mix(in oklab, var(--c) 30%, var(--ink) 80%);
-    border: 2px solid var(--c);
-    color: #f5efe0;
-    font: 700 clamp(13px, 0.9vw, 20px) / 1 'Bricolage Grotesque', sans-serif;
+    /* Up to ten of these follow the pawns every frame: same glass, without the live blur. */
+    --dim: 66%;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    font: 700 max(14px, calc(var(--u) * 1)) / 1.1 var(--ui);
     white-space: nowrap;
     opacity: 0.85;
     transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s;
@@ -111,6 +111,5 @@
   .tag.hl {
     opacity: 1;
     transform: scale(1.35);
-    box-shadow: 0 0 24px var(--c);
   }
 </style>

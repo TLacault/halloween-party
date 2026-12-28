@@ -11,6 +11,7 @@ const defaults = {
   master: 0.8,
   sfx: 0.8,
   ambient: 0.6,
+  tutorial: true, // the guided tour before the first round
   moods: true, // events switch the Spotify playlist
   gfx: 'medium' as Gfx,
   edition: 2,

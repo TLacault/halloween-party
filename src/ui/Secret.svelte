@@ -22,7 +22,7 @@
 </script>
 
 {#if secret.open}
-  <div class="sync" data-ui>
+  <div class="sync glass" data-ui>
     <p class="t">sync · spectre v0.3</p>
     <div class="dots">
       {#each people as p}
@@ -51,11 +51,9 @@
     bottom: 12px;
     z-index: 300;
     padding: 8px 10px;
-    border-radius: 8px;
-    background: rgba(8, 5, 14, 0.92);
-    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 14px;
     font: 500 10px ui-monospace, monospace;
-    color: rgba(255, 255, 255, 0.25);
+    color: rgba(255, 255, 255, 0.4);
     max-width: 240px;
   }
   .t {

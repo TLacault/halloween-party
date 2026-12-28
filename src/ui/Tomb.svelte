@@ -1,6 +1,6 @@
 <script lang="ts">
   import { I } from '../lib/theme'
-  // One scoreboard row: portrait, name, stars, gifts. Drinks, items and effects live on the phones.
+  // One scoreboard row, frosted glass in the player's colour: portrait, name, stars, gifts. Drinks, items and effects live on the phones.
   import { ico } from '../lib/icons'
   import { Tween } from 'svelte/motion'
   import { cubicOut } from 'svelte/easing'
@@ -26,7 +26,7 @@
 
 </script>
 
-<div class="row" class:turn style="--c:{p.color}">
+<div class="row pill" class:lit={turn} style="--c:{p.color}">
   <div class="face">{#if portraits[p.avatar]}<img src={portraits[p.avatar]} alt="" />{/if}</div>
   <span class="name">{p.name}</span>
   <span class="n star">{@html ico(I.star)}{#key p.stars}<b in:scale={{ start: 1.8, duration: 450 }}>{p.stars}</b>{/key}</span>
@@ -37,42 +37,24 @@
 </div>
 
 <style>
-  /* Frosted glass tinted with the player's colour: just who, and the two numbers that decide the game. */
   .row {
     position: relative;
     display: grid;
     grid-template-columns: auto 1fr auto auto;
     align-items: center;
-    gap: 10px;
-    padding: 6px 14px 6px 6px;
-    border-radius: 999px;
-    background: linear-gradient(120deg, color-mix(in oklab, var(--c) 30%, transparent), color-mix(in oklab, var(--c) 10%, transparent));
-    backdrop-filter: blur(14px) saturate(1.4);
-    -webkit-backdrop-filter: blur(14px) saturate(1.4);
-    border: 1px solid color-mix(in oklab, var(--c) 45%, rgba(255, 255, 255, 0.15));
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 8px 24px rgba(0, 0, 0, 0.25);
-    transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), background 0.3s, box-shadow 0.3s;
+    gap: calc(var(--u) * 0.55);
+    padding: calc(var(--u) * 0.3) calc(var(--u) * 0.9) calc(var(--u) * 0.3) calc(var(--u) * 0.3);
+    transition: transform 0.3s var(--out);
   }
-  .row.turn {
-    transform: translateX(8px) scale(1.04);
-    background: linear-gradient(120deg, color-mix(in oklab, var(--c) 62%, transparent), color-mix(in oklab, var(--c) 28%, transparent));
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 0 32px color-mix(in oklab, var(--c) 55%, transparent);
+  .row.lit {
+    transform: translateX(8px) scale(1.03);
   }
   .face {
-    width: clamp(36px, 2.5vw, 50px);
-    aspect-ratio: 1;
-    border-radius: 50%;
-    overflow: hidden;
-    background: color-mix(in oklab, var(--c) 45%, var(--ink));
-  }
-  .face img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
+    width: calc(var(--row, 2.6) * var(--u));
   }
   .name {
     min-width: 0;
-    font: 800 clamp(14px, 1.05vw, 21px) / 1 var(--label);
+    font: 800 var(--fs-s) / 1 var(--label);
     color: #fff;
     text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
     overflow: hidden;
@@ -83,7 +65,7 @@
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    font: 800 clamp(15px, 1.15vw, 23px) / 1 var(--label);
+    font: 800 max(15px, calc(var(--u) * 1.2)) / 1 var(--label);
     font-variant-numeric: tabular-nums;
     color: #fff;
   }
@@ -102,7 +84,7 @@
     position: absolute;
     right: 4px;
     bottom: -4px;
-    font: 800 clamp(18px, 1.4vw, 28px) var(--label);
+    font: 800 var(--fs-m) var(--label);
     color: var(--slime);
     text-shadow: 0 0 14px var(--slime), 0 2px 0 #000;
     animation: rise 1.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
