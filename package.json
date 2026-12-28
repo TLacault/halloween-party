@@ -7,7 +7,7 @@
     "party": "vite build && vite preview --host 0.0.0.0",
     "build": "vite build",
     "check": "svelte-check",
-    "test": "node --experimental-strip-types src/lib/rules.test.ts && node --experimental-strip-types src/arena/sim.test.ts && node scripts/icons.mjs"
+    "test": "node --experimental-strip-types src/lib/rules.test.ts && node --experimental-strip-types src/arena/sim.test.ts && node scripts/icons.mjs && node --experimental-strip-types scripts/skin.mjs"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",

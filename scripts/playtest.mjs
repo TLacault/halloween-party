@@ -1,6 +1,8 @@
 // Plays the game alone: its own dev server, headless Chrome on the real GPU, and fake phones that answer everything.
 // node scripts/playtest.mjs --out /tmp/run [--port 5199] [--players 4] [--theme disco] [--rounds 8]
 //   [--secs 40] [--every 10] [--speed 3] [--gfx medium] [--size 1920x1080] [--eval "js run once the game has started"] [--lobby] [--arena sumo,floor,…]
+//   [--force ladder,rps] [--event conga] [--tile jackpot] [--crew 2] (what comes first, and crews of 2)
+//   [--phone] (the last player is the real phone page, played by keyboard and random taps, shown at 390x844)
 // Screenshots land in --out; page errors and stalls are printed. window.mc = { game, ui, scene, … } in dev.
 import { mkdirSync } from 'node:fs'
 import { createServer } from 'vite'
@@ -56,11 +58,39 @@ const errors = new Map()
 const err = (m) => errors.set(m, (errors.get(m) ?? 0) + 1)
 page.on('pageerror', (e) => err(String(e.stack ?? e).split('\n').slice(0, 3).join(' | ')))
 page.on('console', (m) => m.type() === 'error' && err(m.text().slice(0, 300)))
-await page.evaluateOnNewDocument((theme, gfx, speed) => {
+const setup = (theme, gfx, speed) => {
   const k = 'midnight-crypt-settings'
   localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k) ?? '{}'), edition: 2, theme, gfx }))
-  if (speed > 1) { const st = window.setTimeout; window.setTimeout = (f, ms, ...a) => st(f, (ms ?? 0) / speed, ...a) }
-}, arg('theme', 'disco'), arg('gfx', 'medium'), speed)
+  if (speed > 1) {
+    // Every clock at once, or countdowns and timeouts drift apart.
+    const st = window.setTimeout, si = window.setInterval, pn = performance.now.bind(performance)
+    window.setTimeout = (f, ms, ...a) => st(f, (ms ?? 0) / speed, ...a)
+    window.setInterval = (f, ms, ...a) => si(f, (ms ?? 0) / speed, ...a)
+    performance.now = () => pn() * speed
+  }
+}
+const look = [arg('theme', 'disco'), arg('gfx', 'medium'), speed]
+await page.evaluateOnNewDocument(setup, ...look)
+let phone
+async function openPhone(id) {
+  phone = await b.newPage()
+  await phone.setViewport({ width: 390, height: 844, deviceScaleFactor: 2 })
+  phone.on('pageerror', (e) => err('phone: ' + String(e.stack ?? e).split('\n').slice(0, 3).join(' | ')))
+  await phone.evaluateOnNewDocument(setup, ...look)
+  await phone.evaluateOnNewDocument((id) => localStorage.setItem('midnight-phone-id', id), id)
+  await phone.goto(`http://localhost:${port}/phone.html`)
+  await phone.evaluate((speed) => {
+    const key = (key) => dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }))
+    const pick = (a) => a[Math.floor(Math.random() * a.length)]
+    setInterval(() => {
+      const opts = [...document.querySelectorAll('.sheet button:not([disabled])')], num = document.querySelector('.sheet input')
+      if (num) (num.value = pick([2, 4, 6]), num.dispatchEvent(new Event('input', { bubbles: true })))
+      if (opts.length) pick(opts).click()
+      else key(pick([' ', 'ArrowLeft', 'ArrowRight', '1', '2', '3', '4']))
+    }, 900 * Math.min(speed, 2))
+  }, speed)
+  await page.bringToFront()
+}
 let n = 0
 const shot = async (name) => page.screenshot({ path: `${out}/${String(n++).padStart(2, '0')}-${name}.png` })
 await page.goto(`http://localhost:${port}/`, { waitUntil: 'load' })
@@ -87,22 +117,31 @@ if (arg('arena', '')) {
     console.log(id, f + ' fps', JSON.stringify(end))
   }
 } else if (!arg('lobby', false)) {
+  await page.evaluate(async (games, events, tile, crew) => {
+    const { force } = await import('/src/lib/games.ts')
+    Object.assign(force, { games, events, tile })
+    if (crew) (await import('/src/lib/state.svelte.ts')).lobby.crew = crew
+  }, ...['force', 'event'].map((k) => String(arg(k, '')).split(',').filter(Boolean)), arg('tile', ''), +arg('crew', 0))
   await page.click('.start:not([disabled])').catch((e) => err('start button: ' + e.message))
   await sleep(4500)
   if (+arg('rounds', 0)) await page.evaluate((r) => (window.mc.game.rounds = r), +arg('rounds'))
+  if (arg('phone', false)) await openPhone(`bot${players - 1}`)
   if (arg('eval', '')) console.log('eval →', JSON.stringify(await page.evaluate(arg('eval'))))
   let prev = '', still = 0
   for (let t = 0; t < secs; t += every) {
     await sleep(every * 1000)
-    const s = await page.evaluate(() => { const { game: g, ui } = window.mc; return { round: g.round, turn: g.turn, pos: g.teams.map((t) => t.pos), panel: ui.panel?.kind ?? '', over: g.over, stars: g.players.map((p) => p.stars), gifts: g.players.map((p) => p.gifts), mood: g.mood } })
+    const s = await page.evaluate(() => { const { game: g, ui } = window.mc; return { round: g.round, turn: g.turn, pos: g.teams.map((t) => t.pos), panel: ui.panel?.kind ?? '', title: ui.panel?.title, over: g.over, stars: g.players.map((p) => p.stars), gifts: g.players.map((p) => p.gifts), mood: g.mood } })
     const line = JSON.stringify(s)
     still = line === prev ? still + 1 : 0
     prev = line
     console.log(`${t + every}s ${line}${still > 2 ? '  ← STALLED?' : ''}`)
     await shot(`${s.panel || 'board'}`)
+    if (phone) await phone.screenshot({ path: `${out}/${String(n - 1).padStart(2, '0')}-phone.png` })
     if (s.over) break
   }
 }
+const stars = await page.evaluate(() => window.mc.game.players?.map((p) => p.stars) ?? [])
+if (stars.length) console.log(`stars ${stars.join(' ')} · ${(stars.reduce((a, b) => a + b) / stars.length).toFixed(1)} each`)
 console.log('prompts answered:', JSON.stringify(seen))
 console.log(errors.size ? 'ERRORS\n' + [...errors].map(([m, c]) => `${c}× ${m}`).join('\n') : 'no page errors')
 await bye(0)

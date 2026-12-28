@@ -50,10 +50,12 @@ export function ask(pid: string, a: Ask, timeout = 0, onLive?: (v: number, label
     }
     waiting.set(id, { pid, ask: a, done })
     if (timeout) t = setTimeout(() => done(null), timeout)
+    // A phone gone for 15 seconds doesn't hold the table up: the question answers itself.
+    let gone = 0
+    if (!timeout) t = setInterval(() => (gone = phones.online[pid] ? 0 : gone + 1) >= 3 && done(fallback(a) ?? null), 5000)
   })
 }
 
-/** The same kind of question to several phones at once (each may get its own). */
 /** Drops whatever a phone is being asked (resolves it null). */
 export const cancel = (pid: string) => {
   for (const w of waiting.values()) if (w.pid === pid) w.done(null)

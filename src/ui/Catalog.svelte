@@ -17,8 +17,6 @@
     { title: tx('Pair moments', 'Moments à deux'), icon: '💞', cards: C.PAIR_CHALLENGES.map((d) => ({ icon: d.icon, title: tr(d.title), text: tr(d.text).replaceAll('{a}', 'A').replaceAll('{b}', 'B') })) },
   ])
   const LISTS = $derived([
-    { title: tx('Truths', 'Vérités'), items: lines(C.TRUTHS) },
-    { title: tx('Dares', 'Actions'), items: lines(C.DARES) },
     { title: tx('Never have I ever', 'Je n\'ai jamais'), items: lines(C.NEVER) },
     { title: tx('Categories', 'Catégories'), items: lines(C.CATEGORIES) },
     { title: tx('Votes', 'Votes'), items: lines(C.VOTES) },
