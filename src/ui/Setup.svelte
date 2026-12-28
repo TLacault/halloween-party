@@ -4,7 +4,7 @@
   import { game, lobby, loadSave, clearSave, scene } from '../lib/state.svelte'
   import { startAudio, sfx } from '../lib/audio'
   import { spotify } from '../lib/spotify.svelte'
-  import { settings, menu, tx, tr } from '../lib/settings.svelte'
+  import { settings, menu, tx } from '../lib/settings.svelte'
   import { runGame } from '../lib/director'
   import { runTutorial } from '../lib/tutorial'
   import { onButton } from '../lib/input'
@@ -111,7 +111,7 @@
       <h2>{tx('Theme', 'Thème')}</h2>
       <div class="opts themes">
         {#each THEMES as th}
-          <button class="btn" class:lit={THEME === th.id} aria-pressed={THEME === th.id} onclick={() => setTheme(th.id)}><i>{@html ico(th.icon)}</i>{tr(th.name)}</button>
+          <button class="btn" class:lit={THEME === th.id} aria-pressed={THEME === th.id} onclick={() => setTheme(th.id)}><i>{@html ico(th.icon)}</i>{th.name[settings.lang === 'fr' ? 1 : 0] /* no skin: it would rename Christmas */}</button>
         {/each}
       </div>
     </section>
@@ -260,6 +260,7 @@
   .two .btn {
     white-space: nowrap;
     font-size: var(--fs-s);
+    padding-inline: 1em;
   }
   .opts .btn:not(.lit) {
     --fill: 12%;
