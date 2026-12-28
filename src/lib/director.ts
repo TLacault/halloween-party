@@ -58,8 +58,8 @@ async function move(steps: number, driver = current()) {
     const pile = game.mood === 'evil' ? -Math.abs(game.piles[v.pos]) : game.piles[v.pos]
     if (pile > 0) {
       game.piles[v.pos] = 0
-      gifts(driver, pile)
-      await flush(tx('Gifts on the road!', 'Des cadeaux sur la route !'), '🎁')
+      gifts(driver, pile) // the scoreboard counts up on the spot; one card sums it up at the end of the move
+      sfx.good()
     } else if (pile < 0) {
       game.piles[v.pos] = 0
       gifts(driver, Math.min(-2, pile))
@@ -68,6 +68,7 @@ async function move(steps: number, driver = current()) {
     }
     if (game.stars.includes(v.pos)) await starStop(driver)
   }
+  await flush()
   if (lapped) gifts(driver, LAP_BONUS), await flush(tx('North Pole lap', 'Tour du Pôle Nord'), '🏠')
   if (steps > 0) await bump(driver, v)
   await sleep(250)
@@ -732,7 +733,8 @@ async function roundEvent() {
   const pairs = activePairs(game.players)
   if (!force.events.length && pairs.length && game.round - lastPairRound >= 2 && Math.random() < 0.35) return pairMoment(...C.rand(pairs))
   let id = force.events.shift() ?? nextEvent()
-  if (id === game.lastEvent) id = nextEvent()
+  // The function events are moods: in the last round they would cancel "everything pays double".
+  while (id === game.lastEvent || (game.mood === 'fever' && typeof EVENTS[id] === 'function')) id = nextEvent()
   game.lastEvent = id
   const e = EVENTS[id]
   sfx.gong()

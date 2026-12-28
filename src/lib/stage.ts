@@ -126,7 +126,9 @@ export function gifts(who: Player | Player[], n: number) {
     const before = p.gifts
     p.gifts = Math.max(0, p.gifts + amount)
     const d = p.gifts - before
-    if (d) queue(p, '🎁', `${d > 0 ? '+' : '−'}${Math.abs(d)}`, d > 0 ? 'gain' : 'loss')
+    const line = d > 0 && pending.find((h) => h.pid === p.id && h.icon === tr('🎁') && h.tone === 'gain')
+    if (line) line.text = `+${+line.text + d}` // several in a row read as one
+    else if (d) queue(p, '🎁', `${d > 0 ? '+' : '−'}${Math.abs(d)}`, d > 0 ? 'gain' : 'loss')
   }
 }
 

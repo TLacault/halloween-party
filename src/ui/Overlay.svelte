@@ -79,12 +79,12 @@
           {#if p.sub}<p class="sub">{@html ico(p.sub)}</p>{/if}
           <div class="icon" class:star={p.icon === '🌟' || p.icon === '🔥'}>{@html ico(p.icon)}</div>
           <h1>{@html ico(p.title)}</h1>
-          {#if text.flavor && text.flavor.replace('.', '').toLowerCase() !== p.title.toLowerCase()}<p class="flavor">{text.flavor}</p>{/if}
+          {#if text.flavor && text.flavor.replace('.', '').toLowerCase() !== p.title.toLowerCase()}<p class="flavor">{@html md(text.flavor)}</p>{/if}
           <p class="body">{@html md(text.action)}</p>
           {#if p.a}
             <div class="chips">
-              <span class="pill choice lit">{p.a}</span>
-              <span class="pill choice">{p.b}</span>
+              <span class="pill choice lit">{@html md(p.a!)}</span>
+              <span class="pill choice">{@html md(p.b!)}</span>
             </div>
           {/if}
           {#if p.who}
@@ -137,7 +137,7 @@
       {/each}
       <div class="low">
         <div class="ask pill" style="--c:{who.color}" in:scale={{ start: 0.94, duration: 260 }} out:fade={{ duration: 150 }}>
-          {@render face(who)}<b>{p.title}</b><span>{who.name} {tx('chooses on their phone', 'choisit sur son téléphone')}</span>
+          {@render face(who)}<b>{@html ico(p.title)}</b><span>{who.name} {tx('chooses on their phone', 'choisit sur son téléphone')}</span>
         </div>
       </div>
     {:else if p.kind === 'pick'}

@@ -84,7 +84,7 @@
       wantLook.set(s.x * 0.8, 0.6 + s.y, s.z * 0.8)
       wantPos.set(s.x * 0.85, 11 + s.y, s.z * 0.7 + 9)
     } else {
-      wantLook.set(Math.sin(t * 0.05) * 1.5, 0, DISCO ? 1.6 : 0.8)
+      wantLook.set(Math.sin(t * 0.05) * 1.5, 0, DISCO ? 2.4 : 0.8)
       wantPos.set(Math.sin(t * 0.07) * 4, UP + Math.sin(t * 0.11), BACK)
     }
     const k = 1 - Math.exp(-dt * (scene.diceZoom ? 3.5 : 2))

@@ -168,8 +168,11 @@ export function setTension(on: boolean, bpm = 70) {
   if (!on) return
   if (!DISCO) Tone.getTransport().bpm.value = bpm
   heartLoop = new Tone.Loop((t) => {
-    heart.triggerAttackRelease('C1', '16n', t)
-    heart.triggerAttackRelease('C1', '16n', t + 0.25, 0.6)
+    // Restarted mid-beat, the synth refuses a start older than its last one: skip that beat.
+    try {
+      heart.triggerAttackRelease('C1', '16n', t)
+      heart.triggerAttackRelease('C1', '16n', t + 0.25, 0.6)
+    } catch {}
   }, DISCO && bpm > 100 ? '4n' : '2n').start(0)
   if (!DISCO) Tone.getTransport().start()
 }
