@@ -13,16 +13,16 @@ It comes in three worlds, picked on the setup screen: **The Last Dance** (*La De
 
 <table>
   <tr>
-    <td width="50%"><img src=".github/readme/xmas-setup.webp" alt="Setup screen, Christmas"><br><b>Setup</b> · name the crew, pick the theme and how many rounds until midnight.</td>
-    <td width="50%"><img src=".github/readme/xmas-turn0.webp" alt="Picking a randomizer"><br><b>Your turn</b> · pick one of the two randomizers you are offered; the banner shows the next 12 tiles.</td>
+    <td width="50%"><img src=".github/readme/disco-setup.webp" alt="Setup screen, disco club"><br><b>The Last Dance</b> · scan the code, pick a dancer, choose a world and a number of rounds.</td>
+    <td width="50%"><img src=".github/readme/disco-turn.webp" alt="A turn on the disco floor"><br><b>Your turn</b> · two randomizers to choose from, on a floor that keeps changing.</td>
   </tr>
   <tr>
-    <td width="50%"><img src=".github/readme/xmas-turn6.webp" alt="The sleigh on the board"><br><b>On the road</b> · the driver moves the sleigh and collects every gift it passes.</td>
-    <td width="50%"><img src=".github/readme/xmas-turn3.webp" alt="A card"><br><b>Cards</b> · drinks, thefts, duels and curses.</td>
+    <td width="50%"><img src=".github/readme/disco-fork.webp" alt="Choosing between two roads"><br><b>Side roads</b> · see what is ahead on each road before you choose.</td>
+    <td width="50%"><img src=".github/readme/disco-arena.webp" alt="A 3D game on the dancefloor"><br><b>3D games</b> · everyone on the floor at once, moved from the phones.</td>
   </tr>
   <tr>
+    <td width="50%"><img src=".github/readme/xmas-turn6.webp" alt="The sleigh on the board"><br><b>Midnight Sleigh</b> · the Christmas world: sleighs, presents and a star-shaped road.</td>
     <td width="50%"><img src=".github/readme/halloween-setup.webp" alt="Setup screen, Halloween"><br><b>Midnight Crypt</b> · the Halloween world: monsters, candies and golden pumpkins.</td>
-    <td width="50%"><img src=".github/readme/halloween-turn2.webp" alt="The hearse on the skull road"><br><b>The skull road</b> · green-fire eye sockets, the dice altar in the nose, gravestone teeth.</td>
   </tr>
 </table>
 
@@ -31,9 +31,11 @@ It comes in three worlds, picked on the setup screen: **The Last Dance** (*La De
 ```bash
 pnpm install
 pnpm dev            # http://localhost:5173 on the TV (F11); phones join through the QR code on the setup screen
-pnpm party         # party night: the built game, faster to load on phones, same address
+pnpm party          # party night: the built game, faster to load on phones, same address
 pnpm test           # game rules, 3D game rules, icons, New Year wording
 ```
+
+A phone that refuses the plain `http` address can come in through any https tunnel to port 5173: `PHONE_URL=https://your-tunnel pnpm party` puts that address in the QR code.
 
 **Spotify** (optional) goes through a local proxy (`~/Documents/brain/_web`, `pnpm dev`, port 3000; set `BRAIN_PORT` if it's elsewhere). Open Spotify on the PC first so there's an active device. The game shows what's playing and switches playlists on events. Without the proxy the game runs the same, just without music integration.
 

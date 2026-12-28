@@ -37,7 +37,7 @@ const JUMP: Tx = ['Jump', 'Saute']
 const DASH: Tx = ['Charge', 'Fonce']
 export const ARENAS: Arena[] = [
   game('sumo', '🪩', ['Hip Check', 'Coup de hanche'], ['Push the others off the dancefloor. It keeps shrinking.', 'Pousse les autres hors de la piste. Elle rétrécit.'], DASH),
-  game('floor', '🧊', ['Hot Floor', 'Piste piégée'], ['Every tile you touch falls. Keep moving.', 'Chaque dalle touchée tombe. Reste pas planté là.'], JUMP),
+  game('floor', '🔥', ['Hot Floor', 'Piste piégée'], ['Every tile you touch falls. Keep moving.', 'Chaque dalle touchée tombe. Reste pas planté là.'], JUMP),
   game('color', '🌈', ['Right Colour', 'La bonne couleur'], ['A colour is called: get on it before the rest of the floor drops.', 'Une couleur est annoncée : cours dessus, le reste s\'effondre.'], JUMP),
   game('laser', '⚡', ['Laser Jump', 'Saute-laser'], ['Jump over the beams. They speed up.', 'Saute par-dessus les rayons. Ils accélèrent.'], JUMP),
   game('grab', '🪙', ['Gold Rain', 'Pluie d\'or'], ['Catch the gold records. A bomb costs you 3.', 'Attrape les disques d\'or. Une bombe t\'en coûte 3.'], JUMP),
