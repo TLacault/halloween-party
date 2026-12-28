@@ -56,10 +56,11 @@
 .btn {
   --c: #d9ccff;
   --fill: 16%;
+  --fade: 2.6;
   /* How much of the dark ground shows: enough for white text over snow. */
   --dim: 52%;
   color: var(--bone);
-  background: linear-gradient(120deg, color-mix(in oklab, var(--c) var(--fill), transparent), color-mix(in oklab, var(--c) calc(var(--fill) / 2.6), transparent)), color-mix(in oklab, var(--ink) var(--dim), transparent);
+  background: linear-gradient(120deg, color-mix(in oklab, var(--c) var(--fill), transparent), color-mix(in oklab, var(--c) calc(var(--fill) / var(--fade)), transparent)), color-mix(in oklab, var(--ink) var(--dim), transparent);
   -webkit-backdrop-filter: blur(16px) saturate(1.5);
   backdrop-filter: blur(16px) saturate(1.5);
   border: 1px solid color-mix(in oklab, var(--c) 40%, rgba(255, 255, 255, 0.16));
@@ -86,13 +87,17 @@
   opacity: 0.4;
   cursor: default;
 }
-.btn.main {
-  --c: var(--candy);
-}
 .lit,
 .btn.main {
-  --fill: 70%;
+  --fill: 56%;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 0 32px color-mix(in oklab, var(--c) 50%, transparent);
+}
+/* The one to press: nearly solid, dark letters. */
+.btn.main {
+  --c: var(--candy);
+  --fill: 92%;
+  --fade: 1.15;
+  color: var(--ink);
 }
 @media (hover: hover) {
   .btn:not(:disabled):hover {
@@ -117,7 +122,7 @@
 kbd {
   padding: 0.15em 0.55em;
   border-radius: 0.5em;
-  background: rgba(255, 255, 255, 0.16);
+  background: color-mix(in srgb, currentColor 16%, transparent);
   font: 600 0.8em var(--ui);
 }
 

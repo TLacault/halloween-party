@@ -1,19 +1,18 @@
 <script lang="ts">
   import { ico } from '../lib/icons'
-  import { I, HW, THEME, THEMES, setTheme } from '../lib/theme'
+  import { I, HW, DISCO, THEME, THEMES, setTheme } from '../lib/theme'
   import { game, lobby, loadSave, clearSave, scene } from '../lib/state.svelte'
   import { startAudio, sfx } from '../lib/audio'
   import { spotify } from '../lib/spotify.svelte'
   import { settings, menu, tx, tr } from '../lib/settings.svelte'
   import { runGame } from '../lib/director'
+  import { runTutorial } from '../lib/tutorial'
   import { onButton } from '../lib/input'
-  import { ranking, BOARD, makeTeams } from '../lib/rules'
+  import { ranking, BOARD, makeTeams, placeStars, scatterPiles } from '../lib/rules'
   import { phones } from '../lib/phones.svelte'
   import { renderSVG } from 'uqr'
-  import ScanLine from '@lucide/svelte/icons/scan-line'
-  import Maximize2 from '@lucide/svelte/icons/maximize-2'
-  import Minimize2 from '@lucide/svelte/icons/minimize-2'
-  import { scale, fade } from 'svelte/transition'
+  import { portraits } from '../scene/portraits.svelte'
+  import { scale } from 'svelte/transition'
   import { onMount } from 'svelte'
 
   let rounds = $state(8)
@@ -36,6 +35,8 @@
   const minutes = (r: number) => Math.round((r * (vehicles * 75 + 45)) / 60)
   let bigQr = $state(false)
   const qr = $derived(phones.url ? renderSVG(phones.url, { border: 0, blackColor: '#08101f', whiteColor: '#f6f1e4' }) : '')
+  // host + path, so the address wraps between the two on the card
+  const address = $derived(phones.url.replace(/^https?:\/\/|\/$/g, '').split(/(?=\/)(.*)/))
   const fmt = (m: number) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`)
 
   async function begin(resume: boolean) {
@@ -61,491 +62,341 @@
     sfx.gong()
     scene.intro = performance.now()
     game.started = true
-    setTimeout(runGame, 2600)
+    setTimeout(async () => {
+      if (settings.tutorial && !resume) {
+        // The tour shows the real stars and gifts, so they go on the board first (runGame then keeps them).
+        placeStars(game)
+        scatterPiles(game)
+        await runTutorial()
+      }
+      runGame()
+    }, 2600)
   }
 </script>
 
 {#if resumeAsk && saved && !opening}
-  <div class="veil" transition:fade={{ duration: 200 }} data-ui></div>
-  <div class="resume" data-ui in:scale={{ start: 0.92, duration: 300 }}>
-    <p class="kicker">{tx('A game is still running', 'Une partie est en cours')}</p>
-    <h2 class="big">{tx('Round', 'Tour')} {saved.round}/{saved.rounds}</h2>
-    <p class="sub">{tx('Next up:', 'Au tour de')} <strong>{saved.players[saved.turn]?.name}</strong></p>
+  <div class="resume glass" data-ui in:scale={{ start: 0.94, duration: 260 }}>
+    <p>{tx('A game is still running', 'Une partie est en cours')}</p>
+    <h2>{tx('Round', 'Tour')} {saved.round}/{saved.rounds}</h2>
+    <p>{tx('Next up:', 'Au tour de')} <strong>{saved.players[saved.turn]?.name}</strong></p>
     <ol>
       {#each ranking(saved.players) as p}
-        <li style="--c:{p.color}"><span class="dot"></span>{p.name}<b>{p.stars} {@html ico(I.star)} {p.gifts} {@html ico(I.gift)}</b></li>
+        <li class="pill" style="--c:{p.color}">
+          <span class="face" style="--c:{p.color}">{#if portraits[p.avatar]}<img src={portraits[p.avatar]} alt="" />{/if}</span>
+          {p.name}<b>{@html ico(I.star)} {p.stars}&ensp;{@html ico(I.gift)} {p.gifts}</b>
+        </li>
       {/each}
     </ol>
-    <div class="actions">
-      <button class="start" onclick={() => begin(true)}><kbd>A</kbd> {tx('Resume', 'Reprendre')}</button>
-      <button class="ghost" onclick={fresh}><kbd>B</kbd> {tx('New game', 'Nouvelle partie')}</button>
+    <div class="two">
+      <button class="btn main" onclick={() => begin(true)}>{tx('Resume', 'Reprendre')} <kbd>A</kbd></button>
+      <button class="btn" onclick={fresh}>{tx('New game', 'Nouvelle partie')} <kbd>B</kbd></button>
     </div>
   </div>
 {:else if !opening}
-  <div class="logo" data-ui>
-    <p class="kicker">{tx('A Christmas drinking game · play from your phone', 'Un jeu à boire de Noël · on joue avec son téléphone')}</p>
-    {#if HW}
-      <h1>{tx('Midnight', 'La Crypte')} <span>{tx('Crypt', 'de Minuit')}</span></h1>
-    {:else}
-      <h1>{tx('Midnight', 'Le Traîneau')} <span>{tx('Sleigh', 'de Minuit')}</span></h1>
-    {/if}
-  </div>
+  <h1 class:neon={DISCO} data-ui>
+    {DISCO ? tx('The Last Dance', 'La Dernière Danse') : HW ? tx('Midnight Crypt', 'La Crypte de Minuit') : tx('Midnight Sleigh', 'Le Traîneau de Minuit')}
+  </h1>
 
-  {#if bigQr}<button class="scrim" data-ui tabindex="-1" aria-label={tx('Shrink', 'Réduire')} onclick={() => (bigQr = false)}></button>{/if}
-  <!-- A ticket: the whole thing toggles big (for the people at the back of the room) and back. -->
-  <button
-    class="join"
-    class:big={bigQr}
-    data-ui
-    aria-expanded={bigQr}
-    onclick={(e) => ((bigQr = !bigQr), e.currentTarget.blur())}
-  >
+  <!-- The whole card toggles big, for the people at the back of the room. -->
+  <button class="join glass" class:big={bigQr} data-ui aria-expanded={bigQr} onclick={(e) => ((bigQr = !bigQr), e.currentTarget.blur())}>
+    <b>{tx('Scan to join', 'Scanne pour rejoindre')}</b>
     {#if qr}<span class="qr">{@html qr}</span>{/if}
-    <span class="cap">
-      <ScanLine size={bigQr ? 30 : 18} strokeWidth={2.25} />
-      <span>{tx('Scan to join', 'Scanne pour rejoindre')}</span>
-      <span class="zi">{#if bigQr}<Minimize2 size={bigQr ? 24 : 16} />{:else}<Maximize2 size={16} />{/if}</span>
-    </span>
+    <span>{tx('or type this address', 'ou tape cette adresse')}</span>
+    <strong class="url">{address[0]}<wbr />{address[1]}</strong>
+    <span class="dim">{@html ico('💻')} {tx('A laptop works too, in any browser.', 'Un ordinateur marche aussi, dans n\'importe quel navigateur.')}</span>
   </button>
 
-  <aside class="card" data-ui>
-    <h2>{tx('Theme', 'Thème')}</h2>
-    <div class="themes">
-      {#each THEMES as th}
-        <button class="theme" class:on={THEME === th.id} onclick={() => setTheme(th.id)}>
-          <span>{@html ico(th.icon)}</span>{th.name[settings.lang === 'fr' ? 1 : 0]}
-        </button>
-      {/each}
-      <button class="theme soon" disabled><span>{@html ico('✨')}</span>{tx('More soon', 'Bientôt')}</button>
+  <aside class="glass" data-ui>
+    <section>
+      <h2>{tx('Theme', 'Thème')}</h2>
+      <div class="opts themes">
+        {#each THEMES as th}
+          <button class="btn" class:lit={THEME === th.id} aria-pressed={THEME === th.id} onclick={() => setTheme(th.id)}><i>{@html ico(th.icon)}</i>{tr(th.name)}</button>
+        {/each}
+      </div>
+    </section>
+    <section>
+      <h2>{DISCO ? tx('Players per car', 'Joueurs par voiture') : tx('Riders per sleigh', 'Joueurs par traîneau')}</h2>
+      <div class="opts crews">
+        {#each [1, 2, 3, 4] as n}
+          <button class="btn" class:lit={lobby.crew === n} aria-pressed={lobby.crew === n} onclick={() => (lobby.crew = n)}>{n}</button>
+        {/each}
+      </div>
+      <p class="dim">
+        {lobby.crew === 1
+          ? tx('Everyone plays for themselves.', 'Chacun joue pour soi.')
+          : tx(`${vehicles} crews drawn at random, one score each.`, `${vehicles} équipes tirées au hasard, un score par équipe.`)}
+      </p>
+    </section>
+    <section>
+      <h2>{tx('Rounds', 'Nombre de tours')}</h2>
+      <div class="opts rounds">
+        {#each [6, 8, 10, 12, 15] as n}
+          <button class="btn" class:lit={rounds === n} aria-pressed={rounds === n} onclick={() => (rounds = n)}>{n}<small>{fmt(minutes(n))}</small></button>
+        {/each}
+      </div>
+    </section>
+    <button class="switch" role="switch" aria-checked={settings.tutorial} onclick={() => (settings.tutorial = !settings.tutorial)}>
+      <span><b>{tx('Tutorial', 'Tutoriel')}</b><span class="dim">{tx('The rules in under 3 minutes', 'Les règles en moins de 3 minutes')}</span></span>
+      <span class="track pill" class:lit={settings.tutorial}><i></i></span>
+    </button>
+    <p class="dim song" title={spotify.error}>{@html ico('♪')} {spotify.track || tx('No music yet: open Spotify', 'Pas de musique : ouvre Spotify')}</p>
+    <div class="two">
+      <button class="btn" onclick={() => (menu.open = true)}>{@html ico('⚙')} {tx('Settings', 'Réglages')} <kbd>{tx('Esc', 'Échap')}</kbd></button>
+      <button class="btn" onclick={() => (settings.lang = settings.lang === 'fr' ? 'en' : 'fr')}>{settings.lang === 'fr' ? 'English' : 'Français'}</button>
     </div>
-    <h2>{tx('Riders per sleigh', 'Joueurs par traîneau')}</h2>
-    <div class="crews">
-      {#each [1, 2, 3, 4] as n}
-        <button class="crew" class:on={lobby.crew === n} onclick={() => (lobby.crew = n)}>{n === 1 ? tx('Solo', 'Solo') : n}</button>
-      {/each}
-    </div>
-    <p class="crewnote">
-      {lobby.crew === 1
-        ? tx('Everyone drives their own sleigh.', 'Chacun conduit son traîneau.')
-        : tx(`Random crews of ${lobby.crew}: ${Math.ceil(Math.max(2, named) / lobby.crew)} sleighs, shared score.`, `Équipes de ${lobby.crew} au hasard : ${Math.ceil(Math.max(2, named) / lobby.crew)} traîneaux, score commun.`)}
-    </p>
-    <h2>{tx('Until midnight', 'Jusqu\'à minuit')}</h2>
-    <div class="clocks">
-      {#each [6, 8, 10, 12] as n}
-        {@const m = minutes(n)}
-        <button class="clock" class:on={rounds === n} onclick={() => (rounds = n)}>
-          <svg viewBox="-20 -20 40 40" aria-hidden="true">
-            <circle r="18" class="face" />
-            <path d="M0 0 L0 -16 A16 16 0 {m / 120 > 0.5 ? 1 : 0} 1 {Math.sin((m / 120) * 2 * Math.PI) * 16} {-Math.cos((m / 120) * 2 * Math.PI) * 16} Z" class="wedge" />
-            <line y2="-13" class="hand" transform="rotate({(m / 120) * 360})" />
-            <circle r="2" class="pin" />
-          </svg>
-          <strong>{n} {tx('rounds', 'tours')}</strong>
-          <span>~{fmt(m)}</span>
-        </button>
-      {/each}
-    </div>
-
-    <div class="status">
-      <span class="pill" class:ok={spotify.ok && spotify.playing} title={spotify.error}>
-        {@html ico('♪')} {spotify.track ? spotify.track : tx('No music', 'Pas de musique')}
-      </span>
-    </div>
-    <div class="row">
-      <button class="ghost" onclick={() => (menu.open = true)}>{@html ico('⚙')} {tx('Settings', 'Réglages')} <kbd>Esc</kbd></button>
-      <button class="ghost" onclick={() => (settings.lang = settings.lang === 'fr' ? 'en' : 'fr')}>{settings.lang === 'fr' ? 'EN' : 'FR'}</button>
-    </div>
-
-    <button class="start" disabled={!canStart} onclick={() => begin(false)}>{tx('All aboard', 'Tous à bord')}{named >= 2 ? ` (${named})` : ''}</button>
-    {#if named < 2}<p class="need">{tx('At least 2 ready phones', 'Au moins 2 téléphones prêts')}</p>
-    {:else if !canStart}<p class="need">{tx('Waiting for everyone to be ready…', 'On attend que tout le monde soit prêt…')}</p>{/if}
   </aside>
+
+  <div class="go" data-ui>
+    <p class="count pill">
+      {#if named < 2}{tx('At least 2 players ready', 'Il faut au moins 2 personnes prêtes')}{:else if canStart}{tx(`${named} players, everyone is ready`, `${named} à jouer, tout le monde est prêt`)}{:else}{tx(`${named} ready out of ${lobby.players.length}`, `${named} sur ${lobby.players.length} ont validé`)}{/if}
+    </p>
+    <button class="btn main start" disabled={!canStart} onclick={() => begin(false)}>{tx('Let\'s go', 'C\'est parti')} <kbd>{tx('Space', 'Espace')}</kbd></button>
+  </div>
 {/if}
 
 <style>
-  .join {
+  h1 {
     position: fixed;
-    left: clamp(20px, 3vw, 64px);
-    top: clamp(130px, 17vh, 230px);
     z-index: 5;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    width: clamp(200px, 14vw, 260px);
-    padding: 16px 16px 14px;
-    border: 0;
-    border-radius: 22px;
-    background: #f6f1e4;
-    color: #08101f;
-    box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.6), 0 2px 0 rgba(0, 0, 0, 0.15);
+    top: calc(var(--u) * 2);
+    left: calc(var(--u) * 2.4);
+    margin: 0;
+    font: 400 calc(var(--u) * 5) / 1.05 var(--display);
+    text-shadow: 0 0.04em 0 var(--ink), 0 0 0.5em color-mix(in oklab, var(--ink) 80%, transparent);
+    pointer-events: none;
+  }
+  h1.neon {
+    font-family: 'Monoton', var(--display);
+    color: #fff;
+    text-shadow: 0 0 0.08em var(--blood), 0 0 0.35em var(--blood), 0 0.03em 0 var(--ink), 0 0 0.9em var(--ink);
+  }
+  h2 {
+    margin: 0;
+    font: 700 var(--fs-m) var(--label);
+  }
+  p {
+    margin: 0;
+  }
+  .dim {
+    color: var(--bone-dim);
+    font: 500 var(--fs-s) / 1.3 var(--ui);
+  }
+
+  .join {
+    --c: var(--blood);
+    position: fixed;
+    z-index: 5;
+    left: calc(var(--u) * 2.4);
+    top: 55%;
+    translate: 0 -50%;
+    width: calc(var(--u) * 20);
+    display: grid;
+    gap: calc(var(--u) * 0.6);
+    justify-items: center;
+    padding: calc(var(--u) * 1.4);
+    font: 500 var(--fs-m) / 1.2 var(--ui);
+    text-align: center;
     cursor: zoom-in;
-    transition:
-      width 0.45s cubic-bezier(0.16, 1, 0.3, 1),
-      left 0.45s cubic-bezier(0.16, 1, 0.3, 1),
-      top 0.45s cubic-bezier(0.16, 1, 0.3, 1),
-      translate 0.45s cubic-bezier(0.16, 1, 0.3, 1),
-      padding 0.45s cubic-bezier(0.16, 1, 0.3, 1),
-      rotate 0.2s ease-out;
-    rotate: -2deg;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .join:not(.big):hover {
-      rotate: 0deg;
-    }
-  }
-  .join:active {
-    scale: 0.98;
+    transform-origin: left center;
+    transition: transform 0.3s var(--out);
   }
   .join.big {
     z-index: 30;
-    left: 50%;
-    top: 50%;
-    translate: -50% -50%;
-    width: min(72vh, 88vw);
-    padding: 28px 28px 22px;
-    gap: 20px;
-    rotate: 0deg;
+    /* From its place on the left to filling the height of the screen. */
+    transform: translateX(calc(50vw - var(--u) * 17.4)) scale(1.5);
     cursor: zoom-out;
   }
-  .cap {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font: 800 15px / 1.1 var(--ui);
-    white-space: nowrap;
+  .join > b {
+    font: 700 calc(var(--u) * 1.5) / 1.2 var(--label);
   }
-  .join.big .cap {
-    gap: 14px;
-    font-size: clamp(24px, 2.4vw, 42px);
-  }
-  .zi {
-    display: flex;
-    margin-left: auto;
-    opacity: 0.45;
-  }
-  .scrim {
-    position: fixed;
-    inset: 0;
-    z-index: 29;
-    border: 0;
-    background: rgba(4, 8, 18, 0.72);
-    cursor: zoom-out;
+  .url {
+    font: 800 calc(var(--u) * 1.75) / 1.1 var(--ui);
+    color: var(--candy);
+    overflow-wrap: anywhere;
+    user-select: text;
   }
   .qr {
     display: block;
     width: 100%;
-    aspect-ratio: 1;
+    padding: calc(var(--u) * 1.1);
+    border-radius: 18px;
+    background: #fffaf0;
   }
   .qr :global(svg) {
     display: block;
     width: 100%;
-    height: 100%;
+    height: auto;
   }
-  .crews {
-    display: grid;
-    grid-template-columns: 1.6fr 1fr 1fr 1fr;
-    gap: 8px;
-  }
-  .crew {
-    padding: 10px 4px;
-    border-radius: 14px;
-    border: 1px solid rgba(242, 234, 214, 0.12);
-    background: rgba(242, 234, 214, 0.03);
-    color: var(--bone);
-    font: 700 14px var(--label);
-    cursor: pointer;
-    transition: background 0.15s, border-color 0.15s;
-  }
-  .crewnote {
-    margin: -8px 0 0;
-    font-size: 13px;
-    color: var(--bone-dim);
-  }
-  .crew.on {
-    border-color: var(--candy);
-    background: color-mix(in oklab, var(--candy) 14%, transparent);
-  }
-  .themes {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
-    margin-bottom: 18px;
-  }
-  .theme {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
-    padding: 10px 4px;
-    border-radius: 14px;
-    border: 1px solid rgba(242, 234, 214, 0.12);
-    background: rgba(242, 234, 214, 0.03);
-    color: var(--bone);
-    font: 700 13px var(--label);
-    cursor: pointer;
-    transition: background 0.15s, border-color 0.15s, transform 0.12s;
-  }
-  .theme span {
-    font-size: 30px;
-  }
-  .theme:hover:not(:disabled) {
-    transform: translateY(-2px);
-  }
-  .theme.on {
-    border-color: var(--candy);
-    background: color-mix(in oklab, var(--candy) 18%, transparent);
-  }
-  .theme.soon {
-    opacity: 0.4;
-    cursor: default;
-  }
-  .logo {
+
+  aside {
     position: fixed;
-    top: clamp(20px, 3vh, 48px);
-    left: clamp(20px, 3vw, 64px);
     z-index: 5;
-    pointer-events: none;
-  }
-  .kicker {
-    font: 600 13px var(--label);
-    text-transform: uppercase;
-    letter-spacing: 0.3em;
-    color: var(--candy);
-    margin: 0 0 6px;
-  }
-  h1 {
-    font: 400 clamp(52px, 5.4vw, 120px) / 0.9 var(--display);
-    margin: 0;
-    text-shadow: 0 0 40px rgba(255, 31, 75, 0.35), 0 4px 0 #000;
-  }
-  h1 span {
-    color: var(--blood);
-  }
-  .card {
-    position: fixed;
-    right: clamp(16px, 2.4vw, 48px);
+    right: calc(var(--u) * 2.4);
     top: 50%;
     translate: 0 -50%;
-    width: clamp(300px, 22vw, 420px);
-    z-index: 5;
-    max-height: calc(100vh - 32px);
-    overflow: hidden auto;
-    padding: 22px;
-    border-radius: 22px;
-    background: linear-gradient(180deg, rgba(16, 30, 58, 0.92), rgba(9, 17, 33, 0.95));
-    border: 1px solid rgba(242, 234, 214, 0.14);
-    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-  }
-  h2 {
-    margin: 0;
-    font: 700 14px var(--label);
-    text-transform: uppercase;
-    letter-spacing: 0.2em;
-    color: var(--bone-dim);
-  }
-  .clocks {
+    width: calc(var(--u) * 25);
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 8px;
+    gap: calc(var(--u) * 1.5);
+    padding: calc(var(--u) * 1.7);
   }
-  .clock {
+  section {
+    display: grid;
+    gap: calc(var(--u) * 0.7);
+  }
+  .opts {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: calc(var(--u) * 0.5);
+  }
+  .opts .btn,
+  .two .btn {
+    padding: 0.6em 0.3em;
+    font-size: var(--fs-m);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .two .btn {
+    white-space: nowrap;
+    font-size: var(--fs-s);
+  }
+  .opts .btn:not(.lit) {
+    --fill: 12%;
+  }
+  .opts .btn.lit {
+    --c: var(--candy);
+    border-color: var(--candy);
+  }
+  .themes .btn {
+    display: grid;
+    justify-items: center;
+    gap: 0.4em;
+    padding: 0.8em 0.2em;
+    border-radius: 20px;
+    font: 700 var(--fs-s) / 1.15 var(--ui);
+    text-wrap: balance;
+  }
+  .themes i {
+    font-size: calc(var(--u) * 2.4);
+    line-height: 1;
+  }
+  .rounds .btn {
+    display: grid;
+    gap: 0.2em;
+    border-radius: 20px;
+  }
+  .rounds small {
+    font: 500 max(12px, calc(var(--u) * 0.9)) var(--ui);
+    white-space: nowrap;
+  }
+  .switch {
     display: flex;
-    flex-direction: column;
     align-items: center;
-    gap: 4px;
-    padding: 10px 4px;
-    border-radius: 14px;
-    border: 1px solid rgba(242, 234, 214, 0.12);
-    background: rgba(242, 234, 214, 0.03);
-    color: var(--bone);
+    justify-content: space-between;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    text-align: left;
     cursor: pointer;
-    transition: background 0.15s, border-color 0.15s, transform 0.12s;
   }
-  .clock:hover {
-    background: rgba(242, 234, 214, 0.08);
-  }
-  .clock:active {
-    transform: scale(0.96);
-  }
-  .clock.on {
-    border-color: var(--blood);
-    background: rgba(255, 31, 75, 0.12);
-  }
-  .clock svg {
-    width: 52px;
-    height: 52px;
-  }
-  .face {
-    fill: #efe6d2;
-    stroke: #2a0a12;
-    stroke-width: 2;
-  }
-  .wedge {
-    fill: rgba(179, 0, 27, 0.55);
-  }
-  .clock:not(.on) .wedge {
-    fill: rgba(42, 10, 18, 0.25);
-  }
-  .hand {
-    stroke: #14060a;
-    stroke-width: 2;
-    stroke-linecap: round;
-  }
-  .pin {
-    fill: #b3001b;
-  }
-  .clock strong {
-    font: 700 13px var(--label);
-  }
-  .clock span {
-    font-size: 12px;
-    color: var(--bone-dim);
-  }
-  .status {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-  .pill {
+  .switch b {
     display: block;
-    padding: 6px 12px;
-    border-radius: 999px;
-    background: rgba(242, 234, 214, 0.06);
-    color: var(--bone-dim);
-    font-size: 13px;
+    font: 700 var(--fs-m) / 1.4 var(--label);
+  }
+  .track {
+    width: calc(var(--u) * 4.4);
+    height: calc(var(--u) * 2.4);
+    padding: calc(var(--u) * 0.25);
+  }
+  .track.lit {
+    --c: var(--candy);
+  }
+  .track i {
+    display: block;
+    height: 100%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform 0.2s var(--out);
+  }
+  .track.lit i {
+    transform: translateX(calc(var(--u) * 1.95));
+  }
+  .song {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .pill.ok {
-    color: var(--slime);
-    background: rgba(61, 255, 138, 0.08);
+  .two {
+    display: grid;
+    grid-template-columns: 1.7fr 1fr;
+    gap: calc(var(--u) * 0.6);
   }
-  .row {
-    display: flex;
-    gap: 8px;
+
+  .go {
+    position: fixed;
+    z-index: 5;
+    left: 50%;
+    bottom: calc(var(--u) * 2.4);
+    translate: -50% 0;
+    display: grid;
+    justify-items: center;
+    gap: calc(var(--u) * 0.9);
   }
-  .ghost {
-    padding: 9px 14px;
-    border-radius: 10px;
-    border: 1px solid rgba(242, 234, 214, 0.25);
-    background: rgba(242, 234, 214, 0.04);
-    color: var(--bone);
-    font: 600 14px var(--ui);
-    cursor: pointer;
-    display: inline-flex;
-    gap: 8px;
-    align-items: center;
-  }
-  .ghost:hover {
-    background: rgba(242, 234, 214, 0.12);
-  }
-  kbd {
-    font: 600 11px var(--ui);
-    padding: 2px 6px;
-    border-radius: 5px;
-    background: rgba(242, 234, 214, 0.15);
+  .count {
+    padding: 0.4em 1.2em;
+    font: 600 var(--fs-m) var(--ui);
   }
   .start {
-    padding: 18px;
-    border-radius: 16px;
-    border: 0;
-    background: var(--blood);
-    color: #fff;
-    font: 400 clamp(26px, 1.9vw, 36px) / 1 var(--display);
-    cursor: pointer;
-    box-shadow: 0 0 40px rgba(255, 31, 75, 0.45);
-    transition: transform 0.12s, opacity 0.2s;
+    padding: 0.55em 1.5em;
+    font: 400 calc(var(--u) * 2.5) / 1.1 var(--display);
   }
-  .start:active {
-    transform: scale(0.97);
+  .start kbd {
+    font-size: 0.42em;
+    vertical-align: middle;
   }
   .start:disabled {
-    opacity: 0.35;
-    cursor: not-allowed;
+    opacity: 0.55;
   }
-  .veil {
-    position: fixed;
-    inset: 0;
-    z-index: 40;
-    background: rgba(5, 2, 12, 0.6);
-    backdrop-filter: blur(4px);
-  }
+
   .resume {
     position: fixed;
     z-index: 41;
     left: 50%;
     top: 50%;
     translate: -50% -50%;
-    width: min(520px, 90vw);
-    padding: 28px;
-    border-radius: 24px;
-    background: linear-gradient(180deg, #1c1033, #0d0719);
-    border: 2px solid rgba(255, 31, 75, 0.5);
-    box-shadow: 0 30px 100px rgba(0, 0, 0, 0.6), 0 0 60px rgba(255, 31, 75, 0.2);
+    width: calc(var(--u) * 36);
+    display: grid;
+    gap: calc(var(--u) * 0.9);
+    padding: calc(var(--u) * 2);
     text-align: center;
+    font: 500 var(--fs-m) var(--ui);
   }
-  .resume .big {
-    font: 800 clamp(56px, 5vw, 88px) / 1 var(--label);
-    margin: 4px 0;
-    letter-spacing: 0;
-    color: var(--bone);
-    text-transform: none;
-  }
-  .resume .sub {
-    color: var(--bone-dim);
-    margin: 0 0 18px;
+  .resume h2 {
+    font: 400 calc(var(--u) * 4.4) / 1 var(--display);
   }
   .resume ol {
     list-style: none;
+    margin: 0;
     padding: 0;
-    margin: 0 0 22px;
     display: grid;
-    gap: 6px;
-    text-align: left;
+    gap: calc(var(--u) * 0.4);
   }
   .resume li {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 8px 14px;
-    border-radius: 10px;
-    background: rgba(242, 234, 214, 0.05);
-    font: 700 15px var(--label);
+    gap: calc(var(--u) * 0.8);
+    padding: 0.25em 1.2em 0.25em 0.3em;
+    font: 700 var(--fs-m) var(--label);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
-  .resume li .dot {
-    width: 12px;
-    height: 12px;
-    border-radius: 50%;
-    background: var(--c);
-    box-shadow: 0 0 10px var(--c);
+  .resume li .face {
+    width: calc(var(--u) * 2.3);
   }
   .resume li b {
     margin-left: auto;
-  }
-  .actions {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-  .actions .start,
-  .actions .ghost {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 12px;
-  }
-  .actions .ghost {
-    padding: 14px;
-    font-size: 16px;
-  }
-  .need {
-    margin: -8px 0 0;
-    text-align: center;
-    color: var(--bone-dim);
-    font-size: 13px;
   }
 </style>
