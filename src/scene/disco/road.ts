@@ -270,25 +270,26 @@ export function arrows() {
 }
 
 // ─── signs ───
+// Placed as the module loads, before the small decor (props.ts, filler) takes what room is left.
+const SIGNS = [
+  ...[...new Set(ZONES)].filter((z) => !!z).map((z) => {
+    const i = ZONES.indexOf(z) + 6
+    return { icon: ZONE_INFO[z!].icon, name: ZONE_INFO[z!].name, color: ZONE_INFO[z!].color, at: tiles[i], w: 6.4 }
+  }),
+  ...questCurves.map(({ quest }) => ({ icon: quest.icon, name: quest.name, color: QUEST_COLOR[quest.id], at: tiles[questTiles(quest)[0]], w: 5 })),
+].map((s) => ({ ...s, spot: freeSpot(s.at.x, s.at.z, s.w / 2, s.w * 0.155 + 0.3) }))
 /** Name boards: one per district and per side road, all on one texture. `draw` repaints them (language change). */
 export function signs() {
-  const list = [
-    ...[...new Set(ZONES)].filter((z) => !!z).map((z) => {
-      const i = ZONES.indexOf(z) + 6
-      return { icon: ZONE_INFO[z!].icon, name: ZONE_INFO[z!].name, color: ZONE_INFO[z!].color, at: tiles[i], w: 6.4 }
-    }),
-    ...questCurves.map(({ quest }) => ({ icon: quest.icon, name: quest.name, color: QUEST_COLOR[quest.id], at: tiles[questTiles(quest)[0]], w: 5 })),
-  ]
   const W = 1024, ROW = 176, c = document.createElement('canvas')
   c.width = W
-  c.height = ROW * list.length
+  c.height = ROW * SIGNS.length
   const g = c.getContext('2d')!
   const map = new CanvasTexture(c)
   map.colorSpace = SRGBColorSpace
   map.anisotropy = 8
   const k = new Kit(), pos: number[] = [], uv: number[] = []
-  list.forEach((s, i) => {
-    const h = (s.w * ROW) / W, spot = freeSpot(s.at.x, s.at.z, s.w / 2, h * 0.9 + 0.3)
+  SIGNS.forEach((s, i) => {
+    const h = (s.w * ROW) / W, spot = s.spot
     if (!spot) return
     const m = new Matrix4().compose(new Vector3(spot[0], 0.35, spot[1]), new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -0.75), new Vector3(1, 1, 1))
     k.at({ p: [spot[0], 0.35, spot[1]], r: [-0.75, 0, 0] }, () => {
@@ -296,7 +297,7 @@ export function signs() {
       const x = s.w / 2 + 0.08
       k.neon([[-x, -0.08, 0], [x, -0.08, 0], [x, h + 0.08, 0], [-x, h + 0.08, 0], [-x, -0.08, 0]], s.color, { glow: 1.9 }, 0.045, false)
     })
-    const v = (x: number, y: number) => pos.push(...new Vector3(x, y, 0.01).applyMatrix4(m).toArray()), y0 = 1 - (i + 1) / list.length, y1 = 1 - i / list.length
+    const v = (x: number, y: number) => pos.push(...new Vector3(x, y, 0.01).applyMatrix4(m).toArray()), y0 = 1 - (i + 1) / SIGNS.length, y1 = 1 - i / SIGNS.length
     for (const [a, b] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) v((a - 0.5) * s.w, b * h), uv.push(a, b ? y1 : y0)
   })
   const text = new BufferGeometry()
@@ -307,7 +308,7 @@ export function signs() {
   mesh.add(new Mesh(text, mat))
   function draw() {
     g.clearRect(0, 0, c.width, c.height)
-    list.forEach((s, i) => {
+    SIGNS.forEach((s, i) => {
       const y = i * ROW + ROW / 2, label = tx(...s.name).toUpperCase()
       let size = 92
       do g.font = `800 ${size}px Unbounded, sans-serif`

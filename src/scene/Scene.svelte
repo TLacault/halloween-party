@@ -12,11 +12,13 @@
   import Effects from './Effects.svelte'
   import FrameLimiter from './FrameLimiter.svelte'
   import Lineup from './Lineup.svelte'
-  import { game } from '../lib/state.svelte'
+  import { game, ui } from '../lib/state.svelte'
   import { settings } from '../lib/settings.svelte'
   import { DISCO, HW } from '../lib/theme'
   import Club from './disco/Club.svelte'
+  import Podium from './disco/Podium.svelte'
   import Road from './disco/Road.svelte'
+  import Sky from './disco/Sky.svelte'
 </script>
 
 <CameraRig />
@@ -24,6 +26,8 @@
   <Club />
   <!-- the board lights up when the game opens; the lobby is just the stage -->
   {#if game.started}<Road />{/if}
+  <Sky />
+  {#if ui.panel?.kind === 'final'}<Podium players={ui.panel.ranking} />{/if}
 {:else}
   <Atmosphere />
   <Board />

@@ -1,8 +1,9 @@
-// Everything you hear that isn't Spotify or the narrator: a synthesized winter pad, sleigh bells and SFX.
+// Everything you hear that isn't Spotify or the narrator: a synthesized pad, the disco's own groove (silent while Spotify plays) and SFX.
 import * as Tone from 'tone'
 import type { Mood } from './rules'
 import { settings } from './settings.svelte'
-import { HW } from './theme'
+import { DISCO, HW } from './theme'
+import { spotify } from './spotify.svelte'
 
 /** The disco's clock, in beats: lights, floor and groove all follow it. */
 export const BPM = 118
@@ -28,6 +29,8 @@ let wood: Tone.Synth
 let screamOsc: Tone.Oscillator
 let screamGain: Tone.Gain
 let bells: Tone.MetalSynth
+let crackle: Tone.NoiseSynth
+let groove: (m: Mood) => void = () => {}
 
 export async function startAudio() {
   if (ready) return
@@ -45,10 +48,11 @@ export async function startAudio() {
     oscillator: { type: 'fatsawtooth', count: 3, spread: 30 } as any,
     envelope: { attack: 4, release: 6 },
   }).connect(droneFilter)
-  drone.triggerAttack(HW ? ['A1', 'E2', 'C3'] : ['C2', 'G2', 'E3'])
+  drone.triggerAttack(HW ? ['A1', 'E2', 'C3'] : DISCO ? ['A1', 'E2', 'G2'] : ['C2', 'G2', 'E3'])
 
   const windFilter = new Tone.AutoFilter({ frequency: 0.07, baseFrequency: 300, octaves: 3 }).connect(new Tone.Volume(-30).connect(ambientVerb)).start()
-  wind = new Tone.Noise('pink').connect(windFilter).start()
+  wind = new Tone.Noise('pink').connect(windFilter)
+  if (!DISCO) wind.start()
 
   heart = new Tone.MembraneSynth({ pitchDecay: 0.05, octaves: 4, envelope: { attack: 0.001, decay: 0.3, sustain: 0 } }).connect(new Tone.Volume(-6).connect(master))
   pluck = new Tone.PolySynth(Tone.Synth, { oscillator: { type: 'triangle' }, envelope: { attack: 0.005, decay: 0.25, sustain: 0, release: 0.3 } }).connect(new Tone.Volume(-12).connect(reverb))
@@ -66,8 +70,47 @@ export async function startAudio() {
   bells = new Tone.MetalSynth({ envelope: { attack: 0.001, decay: 0.25, release: 0.1 }, harmonicity: 5.1, modulationIndex: 16, resonance: 5000, octaves: 1.2 }).connect(new Tone.Volume(-26).connect(reverb))
   bells.frequency.value = 600
 
+  crackle = new Tone.NoiseSynth({ noise: { type: 'brown' }, envelope: { attack: 0.002, decay: 0.7, sustain: 0 } }).connect(new Tone.Volume(-15).connect(reverb))
+  if (DISCO) groove = startGroove()
+
   ready = true
   applyVolumes()
+}
+
+/** Four on the floor, an octave bass and open hats, on the same beat as the lights. Quiet, and only when Spotify isn't playing. */
+function startGroove() {
+  // one root per bar, and the chord on top in semitones
+  const SONG: Record<Mood, [string[], number[]]> = {
+    night: [['A1', 'F1', 'D1', 'E1'], [0, 3, 7, 10]],
+    mulled: [['F1', 'G1', 'E1', 'A1'], [0, 4, 7, 11]],
+    blizzard: [['E1', 'E1', 'G1', 'F#1'], [0, 3, 7, 10]],
+    aurora: [['D1', 'E1', 'F#1', 'A1'], [0, 4, 7, 11]],
+    fever: [['G1', 'G1', 'C1', 'D1'], [0, 4, 7, 10]],
+    evil: [['E1', 'F1', 'E1', 'D#1'], [0, 3, 6, 9]],
+    blackout: [['A1', 'A1', 'A1', 'G1'], [0, 7]],
+    rush: [['A1', 'C2', 'D1', 'E1'], [0, 3, 7, 10]],
+  }
+  const bus = new Tone.Volume(-15).connect(ambientBus)
+  const bd = new Tone.MembraneSynth({ octaves: 5, envelope: { attack: 0.001, decay: 0.28, sustain: 0 } }).connect(bus)
+  const bass = new Tone.MonoSynth({ oscillator: { type: 'sawtooth' }, envelope: { attack: 0.005, decay: 0.16, sustain: 0.15, release: 0.05 }, filterEnvelope: { attack: 0.005, decay: 0.12, sustain: 0.2, baseFrequency: 140, octaves: 2.6 } }).connect(new Tone.Volume(-5).connect(bus))
+  const hat = new Tone.NoiseSynth({ envelope: { attack: 0.001, decay: 0.07, sustain: 0 } }).connect(new Tone.Filter(7500, 'highpass').connect(new Tone.Volume(-9).connect(bus)))
+  const strings = new Tone.PolySynth(Tone.Synth, { oscillator: { type: 'fatsawtooth', count: 3, spread: 24 } as any, envelope: { attack: 0.01, decay: 0.18, sustain: 0.05, release: 0.12 } }).connect(new Tone.Filter(2400, 'lowpass').connect(new Tone.Volume(-15).connect(bus)))
+  let mood: Mood = 'night', step = 0
+  new Tone.Loop((t) => {
+    const s = step % 16, [roots, chord] = SONG[mood], root = Tone.Frequency(roots[(step++ >> 4) % 4])
+    if (spotify.playing) return
+    if (s % 4 === 0) bd.triggerAttackRelease('C1', '8n', t)
+    if (mood === 'blackout' ? s === 0 || s === 6 : s % 2 === 0) bass.triggerAttackRelease(root.transpose(s % 4 === 2 ? 12 : 0).toFrequency(), '16n', t)
+    if (mood === 'blackout') return
+    if (s % 4 === 2) hat.triggerAttackRelease('16n', t, 1)
+    else if (s % 2) hat.triggerAttackRelease('64n', t, 0.25)
+    if (s === 3 || s === 6 || s === 11) strings.triggerAttackRelease(chord.map((n) => root.transpose(24 + n).toFrequency()), '16n', t, 0.7)
+  }, '16n').start(0)
+  const T = Tone.getTransport()
+  T.bpm.value = BPM
+  // ponytail: lined up with beat() once; the audio and page clocks drift a few ms an hour, re-sync if it ever shows
+  T.start(Tone.now() + ((1 - (beat() % 1)) * 60) / BPM)
+  return (m: Mood) => void (mood = m)
 }
 
 const db = (g: number) => (g <= 0 ? -Infinity : Tone.gainToDb(g))
@@ -93,6 +136,15 @@ export function setMood(m: Mood) {
     evil: ['C1', 'F#1', 'C2'],
     blackout: ['A1', 'E2'],
     rush: ['D2', 'A2', 'F3'],
+  } : DISCO ? {
+    night: ['A1', 'E2', 'G2'],
+    mulled: ['F1', 'C2', 'E2'],
+    blizzard: ['E1', 'B1', 'F#2'],
+    aurora: ['D2', 'A2', 'C#3'],
+    fever: ['G1', 'D2', 'B2'],
+    evil: ['E1', 'A#1', 'F2'],
+    blackout: ['A1', 'E2'],
+    rush: ['A1', 'E2', 'C3'],
   } : {
     night: ['C2', 'G2', 'E3'],
     mulled: ['F1', 'C2', 'A2'],
@@ -105,6 +157,7 @@ export function setMood(m: Mood) {
   }
   drone.releaseAll()
   drone.triggerAttack(notes[m])
+  groove(m)
   setTension(m === 'blizzard' || m === 'fever' || m === 'evil')
 }
 
@@ -113,12 +166,12 @@ export function setTension(on: boolean, bpm = 70) {
   heartLoop?.dispose()
   heartLoop = null
   if (!on) return
-  Tone.getTransport().bpm.value = bpm
+  if (!DISCO) Tone.getTransport().bpm.value = bpm
   heartLoop = new Tone.Loop((t) => {
     heart.triggerAttackRelease('C1', '16n', t)
     heart.triggerAttackRelease('C1', '16n', t + 0.25, 0.6)
-  }, '2n').start(0)
-  Tone.getTransport().start()
+  }, DISCO && bpm > 100 ? '4n' : '2n').start(0)
+  if (!DISCO) Tone.getTransport().start()
 }
 
 const raw = {
@@ -132,6 +185,7 @@ const raw = {
   hop(i = 0) {
     if (!ok()) return
     if (HW) return pluck.triggerAttackRelease(['C4', 'D4', 'E4', 'G4', 'A4', 'C5'][i % 6], '16n')
+    if (DISCO) return pluck.triggerAttackRelease([['A3', 'E4'], ['C4', 'G4'], ['D4', 'A4'], ['E4', 'B4'], ['G4', 'D5'], ['A4', 'E5']][i % 6], '16n')
     pluck.triggerAttackRelease(['E4', 'E4', 'E4', 'G4', 'C4', 'D4'][i % 6], '16n')
     for (let k = 0; k < 3; k++) bells.triggerAttackRelease('32n', now() + k * 0.06, 0.6 - k * 0.15)
   },
@@ -170,6 +224,10 @@ const raw = {
     if (!ok()) return
     kick.triggerAttackRelease('C1', '2n')
     thunderNoise.triggerAttackRelease(1.2)
+  },
+  /** The rocket bursts a little after it leaves. */
+  firework() {
+    if (ok()) crackle.triggerAttackRelease(0.5, now() + 0.55, 0.5 + Math.random() * 0.5)
   },
   whoosh() {
     if (!ok()) return

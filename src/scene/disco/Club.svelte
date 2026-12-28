@@ -10,6 +10,7 @@
   import { settings } from '../../lib/settings.svelte'
   import { clubEnvironment, groove, loadModels } from './kit'
   import { drawFloor, floorMaterial, ripple, SHOWS } from './floor'
+  import { crowd } from './crowd'
   import { beams, mirrorBall, MODELS, props } from './props'
 
   type Look = {
@@ -51,6 +52,7 @@
 
   const ball = mirrorBall()
   const heads = beams()
+  const dancers = crowd()
   let hemi: HemisphereLight | undefined = $state()
   let key: DirectionalLight | undefined = $state()
   let spot: SpotLight | undefined = $state()
@@ -103,6 +105,7 @@
 
     headsI += (L.heads * (scene.diceZoom ? 0 : 1) - headsI) * k
     heads.update(b, headsI, game.mood)
+    dancers.update(b)
     floorMaterial.uniforms.uSpots.value = headsI * 0.22
     const pal = SHOWS[game.mood].colors ?? ['#ff2f9a', '#00d5ff', '#ffc531', '#a35cff']
     floorMaterial.uniforms.uSpot.value.forEach((c: Color, i: number) => ease(c, pal[i % pal.length], k))
@@ -120,3 +123,4 @@
 <T is={decor} />
 <T is={ball} />
 <T is={heads.object} />
+{#each dancers.meshes as mesh}<T is={mesh} />{/each}

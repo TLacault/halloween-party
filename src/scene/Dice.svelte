@@ -7,6 +7,7 @@
   import { sfx } from '../lib/audio'
   import { dieFace, numberFace } from './models'
   import { ALTAR } from '../lib/layout'
+  import { DISCO } from '../lib/theme'
 
 
   // BoxGeometry face order: +x, -x, +y, -y, +z, -z. Opposite faces sum to 7.
@@ -85,11 +86,11 @@
 <T.Group position={ALTAR}>
   <T.Mesh position.y={0.05} receiveShadow>
     <T.CylinderGeometry args={[2.3, 2.5, 0.1, 40]} />
-    <T.MeshStandardMaterial color="#dfe8f5" roughness={0.95} />
+    <T.MeshStandardMaterial color={DISCO ? '#24123f' : '#dfe8f5'} roughness={DISCO ? 0.3 : 0.95} />
   </T.Mesh>
   <T.Mesh position.y={0.11} rotation.x={-Math.PI / 2}>
     <T.RingGeometry args={[1.9, 2.0, 64]} />
-    <T.MeshBasicMaterial color="#ffc531" toneMapped={false} />
+    <T.MeshBasicMaterial color={DISCO ? '#ff2f9a' : '#ffc531'} toneMapped={false} />
   </T.Mesh>
 </T.Group>
 

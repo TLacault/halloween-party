@@ -176,7 +176,7 @@ function arcade(k: Kit) {
       k.box(1.5, 0.06, 1.9, [CYAN, PINK, GREEN, GOLD][i], 0, 0.03, 0, { glow: 1.1 })
     }))
   // a pixel invader made of light cubes
-  put(k, 'invader', -4.6, 7.9, 1.6, 1.9, 0, () =>
+  put(k, 'invader', -6.3, 8.9, 1.2, 1.4, 0.15, () =>
     k.at({ p: [0, 0.12, 0], r: [-0.6, 0, 0], s: 0.24 }, () =>
       ['..X.....X..', '...X...X...', '..XXXXXXX..', '.XX.XXX.XX.', 'XXXXXXXXXXX', 'X.XXXXXXX.X', 'X.X.....X.X', '...XX.XX...'].forEach((r, y) =>
         [...r].forEach((c, x) => c === 'X' && k.box(0.94, 0.94, 0.94, GREEN, x - 5, 7.5 - y, 0, { glow: 1.15 }))),
@@ -286,25 +286,31 @@ function rooftop(k: Kit) {
     k.box(half * 2, 1.3 - (1 - y) * 0.85, 0.2, `#${new Color('#ff2f9a').lerp(new Color('#ffd23f'), y).getHexString()}`, 0, 3 + y * 17, -74, { glow: 1.15 })
   }
 }
-/** Small life along the empty parts: bulbs, balloons, mini mirror cubes. Only where the road stays visible. */
+/** Small life along the empty parts: bulbs, balloons, mini mirror balls. Only where the road stays visible. */
 function filler(k: Kit) {
   let n = 0
   for (let i = 0; i < 900 && n < 34; i++) {
     const x = (rnd() - 0.5) * 66, z = (rnd() - 0.5) * 42 - 1, d = Math.hypot(x, z * 1.3)
-    if (d < 9 || hides(x, z, 0.7, 1.3) || taken.some(([a, b, r]) => Math.hypot(a - x, b - z) < r + 1)) continue
+    if (d < 9 || (Math.abs(x) < 9 && z > 3) || hides(x, z, 0.7, 1.3) || taken.some(([a, b, r]) => Math.hypot(a - x, b - z) < r + 1)) continue
     taken.push([x, z, 1.6])
     n++
     const c = pick([PINK, CYAN, GOLD, PURPLE])
-    if (n % 3 === 0) k.box(0.75, 0.75, 0.75, c, x, 0.4, z, { glow: 0.75, r: [0, rnd() * 3, 0], phase: rnd() }), k.box(0.8, 0.06, 0.8, '#d8dcf0', x, 0.8, z, { ...CHROME, r: [0, 0, 0] })
+    if (n % 3 === 0) k.at({ p: [x, 0.5, z] }, () => (mirrors(k, 0.45, 9), k.torus(0.4, 0.05, c, 0, -0.42, 0, { r: [Math.PI / 2, 0, 0], glow: 1.8 })))
     else if (n % 3 === 1) {
       k.cyl(0.06, 0.3, 0.12, '#d8dcf0', x, 0.06, z, CHROME), k.cyl(0.035, 0.035, 1, '#d8dcf0', x, 0.55, z, CHROME, 5)
       k.ball(0.32, c, x, 1.15, z, { glow: 1.5 })
     } else k.torus(0.5, 0.06, c, x, 0.55, z, { glow: 1.7 }), k.torus(0.3, 0.045, WHITE, x, 0.55, z, { glow: 1 })
   }
 }
+/** Room for something of radius `r` at x, z? Books it when there is. */
+export function freeAt(x: number, z: number, r: number, h: number) {
+  if (hides(x, z, r, h) || taken.some(([a, b, q]) => Math.hypot(a - x, b - z) < q + r)) return false
+  taken.push([x, z, r])
+  return true
+}
 /** The nearest place to x, z where something that wide and tall stands clear of roads and props. Books it. */
 export function freeSpot(x: number, z: number, r: number, h: number) {
-  for (let R = 2; R < 11; R += 0.4)
+  for (let R = 2; R < 14; R += 0.4)
     for (let a = 0; a < 24; a++) {
       const px = x + Math.cos((a / 12) * Math.PI) * R, pz = z + Math.sin((a / 12) * Math.PI) * R
       if (Math.abs(px) + r > 29 - pz * 0.25 || Math.hypot(px, pz) < 5.5 + r * 0.6 || hides(px, pz, r, h, 0.4) || taken.some(([a, b, q]) => Math.abs(a - px) < q + r && Math.abs(b - pz) < q + 0.7)) continue
@@ -314,7 +320,7 @@ export function freeSpot(x: number, z: number, r: number, h: number) {
   if (import.meta.env.DEV) console.warn('disco: no free spot near', x, z)
 }
 const taken: [number, number, number][] = [
-  [-29.5, -13, 5], [-10.6, -3.4, 1.8], [-9.4, -9, 2], [-13.2, -7, 1.5], [-12, 5.6, 2], [-8.2, 7.6, 1.5], [-31, 3.2, 4], [-14.2, 9.4, 1.4], [-5, 11.5, 4], [-4.6, 7.9, 2],
+  [-29.5, -13, 5], [-10.6, -3.4, 1.8], [-9.4, -9, 2], [-13.2, -7, 1.5], [-12, 5.6, 2], [-8.2, 7.6, 1.5], [-31, 3.2, 4], [-14.2, 9.4, 1.4], [-5, 11.5, 4], [-6.3, 8.9, 1.4],
   [13.6, 4.4, 2], [10.2, 6, 2], [16.9, 1.4, 1.6], [11.4, 1.2, 1.4], [32.5, -13.5, 6.5], [13.2, -3.6, 2.2], [9.4, -3.7, 1.4], [8.6, 2.8, 1.2], [0, -25, 14], [27, 14, 3],
 ]
 
@@ -327,8 +333,8 @@ export function props() {
 }
 
 /** The big mirror ball: hundreds of little mirrors, each tilted a hair differently, so they flash one by one. */
-export function mirrorBall(R = 1.7, rows = 22) {
-  const k = new Kit(), n = new Vector3(), q = new Quaternion(), z = new Vector3(0, 0, 1), e = new Matrix4()
+export function mirrors(k: Kit, R: number, rows: number) {
+  const n = new Vector3(), q = new Quaternion(), z = new Vector3(0, 0, 1), e = new Matrix4()
   k.ball(R * 0.965, '#2a2440', 0, 0, 0, { rough: 0.4, metal: 0.8 }, 24)
   for (let i = 0; i < rows; i++) {
     const lat = ((i + 0.5) / rows) * Math.PI, count = Math.max(4, Math.round(Math.sin(lat) * rows * 2)), size = (Math.PI * R) / rows
@@ -343,6 +349,10 @@ export function mirrorBall(R = 1.7, rows = 22) {
       k.add(g, ['#ffffff', '#f0e8ff', '#dff2ff', '#ffe6f4'][Math.floor(rnd() * 4)], { metal: 1, rough: 0.06, glow: rnd() < 0.08 ? 0.7 : 0.03, phase: rnd() })
     }
   }
+}
+export function mirrorBall(R = 1.7) {
+  const k = new Kit()
+  mirrors(k, R, 22)
   k.cyl(0.18, 0.24, 0.24, GOLD, 0, R + 0.06, 0, CHROME), k.cyl(0.035, 0.035, 6, '#c8cbe0', 0, R + 3, 0, CHROME, 5)
   return k.mesh()
 }

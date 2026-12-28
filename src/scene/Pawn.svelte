@@ -7,6 +7,7 @@
   import { game, scene, current } from '../lib/state.svelte'
   import { cloneModel } from './models'
   import { settings } from '../lib/settings.svelte'
+  import { DISCO } from '../lib/theme'
 
   // A monster riding in the sleigh, or walking the road alone (`walking`: hops along).
   // `seat` is in the vehicle's own space; changing seats is a little hop.
@@ -78,7 +79,7 @@
     <T is={model} scale={1.5} />
   {/if}
   <!-- Always mounted: adding/removing lights makes three recompile every shader (a big stall each turn). -->
-  {#if settings.gfx !== 'low'}
+  {#if settings.gfx !== 'low' && !DISCO}
     <T.PointLight color={player.color} intensity={isTurn || highlighted ? 5 : 0} distance={2.5} position={[0, 1.4, 0.6]} />
   {/if}
   <HTML position.y={1.75} center pointerEvents="none" zIndexRange={[10, 0]}>

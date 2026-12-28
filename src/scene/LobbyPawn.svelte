@@ -9,6 +9,7 @@
   import { lobby } from '../lib/state.svelte'
   import { phones } from '../lib/phones.svelte'
   import { tx } from '../lib/settings.svelte'
+  import { DISCO } from '../lib/theme'
 
   type Entry = (typeof lobby.players)[number]
   let { entry, position }: { entry: Entry; position: [number, number, number] } = $props()
@@ -66,7 +67,7 @@
     <T.RingGeometry args={[0.45, 0.62, 40]} />
     <T.MeshBasicMaterial color={entry.color} toneMapped={false} />
   </T.Mesh>
-  <T.PointLight color={entry.color} intensity={9} distance={4} position={[0, 2.2, 0.9]} />
+  {#if !DISCO}<T.PointLight color={entry.color} intensity={9} distance={4} position={[0, 2.2, 0.9]} />{/if}
 </T>
 
 {#if puff}

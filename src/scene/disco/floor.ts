@@ -144,9 +144,9 @@ for (let i = 0; i < N; i++) {
   let d = 99
   for (const p of all) d = Math.min(d, Math.hypot(p.x - x - 0.5, p.z - z - 0.5))
   // the road's surroundings are dim, and the light dies out towards the walls of the club
-  const near = Math.min(1, Math.max(0, (d - 1.2) / 2.6))
+  const near = Math.min(1, Math.max(0, (d - 1.1) / 1.8))
   const edge = Math.min(1, Math.max(0, (1.62 - Math.hypot(x / 25, z / 17.5)) / 0.5))
-  keep[i] = (0.1 + 0.9 * near) * edge * edge * (3 - 2 * edge) * (Math.hypot(x + 0.5, z + 0.5) < 4.4 ? 0 : 1)
+  keep[i] = (0.3 + 0.7 * near) * edge * edge * (3 - 2 * edge) * (Math.hypot(x + 0.5, z + 0.5) < 4.4 ? 0 : 1)
   const a = mod((Math.atan2(x * 0.68, z) / Math.PI) * 180 - 210 + (rnd[i] - 0.5) * 9, 360)
   zone[i] = Math.floor(a / 60)
 }
@@ -191,7 +191,7 @@ export function drawFloor(beat: number, mood: Mood, dim: number) {
     ;(spread > Math.sqrt(x * x + z * z) + rnd[i] * 5 ? is : was)(x, z, clock, rnd[i])
     const pal = own ?? zones[zone[i]]
     const c = pal[Math.floor(mod(k, pal.length))]
-    const e = v * pump * gain * q
+    const e = (0.16 + 0.84 * v) * pump * gain * q
     let r = c[0] * e, g = c[1] * e, bl = c[2] * e
     for (const o of ripples) {
       const age = beat - o.b, dx = x + 0.5 - o.x, dz = z + 0.5 - o.z, w = Math.sqrt(dx * dx + dz * dz) - age * 5 * o.big
@@ -231,13 +231,13 @@ export const floorMaterial = new ShaderMaterial({
       vec2 f = fract(g) - .5;
       float aa = max(fwidth(g.x), fwidth(g.y));
       vec3 led = texelFetch(uLed, ivec2(clamp(g, vec2(0.), vec2(${W - 1}., ${H - 1}.))), 0).rgb;
-      led *= 1.5;
+      led *= 1.7;
       vec3 spill = texture2D(uLed, g / vec2(${W}., ${H}.)).rgb;
       float m = max(abs(f.x), abs(f.y));
       float pane = 1. - smoothstep(.455 - aa, .455 + aa, m);
       float bevel = smoothstep(.34, .455, m) * pane;
       // a lamp under frosted glass: bright in the middle, a lit edge where the light catches the bevel
-      vec3 col = led * pane * (.5 + .75 * exp(-dot(f, f) * 7.)) + led * bevel * .35 + spill * (.12 + .2 * (1. - pane));
+      vec3 col = led * pane * (.5 + .75 * exp(-dot(f, f) * 7.)) + led * bevel * .35 + spill * (.22 + .3 * (1. - pane));
       vec3 v = normalize(cameraPosition - vW);
       float fres = pow(1. - v.y, 3.);
       col += ballDots(vW) * .5 * (.35 + .65 * pane);

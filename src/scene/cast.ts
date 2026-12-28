@@ -78,7 +78,7 @@ const KENNEY: Record<string, string> = {
 const HEIGHT: Record<string, number> = { 'holiday/reindeer': 0.95, 'holiday/snowman-hat': 0.95, 'holiday/gingerbread-man': 0.75 }
 
 /** Clips on the child named "body": a breathing bob, a hop with squash and stretch, a happy spin. */
-function clips() {
+export function clips() {
   const P = (name: string, times: number[], ys: number[]) => new VectorKeyframeTrack(`body.${name}`, times, ys.flatMap((y) => [0, y, 0]))
   const S = (times: number[], v: [number, number][]) => new VectorKeyframeTrack('body.scale', times, v.flatMap(([xz, y]) => [xz, y, xz]))
   const q = (a: number) => new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), a).toArray()
