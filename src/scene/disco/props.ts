@@ -373,7 +373,7 @@ export function beams() {
         gl_Position = projectionMatrix * viewMatrix * w;
       }`,
     fragmentShader: `varying float vL; varying float vE; varying vec3 vC; uniform float uGain;
-      void main() { gl_FragColor = vec4(vC * pow(vE, 2.2) * pow(1. - vL, 1.6) * .42 * uGain, 1.); }`,
+      void main() { gl_FragColor = vec4(vC * pow(vE, 2.2) * pow(1. - vL, 1.4) * .75 * uGain, 1.); }`,
   })
   const object = new InstancedMesh(geo, mat, spots.length)
   object.instanceMatrix.setUsage(DynamicDrawUsage)

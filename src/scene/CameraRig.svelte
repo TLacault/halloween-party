@@ -14,7 +14,7 @@
   const SETUP_POS = DISCO ? new Vector3(0, 2.9, 14.4) : new Vector3(0, 3.4, 13.8)
   const SETUP_LOOK = DISCO ? new Vector3(0, 1.75, 3) : new Vector3(0, 0.45, 3.6)
   // The disco board is twice the size: the overview stands further back.
-  const [UP, BACK] = DISCO ? [35, 33.5] : [24, 25]
+  const [UP, BACK] = DISCO ? [40, 35] : [24, 25]
   const pos = SETUP_POS.clone()
   const look = SETUP_LOOK.clone()
   const INTRO = 2.8
@@ -74,7 +74,7 @@
       wantLook.set(s.x * 0.8, 0.6 + s.y, s.z * 0.8)
       wantPos.set(s.x * 0.85, 11 + s.y, s.z * 0.7 + 9)
     } else {
-      wantLook.set(Math.sin(t * 0.05) * 1.5, 0, DISCO ? 0.4 : 0.8)
+      wantLook.set(Math.sin(t * 0.05) * 1.5, 0, DISCO ? 1.6 : 0.8)
       wantPos.set(Math.sin(t * 0.07) * 4, UP + Math.sin(t * 0.11), BACK)
     }
     const k = 1 - Math.exp(-dt * (scene.diceZoom ? 3.5 : 2))
