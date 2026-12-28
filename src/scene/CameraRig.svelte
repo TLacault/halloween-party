@@ -41,9 +41,10 @@
       wantPos.copy(SETUP_POS)
       wantLook.copy(SETUP_LOOK)
     } else if (scene.look) {
-      const [x, y, z] = scene.look.at
-      wantLook.set(x, y, z)
-      wantPos.set(x, y + scene.look.dist * 0.72, z + scene.look.dist * 0.7)
+      // Steep, so nothing tall hides the tile; aimed a little in front of it, so it sits above the guide card.
+      const { at: [x, y, z], dist } = scene.look
+      wantLook.set(x, y, z + dist * 0.09)
+      wantPos.set(x, y + dist * 0.95, z + dist * 0.5)
     } else if (scene.diceZoom && rng3d.type === 'wheel') {
       // The roulette lies on the ground: look straight down so it sits in the middle of the screen.
       // fov 38°: from 12 up, the 4.5-wide wheel fills about two thirds of the screen height.

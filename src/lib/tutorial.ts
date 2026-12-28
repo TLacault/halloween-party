@@ -25,41 +25,41 @@ function steps(): Step[] {
       ],
     },
     {
-      title: ['Moving', 'Avancer'], at: on(0), dist: 13,
+      title: ['Moving', 'Avancer'], at: on(0), dist: 19,
       body: ['On your turn your phone buzzes and offers **two random draws**: dice, coin, roulette, card… Pick one, it decides how far you go.', 'À ton tour, ton téléphone vibre et propose **deux tirages au hasard** : dés, pièce, roulette, carte… Choisis-en un, il décide de combien tu avances.'],
     },
     {
-      title: ['Gifts', 'Les cadeaux'], at: on(Math.max(0, game.piles.findIndex((v) => v > 0))), dist: 9,
+      title: ['Gifts', 'Les cadeaux'], at: on(Math.max(0, game.piles.findIndex((v) => v > 0))), dist: 16,
       body: ['They lie on the road. **Drive over them to grab them.** When they turn **cursed**, you lose what they hold instead.', 'Ils traînent sur la route. **Passe dessus pour les ramasser.** Quand ils deviennent **maudits**, tu perds ce qu\'ils contiennent.'],
     },
     {
-      title: ['Tiles', 'Les cases'], at: kind('krampus'), dist: 11,
+      title: ['Tiles', 'Les cases'], at: kind('krampus'), dist: 18,
       body: ['The tile you **stop on** does something: a drink, a card, a duel, a game for everyone, sometimes a trap.', 'La case où tu **t\'arrêtes** fait quelque chose : un verre, une carte, un duel, un jeu pour tout le monde, parfois un piège.'],
     },
     {
-      title: ['Stars', 'Les étoiles'], at: on(game.stars[0] ?? 0), dist: 11,
+      title: ['Stars', 'Les étoiles'], at: on(game.stars[0] ?? 0), dist: 18,
       body: [`There are always **${STAR_COUNT} on the road**. Reach one and buy it for **${STAR_PRICE} gifts**. It then moves somewhere else.`, `Il y en a toujours **${STAR_COUNT} sur la route**. Quand tu en croises une, achète-la **${STAR_PRICE} cadeaux**. Elle réapparaît ensuite ailleurs.`],
     },
     {
-      title: ['More stars', 'Encore des étoiles'], at: on(game.stars[1] ?? 0), dist: 12,
+      title: ['More stars', 'Encore des étoiles'], at: on(game.stars[1] ?? 0), dist: 18,
       body: ['You can **steal** one with the right item. And at the very end, **three bonus stars**: biggest thief, best player of the games, thirstiest throat.', 'On peut en **voler** une avec le bon objet. Et tout à la fin, **trois étoiles bonus** : plus gros vol, champion des jeux, gosier sans fond.'],
     },
     ...(first ? [
       {
-        title: ['Side roads', 'Les détours'] as Tx, at: on(questTiles(first)[2]), dist: 15,
+        title: ['Side roads', 'Les détours'] as Tx, at: on(questTiles(first)[2]), dist: 24,
         body: ['At every fork, you choose. The main road is quiet. The detour **pays more and stings more**.', 'À chaque embranchement, tu choisis. La route principale est tranquille. Le détour **rapporte plus et pique plus**.'] as Tx,
       },
       {
-        title: ['Districts', 'Les quartiers'] as Tx, at: on(questTiles(second)[3]), dist: 24,
+        title: ['Districts', 'Les quartiers'] as Tx, at: on(questTiles(second)[3]), dist: 30,
         body: ['Dancefloor, bar, arcade, casino, roller rink, rooftop. **Each district has its own games** and its own traps.', 'Dancefloor, bar, arcade, casino, roller, rooftop. **Chaque quartier a ses jeux** et ses coups tordus.'] as Tx,
       },
     ] : []),
     {
-      title: ['The shop', 'La boutique'], at: kind('shop'), dist: 10,
+      title: ['The shop', 'La boutique'], at: kind('shop'), dist: 17,
       body: [`Spend gifts on **items**, ${MAX_ITEMS} at most. Use them from your phone just before you move.`, `Échange tes cadeaux contre des **objets**, ${MAX_ITEMS} au maximum. Ils se jouent depuis ton téléphone, juste avant d'avancer.`],
     },
     {
-      title: ['Games and duels', 'Jeux et duels'], at: kind('game'), dist: 11,
+      title: ['Games and duels', 'Jeux et duels'], at: kind('game'), dist: 18,
       body: ['Everything is played on the phone. Everyone\'s answers show live, and you can **change yours until the countdown ends**.', 'Tout se joue sur le téléphone. Les réponses s\'affichent en direct, et tu peux **changer la tienne jusqu\'à la fin du compte à rebours**.'],
     },
     {
@@ -67,7 +67,7 @@ function steps(): Step[] {
       body: ['Between rounds anything can happen: blackout, rush hour, double sips. In the **last round, gifts count double**.', 'Entre deux tours, tout peut arriver : panne de courant, heure de pointe, gorgées doublées. Au **dernier tour, les cadeaux comptent double**.'],
     },
     {
-      title: ['Drink your way', 'Boire à ta façon'], at: on(0), dist: 16,
+      title: ['Drink your way', 'Boire à ta façon'], at: on(0), dist: 19,
       body: ['Water counts. **You can pass whenever you like**, no reason needed. Look after each other, and nobody drives home drunk.', 'L\'eau, ça compte. **Tu peux passer quand tu veux**, sans te justifier. On veille les uns sur les autres, et personne ne reprend le volant.'],
     },
   ]
