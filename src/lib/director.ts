@@ -733,8 +733,8 @@ async function roundEvent() {
   const pairs = activePairs(game.players)
   if (!force.events.length && pairs.length && game.round - lastPairRound >= 2 && Math.random() < 0.35) return pairMoment(...C.rand(pairs))
   let id = force.events.shift() ?? nextEvent()
-  // The function events are moods: in the last round they would cancel "everything pays double".
-  while (id === game.lastEvent || (game.mood === 'fever' && typeof EVENTS[id] === 'function')) id = nextEvent()
+  // Another mood would cancel the last round's "everything pays double".
+  while (id === game.lastEvent || (game.mood === 'fever' && id in MOOD_TITLE)) id = nextEvent()
   game.lastEvent = id
   const e = EVENTS[id]
   sfx.gong()
