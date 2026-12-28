@@ -80,7 +80,7 @@ const MAP: Record<string, string> = {
   '🎤': 'mic-vocal', '💋': 'heart', '🤝': 'handshake', '⚡': 'zap', '🏰': 'castle', '🎉': 'party-popper', '🐛': 'bug', '🧠': 'brain', '🗳': 'vote', '🕵': 'search',
   '🪩': 'discoball', '🕶': 'glasses', '🛣': 'route', '🔀': 'split', '🔦': 'flashlight', '🕹': 'joystick', '🎰': 'cherry',
   '🛼': 'skate', '🎆': 'firework', '🎇': 'firework', '🎟': 'ticket', '🎭': 'drama', '👾': 'ghost', '🌃': 'building',
-  '🚗': 'car', '🚀': 'rocket', '🧊': 'box', '🎈': 'party-popper', '🍸': 'martini', '🍹': 'martini', '💎': 'gem',
+  '🚗': 'car', '🚀': 'rocket', '🧊': 'snowflake', '🎈': 'party-popper', '🍸': 'martini', '🍹': 'martini', '💎': 'gem',
   '📄': 'file-text', '✂': 'scissors', '🔴': 'circle', '⚫': 'circle', '⬆': 'arrow-up', '⬇': 'arrow-down',
   '⬅': 'arrow-left', '➡': 'arrow-right', '↔': 'arrow-left-right', '🔨': 'hammer', '🌈': 'rainbow', '🏁': 'flag',
   '🤖': 'bot', '💡': 'lightbulb', '🕴': 'user-round-check', '🌪': 'tornado',

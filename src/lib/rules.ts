@@ -169,7 +169,7 @@ export const TILE_INFO: Record<TileKind, { icon: string; name: [string, string];
 }
 
 export const LAP_BONUS = 5
-export const STAR_PRICE = 10
+export const STAR_PRICE = 20
 export const MAX_ITEMS = 3
 
 /** Positions visited moving `steps` (negative = backwards), plus whether the start was passed forwards.

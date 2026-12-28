@@ -43,7 +43,7 @@ function bot(i, colors) {
     else if (p.kind === 'pad') pad = setInterval(() => say({ t: 'pad', q: p.id, x: Math.random() * 2 - 1, y: Math.random() * 2 - 1, a: Math.random() < 0.3 }), 150)
     else {
       await sleep((500 + Math.random() * 500) / speed)
-      say({ t: 'answer', q: p.id, v: { ok: 1, choice: any(ok), player: any(p.ids ?? [0]), number: p.min + Math.floor(Math.random() * (p.max - p.min + 1)) }[p.kind] ?? Math.round(Math.random() * 30) })
+      say({ t: 'answer', q: p.id, v: { ok: 1, choice: ok.find((k) => /^(l'acheter|buy)/i.test(p.options[k].label)) ?? any(ok), player: any(p.ids ?? [0]), number: p.min + Math.floor(Math.random() * (p.max - p.min + 1)) }[p.kind] ?? Math.round(Math.random() * 30) })
     }
   })
 }
