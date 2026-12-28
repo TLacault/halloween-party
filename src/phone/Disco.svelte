@@ -100,6 +100,12 @@
       transform: rotate(1turn);
     }
   }
+  /* On its side the title sits where the ball hangs. */
+  @media (max-height: 480px) {
+    .ball {
+      display: none;
+    }
+  }
   @media (min-width: 820px) and (min-height: 500px) {
     .club {
       --d: 260px;

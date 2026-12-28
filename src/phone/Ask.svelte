@@ -392,6 +392,7 @@
 
   .num {
     margin: 0 auto;
+    text-align: center;
     font: 800 72px/1 var(--label);
     font-variant-numeric: tabular-nums;
     color: var(--candy);
@@ -442,6 +443,24 @@
     }
     .keypad .opt {
       min-height: 48px;
+    }
+  }
+  /* On its side: the ball and the big icon make way. */
+  @media (max-height: 480px) {
+    .sheet {
+      padding-top: calc(16px + env(safe-area-inset-top, 0px));
+    }
+    .aicon {
+      display: none;
+    }
+    .options.cards {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .cards .opt {
+      min-height: 96px;
+    }
+    .cards .oi {
+      font-size: 34px;
     }
   }
   @media (min-width: 820px) and (min-height: 500px) {

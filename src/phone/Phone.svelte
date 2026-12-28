@@ -295,12 +295,14 @@
     z-index: 0;
     background-size: cover;
     background-position: center top;
+    filter: blur(3px);
+    transform: scale(1.04); /* hides the blur's soft edge */
   }
   .scene::after {
     content: '';
     position: absolute;
     inset: 0;
-    background: linear-gradient(180deg, transparent, color-mix(in oklab, var(--ink) 72%, transparent) 60%);
+    background: linear-gradient(180deg, color-mix(in oklab, var(--ink) 48%, transparent), color-mix(in oklab, var(--ink) 80%, transparent) 60%);
   }
 
   main,
