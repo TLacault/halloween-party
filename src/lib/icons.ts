@@ -73,7 +73,7 @@ const MAP: Record<string, string> = {
   '🔮': 'wand-sparkles', '🧚': 'sparkles', '🏔': 'mountain-snow', '🧪': 'flask-conical', '🧭': 'compass',
   '🌊': 'waves-horizontal', '🧶': 'shirt', '🪵': 'flame-kindling', '🕯': 'flame', '⚖': 'scale', '🤥': 'venetian-mask',
   '🪓': 'axe', '💬': 'message-circle', '🌹': 'rose', '💃': 'person-arms-spread', '🃏': 'spade', '🂡': 'spade',
-  '😇': 'sparkle', '✕': 'x', '♪': 'disc', '🕸': 'web', '🌬': 'wind', '💨': 'wind', '🚧': 'ban', '📦': 'package',
+  '😇': 'sparkles', '✕': 'x', '♪': 'disc', '🕸': 'web', '🌬': 'wind', '💨': 'wind', '🚧': 'ban', '📦': 'package',
   '✊': 'hand-fist', '🗡': 'sword', '👉': 'pointer', '🧻': 'scroll', '🎡': 'ferris-wheel', '👣': 'footprints',
   '⏮': 'skip-back', '⏸': 'pause', '▶': 'play', '⏭': 'skip-forward', '🎮': 'gamepad-2', '💞': 'heart-handshake',
   '⚙': 'settings', '🍾': 'wine', '🔥': 'flame', '😬': 'face-slightly-frowning', '🤡': 'venetian-mask', '📸': 'scan-face',
@@ -83,8 +83,11 @@ const MAP: Record<string, string> = {
   '🚗': 'car', '🚀': 'rocket', '🧊': 'box', '🎈': 'party-popper', '🍸': 'martini', '🍹': 'martini', '💎': 'gem',
   '📄': 'file-text', '✂': 'scissors', '🔴': 'circle', '⚫': 'circle', '⬆': 'arrow-up', '⬇': 'arrow-down',
   '⬅': 'arrow-left', '➡': 'arrow-right', '↔': 'arrow-left-right', '🔨': 'hammer', '🌈': 'rainbow', '🏁': 'flag',
-  '🎵': 'mic-vocal', '🎧': 'headphones', '📻': 'radio', '📼': 'cassette-tape', '☎': 'phone', '🎬': 'clapperboard', '🚨': 'siren',
+  '🎵': 'drum', '🎧': 'headphones', '📻': 'radio', '📼': 'cassette-tape', '☎': 'phone', '🎬': 'clapperboard', '🚨': 'siren',
   '🔑': 'key-round', '🧮': 'calculator', '🐍': 'worm', '🎳': 'circle-dot', '🥊': 'boxing-glove', '🛟': 'life-buoy',
+  '🕺': 'person-arms-spread', '🎸': 'guitar', '☀': 'sun', '🍕': 'pizza', '🥙': 'sandwich', '💿': 'disc-3', '🏖': 'umbrella',
+  '🐱': 'cat', '🐶': 'dog', '🧀': 'cheese', '🍰': 'cake-slice', '📞': 'phone', '🚕': 'car-taxi-front', '🚶': 'footprints',
+  '⏪': 'rewind', '⏩': 'fast-forward', '🔁': 'repeat', '🧥': 'shirt', '👏': 'thumbs-up', '🍅': 'thumbs-down', '🚪': 'door-open', '🙅': 'ban',
 }
 
 // Emoji, with their variation selector / keycap tail.

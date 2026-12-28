@@ -45,7 +45,7 @@ export type Panel =
   /** A fork in the road: main road or side quest (`scene.fork` lights both on the board). */
   | { kind: 'fork'; title: string; who: string; options: { icon: string; label: string; sub: string }[]; index: number }
   /** A question everyone answers live (answers in `polls`, phones.svelte.ts). `stage` is what the middle of the screen shows. */
-  | { kind: 'poll'; title: string; body: string; icon: string; options: { icon?: string; label: string }[]; ids: string[]; out: string[]; start: number; ms: number; reveal: number[] | null; stage: PollStage }
+  | { kind: 'poll'; title: string; body: string; icon: string; options: { icon?: string; label: string; /** Shows this player's face. */ pid?: string }[]; ids: string[]; out: string[]; start: number; ms: number; reveal: number[] | null; stage: PollStage; points?: Record<string, number> }
   /** A 3D game with the phones as gamepads (src/arena). */
   | { kind: 'arena'; game: string; title: string; text: string; icon: string; start: number; ms: number; phase: 'intro' | 'play' | 'done'; scores: Record<string, number>; out: string[] }
   /** The tutorial's little host (src/lib/tutorial.ts). */

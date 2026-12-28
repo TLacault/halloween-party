@@ -1,5 +1,4 @@
-// Halloween: the card decks and lines that a word swap can't turn spooky (drinking cards, truth or dare,
-// the narrator, minigame names). Most of it comes from Midnight Crypt (git tag halloween-v1).
+// Halloween: the card decks and lines that a word swap can't turn spooky (drinking cards, minigame names). Most of it comes from Midnight Crypt (git tag halloween-v1).
 // Everything else in content.ts is reskinned by theme.ts's vocabulary.
 import * as C from './content'
 import { rand, randInt, type Card, type Ctx, type Minigame } from './content'
@@ -11,7 +10,6 @@ const neighbours = (c: Ctx) => {
   const i = ps.indexOf(c.me)
   return [...new Set([ps[(i - 1 + ps.length) % ps.length], ps[(i + 1) % ps.length]])].filter((p) => p !== c.me)
 }
-void randInt
 
 // ─── Blood tiles (the Mulled Wine tiles of Christmas) ────────────────────────
 const PUNCH: Card[] = [
@@ -96,23 +94,18 @@ const CATEGORIES: [string, string][] = [
   ['Cheeses', 'Fromages'], ['Dating app red flags', 'Red flags sur Tinder'], ['Board games', 'Jeux de société'], ['French singers', 'Chanteurs français'],
 ]
 
-// ─── Narrator: Dracula ───────────────────────────────────────────────────────
-const L = (lines: [string, string][]) => (name = '') => tr(rand(lines)).replaceAll('{n}', name)
-const EVENT_INTRO: typeof C.EVENT_INTRO = {
+// ─── Moods, minigames ───────────────────────────────────────────────────────
+const EVENT_INTRO: Partial<typeof C.EVENT_INTRO> = {
   mulled: ['The Blood Moon rises. Every sip counts double.', 'La Lune de Sang se lève. Chaque gorgée compte double.'],
   blizzard: ['The fog rolls in. You can\'t see a thing.', 'Le brouillard tombe. On n\'y voit plus rien.'],
   aurora: ['The will-o\'-the-wisps dance. The dead want to party.', 'Les feux follets dansent. Les morts veulent faire la fête.'],
-  avalanche: ['The graves open! Hold on to the hearse.', 'Les tombes s\'ouvrent ! Accrochez-vous au corbillard.'],
-  tax: ['Dracula collects his tax.', 'Dracula vient collecter son impôt.'],
-  never: ['Confess, all of you. Never have I ever.', 'Confessez-vous, tous. Je n\'ai jamais.'],
   fever: ['It is the witching hour. Every candy is worth double. This is the end.', 'C\'est l\'heure des sorcières. Chaque bonbon vaut double. C\'est la fin.'],
-  santa: ['Trick or treat. Everyone gives to the player on their left.', 'Un bonbon ou un sort. Chacun donne au joueur à sa gauche.'],
 }
 
 const MINIGAMES: Record<Minigame, { icon: string; title: Tx; text: Tx }> = {
   mash: { icon: '🧻', title: ['Mummy Factory', 'Fabrique de momies'], text: ['**Tap the mummy** as fast as you can to wrap it. 5 seconds. Most wraps wins.', '**Tape sur la momie** le plus vite possible pour l\'emballer. 5 secondes. Le plus de bandages gagne.'] },
   alt: { icon: '🦇', title: ['Bat Sprint', 'Sprint de chauves-souris'], text: ['**Left, right, left, right…** with both thumbs for 6 seconds. The wrong side makes the bat crash.', '**Gauche, droite, gauche, droite…** avec les deux pouces pendant 6 secondes. Le mauvais côté fait tomber la chauve-souris.'] },
-  blind: { icon: '🕛', title: ['Midnight Sharp', 'Minuit pile'], text: ['A clock counts to **10 seconds**, then hides. **Tap at exactly 10.00.** Closest wins.', 'Une horloge compte jusqu\'à **10 secondes**, puis disparaît. **Tape à 10,00 pile.** Le plus proche gagne.'] },
+  blind: C.MINIGAMES.blind, beat: C.MINIGAMES.beat, freeze: C.MINIGAMES.freeze,
   axe: { icon: '🪓', title: ['The Pendulum', 'Le pendule'], text: ['The blade swings on your phone. **Tap to stop it dead centre.**', 'La lame balance sur ton téléphone. **Tape pour l\'arrêter pile au centre.**'] },
   snowball: { icon: '👻', title: ['Ghost Quick Draw', 'Dégaine sur le fantôme'], text: ['When the ghost appears on your phone, **tap as fast as you can.** Too early = penalty.', 'Quand le fantôme apparaît sur ton téléphone, **tape le plus vite possible.** Trop tôt = pénalité.'] },
   bells: { icon: '🔔', title: ['Séance', 'Séance'], text: ['Watch the spirits knock on your phone. **Repeat the order.** Longest chain wins.', 'Regarde les esprits frapper sur ton téléphone. **Répète l\'ordre.** La plus longue suite gagne.'] },

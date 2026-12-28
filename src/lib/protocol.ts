@@ -1,7 +1,7 @@
 // What travels between the game (laptop) and the phones. Shared by both sides.
 
 /** The phone minigames. Each phone runs its own copy and sends back a raw value. */
-export type PhoneGame = 'mash' | 'alt' | 'blind' | 'axe' | 'snowball' | 'bells' | 'guess'
+export type PhoneGame = 'beat' | 'freeze' | 'mash' | 'alt' | 'blind' | 'axe' | 'snowball' | 'bells' | 'guess'
 
 export type Opt = { icon?: string; label: string; sub?: string; off?: boolean; group?: string }
 export type Ask =
