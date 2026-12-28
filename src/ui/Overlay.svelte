@@ -1,6 +1,6 @@
 <script lang="ts">
   import { ico } from '../lib/icons'
-  import { I } from '../lib/theme'
+  import { I, DISCO } from '../lib/theme'
   import { untrack } from 'svelte'
   import { scale, fade } from 'svelte/transition'
   import { cubicOut } from 'svelte/easing'
@@ -172,8 +172,8 @@
       {@const rows = crews
         ? teamRanking(game).map((t) => ({ name: t.name, color: t.color, who: crew(game, t), ...teamScore(game, t) }))
         : p.ranking.map((q) => ({ name: q.name, color: q.color, who: [q], stars: q.stars, gifts: q.gifts }))}
-      <div class="scrim" style="--t:var(--candy)" transition:fade={{ duration: 300 }}></div>
-      <div class="middle">
+      {#if !DISCO}<div class="scrim" style="--t:var(--candy)" transition:fade={{ duration: 300 }}></div>{/if}
+      <div class="middle" class:side={DISCO}>
         <div class="final glass" style="--c:{rows[0].color}" in:scale={{ start: 0.92, duration: 420, easing: cubicOut }}>
           <div class="icon star">{@html ico('👑')}</div>
           <h1>{rows[0].name} {crews ? tx('win the night', 'gagnent la soirée') : tx('wins the night', 'gagne la soirée')}</h1>
@@ -207,6 +207,14 @@
     display: grid;
     place-items: center;
     pointer-events: none;
+  }
+  /* The club's end screen leaves the left of the picture to the podium. */
+  .side {
+    justify-items: end;
+    padding-right: calc(var(--u) * 2.5);
+  }
+  .side .final ol {
+    width: calc(var(--u) * 43);
   }
   .low {
     place-items: end center;

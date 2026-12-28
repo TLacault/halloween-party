@@ -50,7 +50,7 @@
 {#if ui.panel?.kind === 'arena'}
   <ArenaHud panel={ui.panel} />
 {:else if game.started}
-  <Hud />
+  {#if ui.panel?.kind !== 'final'}<Hud />{/if}
   <Overlay />
 {:else}
   <Setup />
