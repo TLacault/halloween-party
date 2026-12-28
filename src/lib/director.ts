@@ -133,11 +133,15 @@ async function questEnter(p: Player, q: Quest) {
   const o = { title: tr(q.name), icon: q.icon, tone: 'party' as const, sub: tx('Side quest', 'Quête annexe'), who: p }
   if (q.id === 'vip') {
     const tip = await choose({ ...o, body: `${ahead}\n${exit}\n${tx('The bouncer holds out a hand.', 'Le videur tend la main.')}`, a: tx('Tip 3 🎁', '3 🎁 de pourboire'), b: tx('Drink 2', 'Boire 2') })
-    return tip === 'A' && p.gifts >= 3 ? gifts(p, -3) : drink(p, 2)
+    if (tip === 'A' && p.gifts >= 3) gifts(p, -3)
+    else drink(p, 2)
+    return flush(tx('The toll', 'Le péage'), q.icon)
   }
   const toll = q.id === 'alley' ? `\n${tx('To get in: **everyone on board drinks 2.**', 'Pour entrer : **tout le monde à bord boit 2.**')}` : ''
   await announce({ ...o, body: `${ahead}\n${exit}${toll}` })
-  if (toll) drink(crew(game, vehicle(p)), 2)
+  if (!toll) return
+  drink(crew(game, vehicle(p)), 2)
+  await flush(tx('The toll', 'Le péage'), q.icon)
 }
 
 /** At the far end: a prize for you, or something nasty for everyone else. A crew of two or more gets both. */

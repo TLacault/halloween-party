@@ -16,7 +16,7 @@
     const R = Math.max(3.7, n * 0.48)
     const span = Math.min(Math.PI * 0.86, (1.55 / R) * (n - 1) + 0.0001)
     const a = Math.PI / 2 + span / 2 - (n === 1 ? span / 2 : (i / (n - 1)) * span)
-    return [CENTER[0] + Math.cos(a) * R, 0.1, CENTER[1] + Math.sin(a) * R * 0.45]
+    return [CENTER[0] + Math.cos(a) * R, 0.1, CENTER[1] + Math.sin(a) * R * (DISCO ? 0.45 : 0.75)]
   }
 
   // Disco: the next dancer's spot is already lit on the floor.
