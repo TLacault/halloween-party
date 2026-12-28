@@ -76,7 +76,7 @@ const MAP: Record<string, string> = {
   '😇': 'sparkles', '✕': 'x', '♪': 'disc', '🕸': 'web', '🌬': 'wind', '💨': 'wind', '🚧': 'ban', '📦': 'package',
   '✊': 'hand-fist', '🗡': 'sword', '👉': 'pointer', '🧻': 'scroll', '🎡': 'ferris-wheel', '👣': 'footprints',
   '⏮': 'skip-back', '⏸': 'pause', '▶': 'play', '⏭': 'skip-forward', '🎮': 'gamepad-2', '💞': 'heart-handshake',
-  '⚙': 'settings', '🍾': 'wine', '🔥': 'flame', '😬': 'face-slightly-frowning', '🤡': 'venetian-mask', '📸': 'scan-face',
+  '⚙': 'settings', '🍾': 'bottle-wine', '🔥': 'flame', '😬': 'face-slightly-frowning', '🤡': 'venetian-mask', '📸': 'scan-face',
   '🎤': 'mic-vocal', '💋': 'heart', '🤝': 'handshake', '⚡': 'zap', '🏰': 'castle', '🎉': 'party-popper', '🐛': 'bug', '🧠': 'brain', '🗳': 'vote', '🕵': 'search',
   '🪩': 'discoball', '🕶': 'glasses', '🛣': 'route', '🔀': 'split', '🔦': 'flashlight', '🕹': 'joystick', '🎰': 'cherry',
   '🛼': 'skate', '🎆': 'firework', '🎇': 'firework', '🎟': 'ticket', '🎭': 'drama', '👾': 'ghost', '🌃': 'building',

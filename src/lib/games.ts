@@ -381,7 +381,7 @@ export const force = { games: [] as string[], events: [] as string[], tile: '' }
 /** A game of the district (3D ones in the arcade once they exist), or any of them; not one of the last few played. */
 export function pickGame(zone?: ZoneId | null): GroupGame {
   const forced = force.games.shift()
-  if (forced) return GAMES[forced] ?? ARCADE[0]
+  if (forced) return GAMES[forced] ?? ARCADE[ARENAS.findIndex((a) => a.id === forced)]
   const list = zone === 'arcade' && ARCADE.length ? ARCADE : (zone ? ZONE_GAMES[zone] : Object.keys(GAMES)).map((k) => GAMES[k]).concat(zone ? [] : ARCADE)
   const ok = list.filter((g) => game.players.length >= (g.min ?? 2))
   const fresh = ok.filter((g) => !recent.includes(g))
