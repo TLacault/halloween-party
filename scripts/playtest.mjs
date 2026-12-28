@@ -1,6 +1,6 @@
 // Plays the game alone: its own dev server, headless Chrome on the real GPU, and fake phones that answer everything.
 // node scripts/playtest.mjs --out /tmp/run [--port 5199] [--players 4] [--theme disco] [--rounds 8]
-//   [--secs 40] [--every 10] [--speed 3] [--gfx medium] [--size 1920x1080] [--eval "js run once the game has started"] [--lobby]
+//   [--secs 40] [--every 10] [--speed 3] [--gfx medium] [--size 1920x1080] [--eval "js run once the game has started"] [--lobby] [--arena sumo,floor,…]
 // Screenshots land in --out; page errors and stalls are printed. window.mc = { game, ui, scene, … } in dev.
 import { mkdirSync } from 'node:fs'
 import { createServer } from 'vite'
@@ -68,7 +68,25 @@ await sleep(4000)
 for (let i = 0; i < players; i++) bot(i), await sleep(150)
 await sleep(3000)
 await shot('lobby')
-if (!arg('lobby', false)) {
+if (arg('arena', '')) {
+  // One 3D game alone: the players of the lobby, no board game running. --arena sumo,floor
+  await page.evaluate(() => {
+    const { game, lobby } = window.mc
+    game.players = lobby.players.map((r) => ({ id: r.id, name: r.name, avatar: r.avatar, color: r.color, gifts: 10, stars: 0, items: [], sips: 0, shots: 0, bottoms: 0, given: 0, stolen: 0, wins: 0, effects: [] }))
+    game.teams = game.players.map((p, i) => ({ id: String(i), drives: 0, name: p.name, pos: 0, color: p.color, members: [p.id] }))
+    game.started = true
+  })
+  for (const id of arg('arena').split(',')) {
+    const done = page.evaluate((id) => window.mc.ARENAS.find((a) => a.id === id).play(window.mc.game.players.map((p) => p.id)), id)
+    await sleep(4000); await shot(id + '-practice')
+    await sleep(5500); await shot(id + '-play')
+    const f = await page.evaluate(() => new Promise((r) => { let n = 0, t0 = performance.now(); const k = () => (++n, performance.now() - t0 > 2000 ? r(Math.round(n / 2)) : requestAnimationFrame(k)); k() }))
+    await page.evaluate((s) => { const { w } = window.mc.stage; if (w) w.dur = Math.min(w.dur, w.t + s) }, secs)
+    await sleep(secs * 1000 + 2500); await shot(id + '-end')
+    const end = await Promise.race([done, sleep(8000).then(() => 'STALLED')])
+    console.log(id, f + ' fps', JSON.stringify(end))
+  }
+} else if (!arg('lobby', false)) {
   await page.click('.start:not([disabled])').catch((e) => err('start button: ' + e.message))
   await sleep(4500)
   if (+arg('rounds', 0)) await page.evaluate((r) => (window.mc.game.rounds = r), +arg('rounds'))

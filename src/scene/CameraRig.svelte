@@ -1,7 +1,7 @@
 <script lang="ts">
   import { T, useTask } from '@threlte/core'
   import { CatmullRomCurve3, Vector3, type PerspectiveCamera } from 'three'
-  import { game, scene, rng3d } from '../lib/state.svelte'
+  import { game, scene, rng3d, ui } from '../lib/state.svelte'
   import { sleighAt, ALTAR } from '../lib/layout'
 
   let cam: PerspectiveCamera | undefined = $state()
@@ -22,7 +22,7 @@
   let lastShake = 0
 
   useTask((dt) => {
-    if (!cam) return
+    if (!cam || ui.panel?.kind === 'arena') return // the 3D games film themselves
     t += dt
     const f = scene.focus && game.started
     const intro = scene.intro ? (performance.now() - scene.intro) / 1000 / INTRO : 2

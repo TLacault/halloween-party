@@ -6,11 +6,13 @@
   import Setup from './ui/Setup.svelte'
   import Hud from './ui/Hud.svelte'
   import Overlay from './ui/Overlay.svelte'
+  import ArenaHud from './arena/ArenaHud.svelte'
+  import { ARENAS, stage } from './arena'
   import Settings from './ui/Settings.svelte'
   import Secret from './ui/Secret.svelte'
   import { pairMoment } from './lib/director'
   import { settings } from './lib/settings.svelte'
-  import { game, ui, scene, installAutosave, rng3d, rollDice, toss } from './lib/state.svelte'
+  import { game, ui, scene, installAutosave, rng3d, rollDice, toss, lobby } from './lib/state.svelte'
   import { installInput } from './lib/input'
   import { installPhones } from './lib/phones.svelte'
   import { sfx } from './lib/audio'
@@ -28,7 +30,7 @@
     const budget = settings.gfx === 'low' ? 1.2e6 : settings.gfx === 'medium' ? 2.1e6 : 3.7e6
     return Math.min(want, Math.sqrt(budget / ((win.innerWidth.current ?? 1920) * (win.innerHeight.current ?? 1080))))
   }
-  if (import.meta.env.DEV) Object.assign(window, { mc: { game, ui, scene, rng3d, rollDice, toss, sfx, pairMoment } })
+  if (import.meta.env.DEV) Object.assign(window, { mc: { game, ui, scene, rng3d, rollDice, toss, sfx, pairMoment, ARENAS, stage, lobby } })
 </script>
 
 <div class="stage mood-{game.mood}">
@@ -45,7 +47,9 @@
   {/key}
 </div>
 
-{#if game.started}
+{#if ui.panel?.kind === 'arena'}
+  <ArenaHud panel={ui.panel} />
+{:else if game.started}
   <Hud />
   <Overlay />
 {:else}

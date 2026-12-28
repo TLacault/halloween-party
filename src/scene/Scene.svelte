@@ -11,6 +11,7 @@
   import Ghost from './Ghost.svelte'
   import Effects from './Effects.svelte'
   import FrameLimiter from './FrameLimiter.svelte'
+  import Arena from '../arena/Arena.svelte'
   import Lineup from './Lineup.svelte'
   import { game } from '../lib/state.svelte'
   import { settings } from '../lib/settings.svelte'
@@ -33,4 +34,5 @@
   <Lineup />
 {/if}
 {#if settings.gfx !== 'low'}<Effects />{/if}
+<Arena />
 <FrameLimiter />
