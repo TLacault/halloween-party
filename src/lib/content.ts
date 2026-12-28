@@ -84,7 +84,7 @@ export const ITEMS: Record<Item, { icon: string; name: Tx; text: Tx; price: numb
   stocking: { icon: '🧦', name: ['Armoured Stocking', 'Chaussette blindée'], text: ['Blocks the next drink or theft aimed at you.', 'Bloque la prochaine boisson ou le prochain vol contre toi.'], price: 3 },
   cracker: { icon: '🧨', name: ['Christmas Cracker', 'Pétard surprise'], text: ['Someone of your choice takes a shot.', 'La personne de ton choix prend un shot.'], price: 5 },
   key: { icon: '🗝️', name: ['Chimney Key', 'Clé de cheminée'], text: ['The sleigh jumps to the tile right before the star.', 'Le traîneau saute juste avant l\'étoile.'], price: 12 },
-  velvet: { icon: '🕶️', name: ['Velvet Gloves', 'Gants de velours'], text: ['Steal a star from anyone.', 'Vole une étoile à qui tu veux.'], price: 14 },
+  velvet: { icon: '🫳', name: ['Velvet Gloves', 'Gants de velours'], text: ['Steal a star from anyone.', 'Vole une étoile à qui tu veux.'], price: 14 },
   ...(Object.fromEntries(Object.entries(RNG_INFO).map(([k, r]) => [k, {
     icon: r.icon, name: [`Ticket: ${r.name[0]}`, `Ticket : ${r.name[1]}`], text: r.text, price: 3,
   }])) as unknown as Record<Rng, { icon: string; name: Tx; text: Tx; price: number }>),

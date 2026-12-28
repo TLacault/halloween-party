@@ -479,7 +479,7 @@ async function jackpot(p: Player) {
     { icon: '⭐', text: ['The machine spits out **a star!**', 'La machine crache **une étoile !**'], run: () => star(p) },
     { icon: '⭐', text: ['The machine spits out **a star!**', 'La machine crache **une étoile !**'], run: () => star(p) },
     { icon: '🎁', text: ['**+8 gifts and an item.**', '**+8 cadeaux et un objet.**'], run: () => (gifts(p, 8), give(p, C.rand(LOOT))) },
-    { icon: '🕶️', text: ['**Velvet gloves:** use them to steal a star.', '**Des gants de velours :** de quoi voler une étoile.'], run: () => give(p, 'velvet') },
+    { icon: '🫳', text: ['**Velvet gloves:** use them to steal a star.', '**Des gants de velours :** de quoi voler une étoile.'], run: () => give(p, 'velvet') },
     { icon: '💰', text: ['**+6 gifts for you, +2 for everyone else.** The table is lucky tonight.', '**+6 cadeaux pour toi, +2 pour tous les autres.** La table a de la chance ce soir.'], run: () => (gifts(p, 6), gifts(rest, 2)) },
   ])
   scene.celebrate++
@@ -554,7 +554,7 @@ async function useItem(p: Player, i: number): Promise<{ steps?: number; twice?: 
   if (item === 'cracker') drink(await pick(tr(C.ITEMS.cracker.name), tx('Who takes the shot?', 'Qui prend le shot ?'), '🧨', [p.id], p), 'shot', '🧨'), sfx.boom()
   if (RNGS.includes(item as Rng)) return { steps: await roll(p, item as Rng) }
   if (item === 'velvet') {
-    const v = await pickFrom(tr(C.ITEMS.velvet.name), tx('Whose star?', 'L\'étoile de qui ?'), '🕶️', starred(p).map((x) => x.id), p)
+    const v = await pickFrom(tr(C.ITEMS.velvet.name), tx('Whose star?', 'L\'étoile de qui ?'), '🫳', starred(p).map((x) => x.id), p)
     sfx.whoosh()
     stealStar(v, p) ? queue(p, '⭐', tx(`steals a star from ${v.name}`, `vole une étoile à ${v.name}`), 'gain') : queue(v, '🧦', tx('theft blocked', 'vol bloqué'), 'block')
   }

@@ -19,7 +19,7 @@ console.log(`${names.length} icons`)
 // Every emoji used as an icon key anywhere in src must have an icon, or it silently vanishes.
 import { readdirSync, statSync } from 'node:fs'
 const keys = new Set([...map.matchAll(/'([^']+)': '/g)].map((m) => m[1]))
-const EMOJI = /(?:[\u{1F1E6}-\u{1F1FF}]{2}|[0-9#*]\uFE0F?\u20E3|[\u{1F000}-\u{1FAFF}\u2600-\u27BF\u2B50\u2B55\u231A-\u23FF\u2660-\u2667\u2713\u2715\u25B6])\uFE0F?/gu
+const EMOJI = /(?:[\u{1F1E6}-\u{1F1FF}]{2}|[0-9#*]\uFE0F?\u20E3|[\u{1F000}-\u{1FAFF}\u2600-\u27BF\u2194\u2B05-\u2B07\u2B50\u2B55\u231A-\u23FF\u2660-\u2667\u2713\u2715\u25B6])\uFE0F?/gu
 const walk = (d) => readdirSync(d).flatMap((f) => (statSync(`${d}/${f}`).isDirectory() ? walk(`${d}/${f}`) : [`${d}/${f}`]))
 const missing = new Map()
 for (const f of walk('src').filter((f) => /\.(ts|svelte)$/.test(f) && !f.endsWith('icons.ts') && !f.endsWith('icon-data.ts') && !f.endsWith('.test.ts')))

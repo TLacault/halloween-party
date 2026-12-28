@@ -83,6 +83,7 @@ const MAP: Record<string, string> = {
   '🚗': 'car', '🚀': 'rocket', '🧊': 'box', '🎈': 'party-popper', '🍸': 'martini', '🍹': 'martini', '💎': 'gem',
   '📄': 'file-text', '✂': 'scissors', '🔴': 'circle', '⚫': 'circle', '⬆': 'arrow-up', '⬇': 'arrow-down',
   '⬅': 'arrow-left', '➡': 'arrow-right', '↔': 'arrow-left-right', '🔨': 'hammer', '🌈': 'rainbow', '🏁': 'flag',
+  '🤖': 'bot', '💡': 'lightbulb', '🕴': 'user-round-check', '🌪': 'tornado',
   '🎵': 'drum', '🎧': 'headphones', '📻': 'radio', '📼': 'cassette-tape', '☎': 'phone', '🎬': 'clapperboard', '🚨': 'siren',
   '🔑': 'key-round', '🧮': 'calculator', '🐍': 'worm', '🎳': 'circle-dot', '🥊': 'boxing-glove', '🛟': 'life-buoy',
   '🕺': 'person-arms-spread', '🎸': 'guitar', '☀': 'sun', '🍕': 'pizza', '🥙': 'sandwich', '💿': 'disc-3', '🏖': 'umbrella',
@@ -91,7 +92,7 @@ const MAP: Record<string, string> = {
 }
 
 // Emoji, with their variation selector / keycap tail.
-const EMOJI = /(?:[\u{1F1E6}-\u{1F1FF}]{2}|[0-9#*]\uFE0F?\u20E3|[\u{1F000}-\u{1FAFF}\u2600-\u27BF\u2B50\u2B55\u231A-\u23FF\u2660-\u2667\u2713\u2715\u25B6])\uFE0F?/gu
+const EMOJI = /(?:[\u{1F1E6}-\u{1F1FF}]{2}|[0-9#*]\uFE0F?\u20E3|[\u{1F000}-\u{1FAFF}\u2600-\u27BF\u2194\u2B05-\u2B07\u2B50\u2B55\u231A-\u23FF\u2660-\u2667\u2713\u2715\u25B6])\uFE0F?/gu
 
 const keyOf = (e: string) => e.replace(/\uFE0F/g, '')
 export const iconName = (e: string) => MAP[keyOf(e)]
