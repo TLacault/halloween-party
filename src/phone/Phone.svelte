@@ -2,10 +2,9 @@
   import { ico } from '../lib/icons'
   // The phone: join the game, then a quiet pocket view of your stats. It only asks for attention
   // (vibrates, takes the full screen) when the game needs your answer.
-  import { onMount } from 'svelte'
   import { fly, fade, scale } from 'svelte/transition'
   import { backOut } from 'svelte/easing'
-  import { link, send, startLink, profile, saveProfile, buzz } from './link.svelte'
+  import { link, send, profile, saveProfile, buzz } from './link.svelte'
   import { tx } from '../lib/settings.svelte'
   import { md } from '../ui/md'
   import MiniGame from './MiniGame.svelte'
@@ -28,8 +27,6 @@
   import Pencil from '@lucide/svelte/icons/pencil'
   import Send from '@lucide/svelte/icons/send'
   import Hand from '@lucide/svelte/icons/hand'
-
-  onMount(startLink)
 
   const v = $derived(link.view)
   const me = $derived(v?.lobby?.me)
