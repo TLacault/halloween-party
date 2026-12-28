@@ -250,7 +250,7 @@
           <div class="ask">
             {#if prompt.icon}<div class="aicon">{@html ico(prompt.icon)}</div>{/if}
             <h1>{@html ico(prompt.title)}</h1>
-            {#if prompt.body}<p class="body">{@html md(prompt.body)}</p>
+            {#if 'body' in prompt && prompt.body}<p class="body">{@html md(prompt.body)}</p>
             {:else if prompt.kind === 'ok'}<p class="body onscreen"><Tv size={18} /> {tx("It's on the big screen", 'Tout est sur le grand écran')}</p>{/if}
           </div>
           <div class="answers">

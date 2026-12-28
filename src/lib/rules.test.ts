@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {
-  BOARD, WHEEL, walk, resolveDrink, tickRound, clockTime, steal, ranking, scatterPiles, placeStar,
+  BOARD, LOOP, NEXT, PREV, QUESTS, QUEST_AT, STAR_COUNT, WHEEL, ZONES, distances, moveStar, nextStar, offer, placeStars, questTiles, stealStar, useMap, walk,
+  resolveDrink, tickRound, steal, ranking, scatterPiles,
   cardOutcome, d20Outcome, doubleOutcome, makeTeams, teamRanking, driverOf, type Game, type Player,
 } from './rules.ts'
 
@@ -9,22 +10,37 @@ const player = (id: string, extra: Partial<Player> = {}): Player => ({
 })
 const game = (players: Player[], extra: Partial<Game> = {}): Game => ({
   players, teams: makeTeams(players, 1), turn: 0, round: 1, rounds: 12, mood: 'night', moodRounds: 0, lastEvent: '', started: true, over: false,
-  star: 20, piles: Array(BOARD.length).fill(0), wild: 'coin', ...extra,
+  stars: [], piles: Array(BOARD.length).fill(0), ...extra,
 })
 
-assert.equal(BOARD.length, 48)
-assert.equal(BOARD[0], 'start')
-for (let i = 0; i < BOARD.length; i++) {
-  assert.notEqual(BOARD[i], BOARD[(i + 1) % BOARD.length], `tiles ${i} and ${i + 1} match`)
-  const w = [0, 1, 2, 3, 4, 5].map((k) => BOARD[(i + k) % BOARD.length])
-  assert.ok(w.includes('punch') && w.includes('gift'), `window at ${i} lacks a drink or a gift`)
+// Both maps: loops with no two same tiles touching and a drink and a gift in every stretch of 6, side quests that merge back.
+for (const map of ['classic', 'disco'] as const) {
+  useMap(map)
+  assert.equal(BOARD[0], 'start')
+  for (let i = 0; i < LOOP; i++) {
+    assert.notEqual(BOARD[i], BOARD[(i + 1) % LOOP], `${map}: tiles ${i} and ${i + 1} match`)
+    const w = [0, 1, 2, 3, 4, 5].map((k) => BOARD[(i + k) % LOOP])
+    assert.ok(w.includes('punch') && w.includes('gift'), `${map}: window at ${i} lacks a drink or a gift`)
+  }
+  for (const l of [NEXT, PREV, ZONES, QUEST_AT]) assert.equal(l.length, BOARD.length)
+  assert.ok(BOARD.every(Boolean) && NEXT.every((n) => n.length === 1 || n.length === 2))
+  assert.equal(NEXT.filter((n) => n.length === 2).length, QUESTS.length)
+  assert.ok(distances(0).every(Number.isFinite), 'every tile can be reached')
+}
+assert.equal(LOOP, 72)
+assert.equal(new Set(ZONES).size, 6)
+for (const q of QUESTS) {
+  const t = questTiles(q)
+  assert.equal(walk(q.from, t.length + 1, (o) => o[1]).to, q.to)
+  assert.equal(walk(q.from, 1).to, q.from + 1)
+  assert.equal(walk(t[0], -1).to, q.from)
 }
 
 // Character dice are all fair-average gambles.
 assert.equal(WHEEL.length, 12)
 
-assert.deepEqual(walk(46, 3), { path: [47, 0, 1], to: 1, lapped: true })
-assert.deepEqual(walk(1, -3), { path: [0, 47, 46], to: 46, lapped: false })
+assert.deepEqual(walk(70, 3), { path: [71, 0, 1], to: 1, lapped: true })
+assert.deepEqual(walk(1, -3), { path: [0, 71, 70], to: 70, lapped: false })
 
 assert.deepEqual(cardOutcome(12, '♥'), { steps: 10, gifts: 2, drink: undefined })
 assert.equal(cardOutcome(1, '♠').drink, 2)
@@ -83,12 +99,24 @@ assert.deepEqual(ranking([player('a', { gifts: 40 }), player('b', { stars: 1 }),
   assert.equal(g.piles.filter((v) => v > 0).length, 10)
   assert.equal(g.piles.filter((v) => v < 0).length, 4)
   assert.equal(g.piles[0], 0)
-  assert.equal(g.piles[g.star], 0)
+  placeStars(g)
   for (let i = 0; i < 50; i++) {
-    placeStar(g)
-    const d = Math.abs(g.star - 5)
-    assert.ok(g.star !== 0 && Math.min(d, 48 - d) >= 10)
+    assert.equal(new Set(g.stars).size, STAR_COUNT)
+    for (const s of g.stars) assert.ok(s !== 0 && g.piles[s] === 0 && distances(5)[s] >= 3)
+    const old = nextStar(g, 5)
+    moveStar(g, old)
+    assert.ok(!g.stars.includes(old))
   }
+  const [x, y] = offer()
+  assert.notEqual(x, y)
+}
+{
+  const a = player('a', { stars: 1 })
+  const b = player('b')
+  assert.ok(stealStar(a, b) && b.stars === 1 && a.stars === 0)
+  assert.ok(!stealStar(a, b))
+  b.effects.push({ kind: 'shield', rounds: 9 })
+  assert.ok(!stealStar(b, a) && b.stars === 1)
 }
 {
   // Crews: as even as possible, never above the size, everyone placed once.
@@ -111,7 +139,5 @@ assert.deepEqual(ranking([player('a', { gifts: 40 }), player('b', { stars: 1 }),
   t.drives++
   assert.equal(driverOf(g).id, first)
 }
-assert.deepEqual(clockTime(1, 12), { h: 21, m: 0, frac: 0 })
-assert.equal(clockTime(13, 12).h, 0)
 
 console.log('rules ok')

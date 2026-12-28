@@ -1,11 +1,15 @@
 // Pure game rules: no DOM, no Svelte. Tested by rules.test.ts.
 
-export type TileKind = 'start' | 'gift' | 'punch' | 'krampus' | 'duel' | 'chimney' | 'naughty' | 'party' | 'mistletoe' | 'shop'
-export type Mood = 'night' | 'mulled' | 'blizzard' | 'aurora' | 'midnight'
+export type TileKind = 'start' | 'gift' | 'punch' | 'krampus' | 'duel' | 'chimney' | 'naughty' | 'party' | 'shop' | 'game' | 'jackpot' | 'trap'
+/** `fever` = the last round, everything pays double. `evil` = every pile on the road turned bad. `blackout` = lights out.
+ *  `rush` = everyone moves further. */
+export type Mood = 'night' | 'mulled' | 'blizzard' | 'aurora' | 'fever' | 'evil' | 'blackout' | 'rush'
 export type Drink = number | 'shot' | 'bottoms' | 'waterfall'
-export type Item = 'glove' | 'bell' | 'compass' | 'stocking' | 'cracker' | 'key'
-/** The randomizers. `die` is the player's own character die; the rest are the wild ones. */
+/** The randomizers. Two random ones are offered each turn; the others are bought as items. */
 export type Rng = 'die' | 'double' | 'coin' | 'wheel' | 'card' | 'd20'
+export const RNGS: Rng[] = ['die', 'double', 'coin', 'wheel', 'card', 'd20']
+/** Bag items. A randomizer in the bag is a ticket: it can be rolled once, on top of the two offered. `velvet` steals a star. */
+export type Item = 'glove' | 'bell' | 'compass' | 'stocking' | 'cracker' | 'key' | 'velvet' | Rng
 
 export interface Effect {
   kind: 'shield' | 'buddy' | 'six' | 'double' | 'mirror' | 'rule'
@@ -57,20 +61,97 @@ export interface Game {
   lastEvent: string
   started: boolean
   over: boolean
-  /** Tile the star waits on. */
-  star: number
+  /** Tiles where a star waits to be bought (several at once). */
+  stars: number[]
   /** Per tile: gifts lying on the road (>0), a lump of coal (<0), or nothing. Collected by whichever vehicle passes over. */
   piles: number[]
-  /** The wild randomizer offered to the next driver, so the table can see it coming. */
-  wild: Rng
 }
 
 const LETTERS: Record<string, TileKind> = {
-  S: 'start', C: 'gift', B: 'punch', H: 'krampus', D: 'duel', P: 'chimney', X: 'naughty', G: 'party', T: 'mistletoe', M: 'shop',
+  S: 'start', C: 'gift', B: 'punch', H: 'krampus', D: 'duel', P: 'chimney', X: 'naughty', G: 'party', M: 'shop', A: 'game', J: 'jackpot', T: 'trap',
 }
-// Generated once with constraints: no two same tiles touch, every stretch of 6 has a drink and a gift,
-// shops, chimneys and naughty lists are spread out.
-export const BOARD: TileKind[] = [...'SHDTBCTGHCBPCXHDBMCDCDBXTBCPHGMBCXHDGBCHBHPMCGBC'].map((c) => LETTERS[c])
+
+// ─── The board: a loop of tiles, plus side quests that leave it and merge back further on ───────────
+export type ZoneId = 'disco' | 'bar' | 'arcade' | 'casino' | 'roller' | 'rooftop'
+/** The districts of the New Year map, in walking order. Each has its own props, lights and games. */
+export const ZONE_INFO: Record<ZoneId, { icon: string; name: [string, string]; text: [string, string]; color: string }> = {
+  disco: { icon: '🪩', name: ['The Dancefloor', 'Le Dancefloor'], text: ['Rhythm and party games', 'Rythme et jeux de groupe'], color: '#ff3ea5' },
+  bar: { icon: '🍾', name: ['The Champagne Bar', 'Le Bar à champagne'], text: ['Where the glasses fill up', 'Là où les verres se remplissent'], color: '#ffc531' },
+  arcade: { icon: '🕹️', name: ['The Arcade', "La Salle d'arcade"], text: ['3D games, everyone at once', 'Jeux 3D, tout le monde en même temps'], color: '#00e5ff' },
+  casino: { icon: '🎰', name: ['The Casino', 'Le Casino'], text: ['Bets, cards and jackpots', 'Paris, cartes et jackpots'], color: '#ff2d3f' },
+  roller: { icon: '🛼', name: ['The Roller Rink', 'La Piste de roller'], text: ['Duels and races', 'Duels et courses'], color: '#a35cff' },
+  rooftop: { icon: '🎆', name: ['The Rooftop', 'Le Rooftop'], text: ['Fireworks and big bets', "Feux d'artifice et gros paris"], color: '#3d7bff' },
+}
+export interface Quest {
+  id: 'vip' | 'backstage' | 'secret' | 'alley' | 'express'
+  /** Main tile it leaves from and the main tile it lands on. */
+  from: number
+  to: number
+  letters: string
+  icon: string
+  name: [string, string]
+  text: [string, string]
+}
+interface BoardMap { loop: string; zones: ZoneId[]; quests: Quest[]; stars: number }
+const MAPS: Record<'classic' | 'disco', BoardMap> = {
+  classic: { loop: 'SHDABCAGHCBPCXHDBMCDCDBXABCPHGMBCXHDGBCHBHPMCGBC', zones: [], quests: [], stars: 2 },
+  // 12 tiles per zone. No two same tiles touch; every stretch of 6 has a drink and a gift.
+  disco: {
+    loop: 'SCGBAHCDBMAC' + 'BCHBXCBMGBCD' + 'ACBADCAHBACM' + 'JBCHJDCBXJMC' + 'DBCPDHCBDCBA' + 'GCBJHCMBXCAB',
+    zones: ['disco', 'bar', 'arcade', 'casino', 'roller', 'rooftop'],
+    stars: 4,
+    quests: [
+      { id: 'vip', from: 5, to: 13, letters: 'CJCACJ', icon: '🎟️', name: ['The VIP Lane', "L'Allée VIP"], text: ['Presents and jackpots, but the bouncer wants a tip.', 'Cadeaux et jackpots, mais le videur veut un pourboire.'] },
+      { id: 'backstage', from: 17, to: 26, letters: 'TCXTCJT', icon: '🎭', name: ['Backstage', 'Les Coulisses'], text: ['Traps to spring on everyone else.', 'Des pièges à déclencher sur les autres.'] },
+      { id: 'secret', from: 29, to: 38, letters: 'ACADACA', icon: '👾', name: ['The Secret Level', 'Le Niveau secret'], text: ['Game after game, winners get paid.', 'Jeu sur jeu, les gagnants sont payés.'] },
+      { id: 'alley', from: 42, to: 51, letters: 'XCJXTCJ', icon: '🌃', name: ['The Back Alley', 'La Ruelle'], text: ['Double or nothing. Your whole ride takes the risk.', 'Quitte ou double. Tout ton véhicule prend le risque.'] },
+      { id: 'express', from: 55, to: 67, letters: 'DCBDCB', icon: '⚡', name: ['The Express Lane', 'La Voie express'], text: ['A short cut, straight to the rooftop.', 'Un raccourci, direct vers le rooftop.'] },
+    ],
+  },
+}
+
+// Live bindings: theme.ts picks the map once, before anything reads them.
+/** Every tile: the main loop first (0 = start), then the side quests one after another. */
+export let BOARD: TileKind[] = []
+/** Tiles on the main loop. */
+export let LOOP = 0
+export let QUESTS: Quest[] = []
+/** Where each tile leads. Two entries = a fork: the main road first, the side quest second. */
+export let NEXT: number[][] = []
+export let PREV: number[] = []
+/** District of each tile (null on the classic maps). */
+export let ZONES: (ZoneId | null)[] = []
+/** Side quest each tile belongs to. */
+export let QUEST_AT: (Quest | null)[] = []
+export let STAR_COUNT = 1
+
+export function useMap(id: 'classic' | 'disco') {
+  const m = MAPS[id]
+  LOOP = m.loop.length
+  QUESTS = m.quests
+  STAR_COUNT = m.stars
+  BOARD = [...m.loop].map((c) => LETTERS[c])
+  NEXT = BOARD.map((_, i) => [(i + 1) % LOOP])
+  PREV = BOARD.map((_, i) => (i - 1 + LOOP) % LOOP)
+  ZONES = BOARD.map((_, i) => m.zones[Math.floor((i / LOOP) * m.zones.length)] ?? null)
+  QUEST_AT = BOARD.map(() => null)
+  for (const q of m.quests) {
+    let at = q.from
+    for (const c of q.letters) {
+      const i = BOARD.push(LETTERS[c]) - 1
+      NEXT[at].push(i)
+      NEXT.push([])
+      PREV.push(at)
+      ZONES.push(ZONES[q.from])
+      QUEST_AT.push(q)
+      at = i
+    }
+    NEXT[at].push(q.to)
+  }
+}
+useMap('disco')
+/** The tiles of a side quest, in order. */
+export const questTiles = (q: Quest) => QUEST_AT.flatMap((x, i) => (x === q ? [i] : []))
 
 export const TILE_INFO: Record<TileKind, { icon: string; name: [string, string]; color: string }> = {
   start: { icon: '🏠', name: ['North Pole', 'Pôle Nord'], color: '#f5f0ff' },
@@ -81,26 +162,39 @@ export const TILE_INFO: Record<TileKind, { icon: string; name: [string, string];
   chimney: { icon: '🧱', name: ['Chimney', 'Cheminée'], color: '#ff7a1a' },
   naughty: { icon: '📜', name: ['Naughty List', 'Liste des vilains'], color: '#3a4250' },
   party: { icon: '🎄', name: ['Christmas Eve', 'Veillée'], color: '#1fbf5f' },
-  mistletoe: { icon: '🌿', name: ['Mistletoe', 'Gui'], color: '#ff4fd8' },
   shop: { icon: '🛍️', name: ['Christmas Market', 'Marché de Noël'], color: '#00e5c8' },
+  game: { icon: '🎮', name: ['Game Time', 'Tous au jeu'], color: '#ff4fd8' },
+  jackpot: { icon: '🎰', name: ['Jackpot', 'Jackpot'], color: '#ffe14d' },
+  trap: { icon: '💣', name: ['Trap', 'Piège'], color: '#ff5a36' },
 }
 
 export const LAP_BONUS = 5
-export const STAR_PRICE = 15
+export const STAR_PRICE = 10
 export const MAX_ITEMS = 3
 
-/** Positions visited moving `steps` (negative = backwards), plus whether the North Pole was passed forwards. */
-export function walk(from: number, steps: number, n = BOARD.length) {
+/** Positions visited moving `steps` (negative = backwards), plus whether the start was passed forwards.
+ *  `choose` settles the forks (main road by default). The director walks step by step and asks the driver. */
+export function walk(from: number, steps: number, choose = (options: number[]) => options[0]) {
   const path: number[] = []
   let pos = from
   let lapped = false
-  const dir = Math.sign(steps)
   for (let i = 0; i < Math.abs(steps); i++) {
-    pos = (pos + dir + n) % n
-    if (dir > 0 && pos === 0) lapped = true
+    pos = steps < 0 ? PREV[pos] : NEXT[pos].length > 1 ? choose(NEXT[pos]) : NEXT[pos][0]
+    if (steps > 0 && pos === 0) lapped = true
     path.push(pos)
   }
   return { path, to: pos, lapped }
+}
+
+/** Steps to walk from a tile to every other one, going forward by the shortest road. */
+export function distances(from: number) {
+  const d = BOARD.map(() => Infinity)
+  d[from] = 0
+  for (const q = [from]; q.length; ) {
+    const i = q.shift()!
+    for (const j of NEXT[i]) if (d[j] === Infinity) (d[j] = d[i] + 1), q.push(j)
+  }
+  return d
 }
 
 // ─── Randomizers ───────────────────────────────────────────────────────────
@@ -255,10 +349,10 @@ export function makeTeams(players: Player[], size: number, rnd = Math.random): T
   }))
 }
 
-/** Tops up the road: gift piles and coal on empty tiles, never on the North Pole or under the star. */
-export function scatterPiles(g: Game, gifts = 10, coal = 0, rnd = Math.random) {
+/** Tops up the road: gift piles and coal on empty tiles, never on the start or under a star. */
+export function scatterPiles(g: Game, gifts = Math.round(BOARD.length / 4), coal = 0, rnd = Math.random) {
   const free = () => {
-    const ids = g.piles.map((v, i) => (v === 0 && i !== 0 && i !== g.star && !g.teams.some((t) => t.pos === i) ? i : -1)).filter((i) => i >= 0)
+    const ids = g.piles.map((v, i) => (v === 0 && i !== 0 && !g.stars.includes(i) && !g.teams.some((t) => t.pos === i) ? i : -1)).filter((i) => i >= 0)
     return ids[Math.floor(rnd() * ids.length)]
   }
   while (g.piles.filter((v) => v > 0).length < gifts) {
@@ -273,19 +367,40 @@ export function scatterPiles(g: Game, gifts = 10, coal = 0, rnd = Math.random) {
   }
 }
 
-/** The star lands somewhere at least 10 tiles from every vehicle (fewer when the road is crowded), never on the North Pole. */
-export function placeStar(g: Game, rnd = Math.random) {
-  const n = BOARD.length
-  const gap = (i: number) => Math.min(...g.teams.map((t) => Math.min((i - t.pos + n) % n, (t.pos - i + n) % n)), n)
-  let ok: number[] = []
-  for (let d = 10; !ok.length && d >= 0; d -= 2) ok = Array.from({ length: n }, (_, i) => i).filter((i) => i !== 0 && i !== g.star && gap(i) >= d)
-  g.star = ok[Math.floor(rnd() * ok.length)]
-  g.piles[g.star] = 0
+/** Tops the board up to STAR_COUNT stars: each a few steps ahead of every vehicle and away from the others, never on the start. */
+export function placeStars(g: Game, rnd = Math.random, not = -1) {
+  while (g.stars.length < STAR_COUNT) {
+    const from = [...g.teams.map((t) => distances(t.pos)), ...g.stars.map(distances)]
+    let ok: number[] = []
+    for (let d = 9; !ok.length && d >= 0; d--) ok = BOARD.map((_, i) => i).filter((i) => i !== 0 && i !== not && !g.stars.includes(i) && from.every((x) => x[i] >= d))
+    const i = ok[Math.floor(rnd() * ok.length)]
+    g.stars.push(i)
+    g.piles[i] = 0
+  }
+}
+/** The star just bought (or blown away) turns up somewhere else. */
+export function moveStar(g: Game, from: number, rnd = Math.random) {
+  g.stars = g.stars.filter((i) => i !== from)
+  placeStars(g, rnd, from)
+}
+/** The nearest star ahead of a tile. */
+export function nextStar(g: Game, from: number) {
+  const d = distances(from)
+  return [...g.stars].sort((a, b) => (d[a] || Infinity) - (d[b] || Infinity))[0]
+}
+/** Takes one star from a player for another. A stocking shield blocks it. */
+export function stealStar(from: Player, to: Player) {
+  const shield = from.effects.findIndex((e) => e.kind === 'shield')
+  if (shield >= 0) return from.effects.splice(shield, 1), false
+  if (from.stars <= 0) return false
+  from.stars--
+  to.stars++
+  return true
 }
 
-/** In-game clock: 21:00 at round 1, midnight after the last round. */
-export function clockTime(round: number, rounds: number) {
-  const mins = Math.min(180, Math.round(((round - 1) / rounds) * 180))
-  const h = 21 + Math.floor(mins / 60)
-  return { h: h === 24 ? 0 : h, m: mins % 60, frac: mins / 180 }
+/** The two randomizers offered this turn. */
+export function offer(rnd = Math.random): [Rng, Rng] {
+  const a = Math.floor(rnd() * RNGS.length)
+  const b = (a + 1 + Math.floor(rnd() * (RNGS.length - 1))) % RNGS.length
+  return [RNGS[a], RNGS[b]]
 }

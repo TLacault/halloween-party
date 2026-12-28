@@ -11,7 +11,6 @@
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",
     "@lucide/svelte": "^1.94.0",
-    "@mintplex-labs/piper-tts-web": "^1.0.5",
     "@threlte/core": "^8.6.1",
     "@threlte/extras": "^9.22.2",
     "@threlte/rapier": "^3.5.1",
@@ -25,6 +24,7 @@
     "@sveltejs/vite-plugin-svelte": "^7.3.1",
     "@types/three": "^0.186.0",
     "@types/ws": "^8.18.2",
+    "puppeteer-core": "^26.3.0",
     "svelte-check": "^4.7.7",
     "typescript": "^5.9.3",
     "vite": "^8.3.4",

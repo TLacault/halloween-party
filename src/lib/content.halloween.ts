@@ -98,34 +98,6 @@ const CATEGORIES: [string, string][] = [
 
 // ─── Narrator: Dracula ───────────────────────────────────────────────────────
 const L = (lines: [string, string][]) => (name = '') => tr(rand(lines)).replaceAll('{n}', name)
-const say: typeof C.say = {
-  turn: L([
-    ['{n}. The dead are watching. Drive.', '{n}. Les morts te regardent. Conduis.'],
-    ['Your turn at the wheel, {n}. Try not to die.', 'À toi le volant, {n}. Essaie de ne pas mourir.'],
-    ['{n}, the graveyard is hungry.', '{n}, le cimetière a faim.'],
-    ['Ah, {n}. My favourite victim.', 'Ah, {n}. Ma victime préférée.'],
-    ['{n}. Roll the bones.', '{n}. Lance les os.'],
-    ['The clock ticks, {n}. Drive.', 'L\'horloge tourne, {n}. Conduis.'],
-    ['{n}, your neck looks delicious tonight.', '{n}, ton cou a l\'air délicieux ce soir.'],
-  ]),
-  gift: L([['Sweet. Enjoy it while you can, {n}.', 'Sucré. Profites-en tant que tu peux, {n}.'], ['Candy for {n}. How disappointing.', 'Des bonbons pour {n}. Quelle déception.']]),
-  punch: L([['Blood is owed, {n}.', 'Tu dois du sang, {n}.'], ['Drink, {n}. Drink for the dead.', 'Bois, {n}. Bois pour les morts.'], ['The crypt is thirsty, {n}.', 'La crypte a soif, {n}.']]),
-  krampus: L([['Draw a card, {n}. Dracula decides.', 'Tire une carte, {n}. Dracula décide.'], ['The cards whisper your name, {n}.', 'Les cartes murmurent ton nom, {n}.']]),
-  chimney: L([['The grave swallows us, {n}.', 'La tombe nous avale, {n}.'], ['Where are we going, {n}? Nobody knows.', 'On va où, {n} ? Personne ne sait.']]),
-  naughty: L([['{n} is on the black list. Roll for your life.', '{n} est sur la liste noire. Lance pour ta vie.'], ['The door slams shut behind {n}.', 'La porte claque derrière {n}.']]),
-  party: L([['Everyone. Gather around. The haunting begins.', 'Approchez tous. La hantise commence.'], ['The spirits want all of you.', 'Les esprits vous veulent tous.']]),
-  mistletoe: L([['Caught in the web, {n}. Confess.', 'Pris dans la toile, {n}. Confesse-toi.'], ['Truth, or dare, {n}. Choose wisely.', 'Action ou vérité, {n}. Choisis bien.']]),
-  shop: L([['The witches are selling, {n}. Spend.', 'Les sorcières vendent, {n}. Dépense.']]),
-  chicken: L([['Coward. Drink.', 'Lâche. Bois.'], ['Pathetic, {n}. Drink your shame.', 'Pathétique, {n}. Bois ta honte.'], ['The dead are laughing at you, {n}.', 'Les morts se moquent de toi, {n}.']]),
-  win: L([['{n} wins. The dead are impressed.', '{n} gagne. Les morts sont impressionnés.'], ['Victory for {n}.', 'Victoire pour {n}.']]),
-  lose: L([['{n} loses. Drink.', '{n} perd. Bois.'], ['Too slow, {n}. Drink.', 'Trop lent, {n}. Bois.']]),
-  lap: L([['The hearse passes the gate. Five candies for {n}.', 'Le corbillard passe la grille. Cinq bonbons pour {n}.']]),
-  six: L([['Six. Somebody cursed is drinking.', 'Six. Un maudit va boire.']]),
-  star: L([['The golden pumpkin, {n}. Will you pay?', 'La citrouille d\'or, {n}. Tu paies ?']]),
-  coal: L([['Coal for {n}. The dead don\'t like you.', 'Du charbon pour {n}. Les morts t\'aiment pas.']]),
-  steal: L([['Thief. I like it.', 'Voleur. J\'aime ça.']]),
-}
-
 const EVENT_INTRO: typeof C.EVENT_INTRO = {
   mulled: ['The Blood Moon rises. Every sip counts double.', 'La Lune de Sang se lève. Chaque gorgée compte double.'],
   blizzard: ['The fog rolls in. You can\'t see a thing.', 'Le brouillard tombe. On n\'y voit plus rien.'],
@@ -133,7 +105,7 @@ const EVENT_INTRO: typeof C.EVENT_INTRO = {
   avalanche: ['The graves open! Hold on to the hearse.', 'Les tombes s\'ouvrent ! Accrochez-vous au corbillard.'],
   tax: ['Dracula collects his tax.', 'Dracula vient collecter son impôt.'],
   never: ['Confess, all of you. Never have I ever.', 'Confessez-vous, tous. Je n\'ai jamais.'],
-  midnight: ['It is the witching hour. Every candy is worth double. This is the end.', 'C\'est l\'heure des sorcières. Chaque bonbon vaut double. C\'est la fin.'],
+  fever: ['It is the witching hour. Every candy is worth double. This is the end.', 'C\'est l\'heure des sorcières. Chaque bonbon vaut double. C\'est la fin.'],
   santa: ['Trick or treat. Everyone gives to the player on their left.', 'Un bonbon ou un sort. Chacun donne au joueur à sa gauche.'],
 }
 
@@ -155,7 +127,6 @@ export function applyHalloween() {
   const onScreen = C.PUNCH.filter((c) => (c.title as [string, string])[0] === 'Coin of Fate' || (c.title as [string, string])[0] === 'D20 of Kramptus')
   swap(C.PUNCH, [...PUNCH, ...onScreen])
   swap(C.CATEGORIES, CATEGORIES)
-  Object.assign(C.say, say)
   Object.assign(C.EVENT_INTRO, EVENT_INTRO)
   Object.assign(C.MINIGAMES, MINIGAMES)
   for (const [k, icon] of Object.entries(ICONS)) C.ITEMS[k as keyof typeof C.ITEMS].icon = icon!

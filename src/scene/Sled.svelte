@@ -6,14 +6,13 @@
   import { Group, Vector3 } from 'three'
   import Pawn from './Pawn.svelte'
   import { game, scene, current } from '../lib/state.svelte'
-  import { BOARD, crew, teamOf, type Team } from '../lib/rules'
-  import { curve, sleighAt } from '../lib/layout'
+  import { NEXT, PREV, crew, teamOf, type Team } from '../lib/rules'
+  import { ahead, glide, sleighAt, tiles } from '../lib/layout'
   import { sleigh, hearse } from './xmas'
   import { HW } from '../lib/theme'
 
   let { team }: { team: Team } = $props()
 
-  const N = BOARD.length
   const riders = $derived(crew(game, team))
   const rows = $derived(1 + Math.ceil((riders.length - 1) / 2))
   const solo = $derived(team.members.length === 1)
@@ -39,32 +38,59 @@
 
   const root = new Group()
   const look = new Vector3()
-  let u = team.pos // the tile the vehicle is drawn at, fractional
+  let at = team.pos // the last tile reached…
+  let road: number[] = [] // …the ones still to glide through…
+  let k = 0 // …and how far to the next one, 0 to 1
+  let jump: { from: Vector3; t: number; ms: number } | null = null // teleports fly over in an arc
   let lift = 0
   let side = 0
   let bounce = 0
   let moving = $state(false)
+  const p = new Vector3()
+  const next = new Vector3()
 
   useTask((dt) => {
-    // Shortest way round to the target tile; far jumps (chimneys, avalanches) fly over in an arc.
-    let d = team.pos - u
-    d = ((d % N) + N + N / 2) % N - N / 2
-    const far = Math.abs(d) > 6
-    const speed = far ? Math.max(8, Math.abs(d) * 2.5) : 3.2
-    const step = Math.sign(d) * Math.min(Math.abs(d), speed * dt)
-    u = (u + step + N) % N
-    moving = Math.abs(d) > 0.01
+    const target = road.at(-1) ?? at
+    if (team.pos !== target) {
+      // One step along a road glides; anything else (chimney, avalanche) is a jump.
+      if (!jump && (NEXT[target].includes(team.pos) || PREV[target] === team.pos)) road.push(team.pos)
+      else {
+        road = []
+        k = 0
+        at = team.pos
+        jump = { from: root.position.clone(), t: 0, ms: 0.9 }
+      }
+    }
+    const far = !!jump
+    let step = 0
+    if (jump) {
+      jump.t = Math.min(1, jump.t + dt / jump.ms)
+      p.lerpVectors(jump.from, tiles[at], jump.t * jump.t * (3 - 2 * jump.t))
+      ahead(at, next)
+      if (jump.t === 1) jump = null
+    } else if (road.length) {
+      step = dt * (3.2 + (road.length - 1) * 2)
+      k += step
+      while (road.length && k >= 1) (at = road.shift()!), (k -= 1)
+      if (road.length) {
+        glide(at, road[0], k, p)
+        // Look a little further down the road, even across the next tile.
+        if (k < 0.6 || !road[1]) glide(at, road[0], Math.min(1, k + 0.4), next)
+        else glide(road[0], road[1], k - 0.6, next)
+        if (next.distanceToSquared(p) < 0.01) ahead(road[0], next)
+      } else k = 0
+    }
+    if (!far && !road.length) p.copy(tiles[at]), ahead(at, next)
+    moving = far || road.length > 0
     // Gliding through a parked vehicle: hop over it.
-    const over = moving && game.teams.some((t) => t !== team && Math.abs(((t.pos - u + N + N / 2) % N) - N / 2) < 0.6)
+    const over = !far && moving && game.teams.some((t) => t !== team && tiles[t.pos].distanceToSquared(p) < 1)
     lift += ((far ? 6 : over ? 1.4 : 0) - lift) * Math.min(1, dt * (far ? 4 : 6))
     side += ((moving ? 0 : lane) - side) * Math.min(1, dt * 4)
     bounce += moving ? dt * 7 : 0
     for (const w of built?.wheels ?? []) w.rotation.x += step * 4.5
 
-    const p = curve.getPointAt(u / N)
-    const ahead = curve.getPointAt(((u + 0.4) % N) / N)
     root.position.set(p.x, p.y + 0.08 + lift + (moving && !solo ? Math.abs(Math.sin(bounce)) * 0.06 : 0), p.z)
-    look.set(ahead.x, ahead.y + lift + 0.08, ahead.z)
+    look.set(next.x, root.position.y, next.z)
     root.lookAt(look)
     root.translateX(side)
     if (focused) sleighAt.copy(root.position)

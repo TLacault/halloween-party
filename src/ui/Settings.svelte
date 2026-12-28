@@ -4,7 +4,6 @@
   import { backOut } from 'svelte/easing'
   import { settings, menu, persist, tx, type Gfx } from '../lib/settings.svelte'
   import { applyVolumes, startAudio } from '../lib/audio'
-  import { voiceStatus, loadVoice, say } from '../lib/voice.svelte'
   import { spotify, ensureMusic, skip, previous, toggle, setMusicVolume } from '../lib/spotify.svelte'
   import { learnKey, learnedKeys } from '../lib/input'
   import { game, clearSave } from '../lib/state.svelte'
@@ -21,7 +20,6 @@
     persist()
     applyVolumes()
   })
-  $effect(() => loadVoice(settings.lang))
 
   async function teach() {
     learning = 'A'
@@ -106,38 +104,13 @@
           </div>
         {/if}
       {:else if tab === 'audio'}
-        {#each [['master', tx('Master', 'Général')], ['sfx', tx('Sound effects', 'Effets sonores')], ['ambient', tx('Spooky ambience', 'Ambiance')], ['voice', tx('Narrator', 'Narrateur')]] as [k, label]}
+        {#each [['master', tx('Master', 'Général')], ['sfx', tx('Sound effects', 'Effets sonores')], ['ambient', tx('Spooky ambience', 'Ambiance')]] as [k, label]}
           <label class="row">
             <span class="label">{@html ico(label)}</span>
             <input type="range" min="0" max="1" step="0.05" bind:value={settings[k as 'master']} />
             <span class="val">{Math.round(settings[k as 'master'] * 100)}</span>
           </label>
         {/each}
-        <label class="row">
-          <span class="label">{tx('Narrator on', 'Narrateur activé')}</span>
-          <input type="checkbox" bind:checked={settings.voiceOn} />
-        </label>
-        <label class="row">
-          <span class="label">{tx('Read cards aloud', 'Lire les cartes à voix haute')}</span>
-          <input type="checkbox" bind:checked={settings.readCards} />
-          <span class="note inline">{tx('Title, action and A/B choices', 'Titre, action et choix A/B')}</span>
-        </label>
-        <label class="row">
-          <span class="label">{tx('Demonic voice effect', 'Effet voix démoniaque')}</span>
-          <input type="checkbox" bind:checked={settings.voiceFx} />
-          <span class="note inline">{tx('Off = clear voice', 'Désactivé = voix claire')}</span>
-        </label>
-        <div class="row">
-          <span class="label">{tx('Voice', 'Voix')}</span>
-          <div class="col">
-            <p class="note">
-              {#if voiceStatus.state === 'ready'}{tx('Ready', 'Prête')} · {voiceStatus.voice}
-              {:else if voiceStatus.state === 'loading'}{tx('Downloading the voice', 'Téléchargement de la voix')} {Math.round(voiceStatus.progress * 100)} %… ({tx('the browser voice stands in meanwhile', 'la voix du navigateur la remplace en attendant')})
-              {:else}{tx('Using the browser voice', 'Voix du navigateur')}{/if}
-            </p>
-            <button class="btn" onclick={async () => (await startAudio(), say(tx('Ho ho ho. Welcome aboard, little elves.', 'Ho ho ho. Bienvenue à bord, petits lutins.')))}>{tx('Test voice', 'Tester la voix')}</button>
-          </div>
-        </div>
       {:else if tab === 'cards'}
         <Catalog />
       {:else if tab === 'music'}

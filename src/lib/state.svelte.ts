@@ -1,4 +1,5 @@
-import { BOARD, driverOf, teamOf, type Game, type Player, type Drink, type Rng, type Suit } from './rules'
+import './theme' // first: it picks the map the board is built from
+import { BOARD, driverOf, teamOf, type Game, type Player, type Drink, type Suit } from './rules'
 
 export const game: Game = $state({
   players: [],
@@ -11,9 +12,8 @@ export const game: Game = $state({
   lastEvent: '',
   started: false,
   over: false,
-  star: 24,
+  stars: [],
   piles: Array(BOARD.length).fill(0),
-  wild: 'coin',
 })
 
 export type Tone = 'good' | 'bad' | 'scary' | 'party' | 'neutral'
@@ -22,6 +22,13 @@ export type Result = { name: string; score: string }
 export type LiveRow = { pid: string; progress: number; label: string; done: boolean; rank?: number }
 /** One line of the on-screen "what just happened" popup. */
 export type Hit = { pid: string; icon: string; text: string; tone: 'drink' | 'gain' | 'loss' | 'block' | 'item' }
+
+/** The middle of a poll: cards on the table, two sides of which one gets crushed, rock-paper-scissors against the host, or nothing. */
+export type PollStage =
+  | { type: 'cards'; cards: { rank: number; suit: Suit; up: boolean }[] }
+  | { type: 'sides'; crushed: number | null }
+  | { type: 'rps'; host: number | null }
+  | { type: 'none' }
 
 /** What the overlay shows. The director sets it, the UI renders it. */
 export type Panel =
@@ -35,12 +42,19 @@ export type Panel =
   | { kind: 'hotskull'; title: string; category: string; holder: string; start: number; fuse: number; boom: boolean }
   | { kind: 'bats'; title: string; count: number; start: number; duration: number; reveal: boolean; seed: number }
   | { kind: 'live'; title: string; icon: string; text: string; start: number; rows: LiveRow[]; done: boolean }
+  /** A fork in the road: main road or side quest (`scene.fork` lights both on the board). */
+  | { kind: 'fork'; title: string; who: string; options: { icon: string; label: string; sub: string }[]; index: number }
+  /** A question everyone answers live (answers in `polls`, phones.svelte.ts). `stage` is what the middle of the screen shows. */
+  | { kind: 'poll'; title: string; body: string; icon: string; options: { icon?: string; label: string }[]; ids: string[]; out: string[]; start: number; ms: number; reveal: number[] | null; stage: PollStage }
+  /** A 3D game with the phones as gamepads (src/arena). */
+  | { kind: 'arena'; game: string; title: string; text: string; icon: string; start: number; ms: number; phase: 'intro' | 'play' | 'done'; scores: Record<string, number>; out: string[] }
+  /** The tutorial's little host (src/lib/tutorial.ts). */
+  | { kind: 'guide'; step: number; steps: number; title: string; body: string }
   | { kind: 'final'; ranking: Player[] }
 
 export const ui = $state({
   panel: null as Panel | null,
   toasts: [] as { id: number; text: string; color: string; pid?: string }[],
-  subtitle: '',
 })
 
 export const scene = $state({
@@ -49,7 +63,10 @@ export const scene = $state({
   scare: 0, // bump to trigger a jumpscare
   flash: 0, // bump for lightning
   shake: 0,
-  celebrate: 0,
+  celebrate: 0, // bump for fireworks
+  fork: null as number[] | null, // the two tiles a driver can step on
+  /** Where the camera looks instead of the usual, for the tutorial: a world point and how far from it. */
+  look: null as { at: [number, number, number]; dist: number } | null,
   intro: 0, // performance.now() when the gate opens: the camera flies from the lineup into the board
 })
 
@@ -80,7 +97,7 @@ export const vehicle = (p: Player = current()) => teamOf(game, p.id)
 /** Crews are a thing (more than one player per vehicle somewhere). */
 export const crews = () => game.teams.some((t) => t.members.length > 1)
 
-const SAVE = 'midnight-crypt-save'
+const SAVE = 'midnight-crypt-save-2'
 export function save() {
   try {
     localStorage.setItem(SAVE, JSON.stringify(game))
@@ -89,8 +106,8 @@ export function save() {
 export function loadSave(): Game | null {
   try {
     const g = JSON.parse(localStorage.getItem(SAVE) ?? 'null')
-    // Saves from before the phones (one shared sleigh, no crews) are ignored.
-    return g?.started && !g.over && Array.isArray(g.teams) ? g : null
+    // A save from another map (the theme changed since) can't be resumed.
+    return g?.started && !g.over && Array.isArray(g.teams) && g.piles?.length === BOARD.length ? g : null
   } catch {
     return null
   }

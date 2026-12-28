@@ -19,13 +19,19 @@
     mulled: { sky: '#ff3030', ground: '#300008', hemi: 1.2, moonCol: '#ff4a3a', moon: 2.6, fog: '#3a0010', density: 0.03, moonBall: '#ff2a1a', spot: 30 },
     blizzard: { sky: '#7a8a7a', ground: '#101810', hemi: 0.4, moonCol: '#a0b0a0', moon: 0.3, fog: '#3a4a40', density: 0.07, moonBall: '#c0d0c0', spot: 80 },
     aurora: { sky: '#ff3df2', ground: '#1b0040', hemi: 1.5, moonCol: '#3dfff2', moon: 1.8, fog: '#2a0855', density: 0.016, moonBall: '#ff7af5', spot: 40 },
-    midnight: { sky: '#3dff8a', ground: '#001a0a', hemi: 1.1, moonCol: '#8affc0', moon: 1.8, fog: '#021a0c', density: 0.03, moonBall: '#b8ffd8', spot: 40 },
+    fever: { sky: '#3dff8a', ground: '#001a0a', hemi: 1.1, moonCol: '#8affc0', moon: 1.8, fog: '#021a0c', density: 0.03, moonBall: '#b8ffd8', spot: 40 },
+    evil: { sky: '#ff2038', ground: '#180006', hemi: 0.9, moonCol: '#ff3048', moon: 2.2, fog: '#26000a', density: 0.03, moonBall: '#ff1f35', spot: 45 },
+    blackout: { sky: '#2a2f4a', ground: '#04050a', hemi: 0.22, moonCol: '#5060a0', moon: 0.25, fog: '#020308', density: 0.045, moonBall: '#20263f', spot: 110 },
+    rush: { sky: '#3df0ff', ground: '#10104a', hemi: 1.5, moonCol: '#ffe14a', moon: 2.2, fog: '#0a1a4a', density: 0.018, moonBall: '#8af6ff', spot: 40 },
   } : {
     night: { sky: '#9fb8ff', ground: '#3a4a6a', hemi: 1.7, moonCol: '#cfe0ff', moon: 2.6, fog: '#14203d', density: 0.02, moonBall: '#fff6dc', spot: 30 },
     mulled: { sky: '#ff7a4a', ground: '#3a1008', hemi: 1.4, moonCol: '#ff9a5a', moon: 2.4, fog: '#3a1210', density: 0.026, moonBall: '#ff8a3a', spot: 30 },
     blizzard: { sky: '#c8d4ea', ground: '#5a6a80', hemi: 0.5, moonCol: '#d0dcf0', moon: 0.4, fog: '#aebbd2', density: 0.075, moonBall: '#e8eef8', spot: 80 },
     aurora: { sky: '#3dffb0', ground: '#14083a', hemi: 1.5, moonCol: '#ff5cf2', moon: 1.8, fog: '#0c2a3a', density: 0.016, moonBall: '#b8fff0', spot: 40 },
-    midnight: { sky: '#ffd23f', ground: '#1a1030', hemi: 1.2, moonCol: '#ffe9a8', moon: 2, fog: '#120c2a', density: 0.026, moonBall: '#ffe28a', spot: 40 },
+    fever: { sky: '#ffd23f', ground: '#1a1030', hemi: 1.2, moonCol: '#ffe9a8', moon: 2, fog: '#120c2a', density: 0.026, moonBall: '#ffe28a', spot: 40 },
+    evil: { sky: '#ff2038', ground: '#180006', hemi: 0.9, moonCol: '#ff3048', moon: 2.2, fog: '#26000a', density: 0.03, moonBall: '#ff1f35', spot: 45 },
+    blackout: { sky: '#2a2f4a', ground: '#04050a', hemi: 0.22, moonCol: '#5060a0', moon: 0.25, fog: '#020308', density: 0.045, moonBall: '#20263f', spot: 110 },
+    rush: { sky: '#3df0ff', ground: '#10104a', hemi: 1.5, moonCol: '#ffe14a', moon: 2.2, fog: '#0a1a4a', density: 0.018, moonBall: '#8af6ff', spot: 40 },
   }
 
   const { scene: threeScene } = useThrelte()

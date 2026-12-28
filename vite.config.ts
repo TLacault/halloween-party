@@ -12,5 +12,4 @@ export default defineConfig({
     proxy: { '/spotify': { target: brain, rewrite: () => '/api/spotify/proxy' } },
   },
   build: { rollupOptions: { input: { main: 'index.html', phone: 'phone.html' } } },
-  worker: { format: 'es' },
 })

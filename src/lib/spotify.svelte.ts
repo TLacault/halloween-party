@@ -85,12 +85,12 @@ export const toggle = () => api('PUT', spotify.playing ? '/me/player/pause' : '/
 const MOOD_QUERY: Partial<Record<Mood, string>> = HW ? {
   mulled: 'halloween metal',
   aurora: 'halloween party hits',
-  midnight: 'horror movie themes',
+  fever: 'horror movie themes',
   blizzard: 'dark ambient horror',
 } : {
   mulled: 'christmas jazz',
   aurora: 'christmas party hits',
-  midnight: 'epic christmas',
+  fever: 'epic christmas',
   blizzard: 'dark christmas',
 }
 

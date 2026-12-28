@@ -9,6 +9,12 @@ export type Ask =
   | { kind: 'choice'; title: string; body?: string; icon?: string; options: Opt[]; grid?: boolean }
   | { kind: 'player'; title: string; body?: string; icon?: string; ids: string[] }
   | { kind: 'number'; title: string; body?: string; icon?: string; min: number; max: number }
+  /** Everyone answers at once and may change their mind until `ms` runs out. Nothing is hidden: each phone and the TV show
+   *  who picked what (`View.poll`). The phone sends every change as a `live` message with the option's index. */
+  | { kind: 'poll'; title: string; body?: string; icon?: string; options: Opt[]; ms: number; grid?: boolean }
+  /** The phone is a gamepad for a 3D game on the TV: `stick` = joystick, `a` = the label of the action button (none = no button).
+   *  Sends `pad` messages while held. */
+  | { kind: 'pad'; title: string; text: string; icon: string; stick: 'free' | 'x' | 'none'; a?: string; ms: number }
   | { kind: 'game'; game: PhoneGame; title: string; text: string; icon: string; duration: number; seed: number }
 export type Prompt = Ask & { id: number }
 
@@ -26,7 +32,7 @@ export type Me = Face & {
 
 export type View = {
   lang: 'fr' | 'en'
-  theme: 'xmas' | 'halloween'
+  theme: 'disco' | 'xmas' | 'halloween'
   icons: { gift: string; star: string; ride: string }
   /** lobby: joining · game: playing · full: a game is running without this phone */
   phase: 'lobby' | 'game' | 'full'
@@ -38,6 +44,8 @@ export type View = {
   round?: number
   rounds?: number
   prompt?: Prompt
+  /** Live answers of the poll on screen: option index by player id, and who is already out. */
+  poll?: { picks: Record<string, number>; out: string[] }
 }
 
 /** Phone → game. `from` is added by the relay. */
@@ -48,6 +56,8 @@ export type FromPhone =
   | { t: 'ready'; on: boolean }
   | { t: 'answer'; q: number; v: number | string }
   | { t: 'live'; q: number; v: number; label?: string }
+  /** Joystick -1..1 (y up), a = button held. */
+  | { t: 'pad'; q: number; x: number; y: number; a: boolean }
 
 /** Game → phone. */
 export type ToPhone = { t: 'view'; view: View } | { t: 'portraits'; map: Record<string, string> }

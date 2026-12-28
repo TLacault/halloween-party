@@ -1,4 +1,4 @@
-import { BOARD, type Drink, type Effect, type Game, type Item, type Mood, type Player } from './rules'
+import { BOARD, type Drink, type Effect, type Game, type Item, type Mood, type Player, type Rng } from './rules'
 import type { Tone } from './state.svelte'
 import type { Btn } from './input'
 import { tr, type Tx } from './settings.svelte'
@@ -8,8 +8,8 @@ export interface Ctx {
   me: Player
   game: Game
   others: Player[]
-  announce(o: { title: string; body: string; icon: string; tone?: Tone; speak?: string | false; sub?: string }): Promise<void>
-  choose(o: { title: string; body: string; icon: string; a: string; b: string; tone?: Tone; speak?: string | false }): Promise<Btn>
+  announce(o: { title: string; body: string; icon: string; tone?: Tone; sub?: string }): Promise<void>
+  choose(o: { title: string; body: string; icon: string; a: string; b: string; tone?: Tone }): Promise<Btn>
   confirm(title: string, body: string, icon: string, yes?: string, no?: string): Promise<boolean>
   pick(title: string, body: string, icon: string, exclude?: string[]): Promise<Player>
   drink(who: Player | Player[], d: Drink, why?: string): void
@@ -30,7 +30,6 @@ export interface Ctx {
   timer(title: string, body: string, icon: string, seconds: number): Promise<void>
   mood(m: Mood, rounds: number): Promise<void>
   scare(): void
-  say(text: string): Promise<void>
 }
 
 export interface Card {
@@ -67,6 +66,16 @@ const neighbours = (c: Ctx) => {
 const byGifts = (ps: Player[]) => [...ps].sort((a, b) => b.stars - a.stars || b.gifts - a.gifts)
 const t = tr
 
+/** What each randomizer is, for the banner. */
+export const RNG_INFO: Record<Rng, { icon: string; name: Tx; text: Tx }> = {
+  die: { icon: '🎯', name: ['Pick 1 to 6', 'Choisis 1 à 6'], text: ['then a die sets your sips · 1 = shot', 'puis un dé fixe tes gorgées · 1 = shot'] },
+  double: { icon: '🎲', name: ['Two dice', 'Deux dés'], text: ['2–12 · a 1 = shot · a double = +5 🎁', '2–12 · un 1 = shot · un double = +5 🎁'] },
+  coin: { icon: '🪙', name: ['Coin flip', 'Pile ou face'], text: ['Heads 8 · Tails 1 and 2 sips', 'Face 8 · Pile 1 et 2 gorgées'] },
+  wheel: { icon: '🎡', name: ['Roulette', 'Roulette'], text: ['0 to 12 · gifts or shots', '0 à 12 · cadeaux ou shots'] },
+  card: { icon: '🃏', name: ['Draw a card', 'Tirer une carte'], text: ['A–10, faces 10 · ♥ +2 🎁 · ♠ 2 sips', 'A–10, figures 10 · ♥ +2 🎁 · ♠ 2 gorgées'] },
+  d20: { icon: '🐉', name: ['D20', 'D20'], text: ['half the roll · 20 = everyone drinks · 1 = shot', 'la moitié · 20 = tout le monde boit · 1 = shot'] },
+}
+
 // ─── Items: bought at the Christmas market, used before rolling ─────────────
 export const ITEMS: Record<Item, { icon: string; name: Tx; text: Tx; price: number }> = {
   glove: { icon: '🧤', name: ['Kramptus Glove', 'Gant de Kramptus'], text: ['Steal 5 gifts from anyone.', 'Vole 5 cadeaux à qui tu veux.'], price: 6 },
@@ -75,6 +84,10 @@ export const ITEMS: Record<Item, { icon: string; name: Tx; text: Tx; price: numb
   stocking: { icon: '🧦', name: ['Armoured Stocking', 'Chaussette blindée'], text: ['Blocks the next drink or theft aimed at you.', 'Bloque la prochaine boisson ou le prochain vol contre toi.'], price: 3 },
   cracker: { icon: '🧨', name: ['Christmas Cracker', 'Pétard surprise'], text: ['Someone of your choice takes a shot.', 'La personne de ton choix prend un shot.'], price: 5 },
   key: { icon: '🗝️', name: ['Chimney Key', 'Clé de cheminée'], text: ['The sleigh jumps to the tile right before the star.', 'Le traîneau saute juste avant l\'étoile.'], price: 12 },
+  velvet: { icon: '🕶️', name: ['Velvet Gloves', 'Gants de velours'], text: ['Steal a star from anyone.', 'Vole une étoile à qui tu veux.'], price: 14 },
+  ...(Object.fromEntries(Object.entries(RNG_INFO).map(([k, r]) => [k, {
+    icon: r.icon, name: [`Ticket: ${r.name[0]}`, `Ticket : ${r.name[1]}`], text: r.text, price: 3,
+  }])) as unknown as Record<Rng, { icon: string; name: Tx; text: Tx; price: number }>),
 }
 
 // ─── Mulled wine tiles: drinking ─────────────────────────────────────────────
@@ -454,36 +467,6 @@ export const PHYSICAL_DUELS: { title: Tx; icon: string; text: Tx }[] = [
   { title: ['Paper Snowball', 'Boule de neige en papier'], icon: '❄️', text: ['Crumple a paper ball. **First to land it in a glass** from 2 metres wins.', 'Faites une boule de papier. **Le premier qui la met dans un verre** à 2 mètres gagne.'] },
 ]
 
-// ─── Narrator: Kramptus ──────────────────────────────────────────────────────
-const L = (lines: [string, string][]) => (name = '') => tr(rand(lines)).replaceAll('{n}', name)
-export const say = {
-  turn: L([
-    ['{n}. Take the reins.', '{n}. Prends les rênes.'],
-    ['Your turn to drive, {n}. Try not to crash.', 'À toi de conduire, {n}. Essaie de pas nous planter.'],
-    ['{n}, the reindeer are waiting.', '{n}, les rennes t\'attendent.'],
-    ['Ah, {n}. My favourite little elf.', 'Ah, {n}. Mon petit lutin préféré.'],
-    ['{n}. Kramptus is watching. Choose well.', '{n}. Kramptus te regarde. Choisis bien.'],
-    ['The clock ticks, {n}. Drive.', 'L\'horloge tourne, {n}. Conduis.'],
-    ['{n}, you look delicious in that sweater.', '{n}, t\'as l\'air délicieux dans ce pull.'],
-  ]),
-  gift: L([['A gift for {n}. Enjoy it while it lasts.', 'Un cadeau pour {n}. Profites-en tant que ça dure.'], ['Presents for {n}. How disappointing.', 'Des cadeaux pour {n}. Quelle déception.']]),
-  punch: L([['Drink, {n}. It\'s Christmas.', 'Bois, {n}. C\'est Noël.'], ['The wine is hot, {n}.', 'Le vin est chaud, {n}.'], ['A toast, {n}. To your downfall.', 'Un toast, {n}. À ta chute.']]),
-  krampus: L([['Draw a card, {n}. Kramptus decides.', 'Tire une carte, {n}. Kramptus décide.'], ['My cards whisper your name, {n}.', 'Mes cartes murmurent ton nom, {n}.']]),
-  chimney: L([['Down the chimney, {n}.', 'Par la cheminée, {n}.'], ['Where are we going, {n}? Nobody knows.', 'On va où, {n} ? Personne ne sait.']]),
-  naughty: L([['{n} is on the naughty list. Roll for your life.', '{n} est sur la liste des vilains. Lance pour ta vie.'], ['I checked my list twice, {n}.', 'J\'ai vérifié ma liste deux fois, {n}.']]),
-  party: L([['Everyone. Gather around the tree.', 'Approchez tous du sapin.'], ['It\'s Christmas Eve. Nobody escapes.', 'C\'est la veillée. Personne n\'y échappe.']]),
-  mistletoe: L([['Under the mistletoe, {n}. Confess.', 'Sous le gui, {n}. Confesse-toi.'], ['Truth, or dare, {n}. Choose wisely.', 'Action ou vérité, {n}. Choisis bien.']]),
-  shop: L([['The market is open, {n}. Spend.', 'Le marché est ouvert, {n}. Dépense.']]),
-  chicken: L([['Coward. Drink.', 'Lâche. Bois.'], ['Pathetic, {n}. Drink your shame.', 'Pathétique, {n}. Bois ta honte.'], ['Even the reindeer are laughing at you, {n}.', 'Même les rennes se moquent de toi, {n}.']]),
-  win: L([['{n} wins. Kramptus is impressed.', '{n} gagne. Kramptus est impressionné.'], ['Victory for {n}.', 'Victoire pour {n}.']]),
-  lose: L([['{n} loses. Drink.', '{n} perd. Bois.'], ['Too slow, {n}. Drink.', 'Trop lent, {n}. Bois.']]),
-  lap: L([['The sleigh passes the North Pole. Five gifts for {n}.', 'Le traîneau passe le Pôle Nord. Cinq cadeaux pour {n}.']]),
-  six: L([['Six. Somebody cursed is drinking.', 'Six. Un maudit va boire.']]),
-  star: L([['The star, {n}. Will you pay?', 'L\'étoile, {n}. Tu paies ?']]),
-  coal: L([['Coal for {n}. You were naughty.', 'Du charbon pour {n}. T\'as pas été sage.']]),
-  steal: L([['Thief. I like it.', 'Voleur. J\'aime ça.']]),
-}
-
 export const EVENT_INTRO: Record<string, [string, string]> = {
   mulled: ['The cauldron boils. Every sip counts double.', 'Le chaudron bout. Chaque gorgée compte double.'],
   blizzard: ['The blizzard hits. You can\'t see a thing.', 'Le blizzard frappe. On n\'y voit plus rien.'],
@@ -491,7 +474,10 @@ export const EVENT_INTRO: Record<string, [string, string]> = {
   avalanche: ['Avalanche! Hold on to the sleigh.', 'Avalanche ! Accrochez-vous au traîneau.'],
   tax: ['Kramptus collects his tax.', 'Kramptus vient collecter son impôt.'],
   never: ['Confess, all of you. Never have I ever.', 'Confessez-vous, tous. Je n\'ai jamais.'],
-  midnight: ['Midnight is coming. Every gift is worth double. This is the end.', 'Minuit approche. Chaque cadeau vaut double. C\'est la fin.'],
+  fever: ['Last round. Everything pays double.', 'Dernier tour. Tout paie double.'],
+  evil: ['Every present on the road turns bad. Step on one and you lose what it holds.', 'Tous les cadeaux de la route deviennent mauvais. Marche dessus et tu perds ce qu\'il contient.'],
+  blackout: ['The power is out. Nobody sees where they land.', 'Plus de courant. Personne ne voit où il tombe.'],
+  rush: ['Everyone moves 3 tiles further.', 'Tout le monde avance de 3 cases en plus.'],
   santa: ['Secret Santa. Everyone gives to the player on their left.', 'Père Noël secret. Chacun donne au joueur à sa gauche.'],
 }
 

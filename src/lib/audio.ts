@@ -85,17 +85,23 @@ export function setMood(m: Mood) {
     mulled: ['F1', 'B1', 'F2'],
     blizzard: ['C1', 'F#1', 'C2'],
     aurora: ['A1', 'E2', 'A2'],
-    midnight: ['D1', 'A1', 'F2'],
+    fever: ['D1', 'A1', 'F2'],
+    evil: ['C1', 'F#1', 'C2'],
+    blackout: ['A1', 'E2'],
+    rush: ['D2', 'A2', 'F3'],
   } : {
     night: ['C2', 'G2', 'E3'],
     mulled: ['F1', 'C2', 'A2'],
     blizzard: ['C1', 'F#1', 'C2'],
     aurora: ['A1', 'E2', 'C#3'],
-    midnight: ['D1', 'A1', 'F2'],
+    fever: ['D1', 'A1', 'F2'],
+    evil: ['C1', 'F#1', 'C2'],
+    blackout: ['A1', 'E2'],
+    rush: ['D2', 'A2', 'F3'],
   }
   drone.releaseAll()
   drone.triggerAttack(notes[m])
-  setTension(m === 'blizzard' || m === 'midnight')
+  setTension(m === 'blizzard' || m === 'fever' || m === 'evil')
 }
 
 export function setTension(on: boolean, bpm = 70) {

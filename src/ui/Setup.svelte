@@ -3,12 +3,11 @@
   import { I, HW, THEME, THEMES, setTheme } from '../lib/theme'
   import { game, lobby, loadSave, clearSave, scene } from '../lib/state.svelte'
   import { startAudio, sfx } from '../lib/audio'
-  import { voiceStatus, say } from '../lib/voice.svelte'
   import { spotify } from '../lib/spotify.svelte'
   import { settings, menu, tx, tr } from '../lib/settings.svelte'
   import { runGame } from '../lib/director'
   import { onButton } from '../lib/input'
-  import { ranking, clockTime, BOARD, makeTeams } from '../lib/rules'
+  import { ranking, BOARD, makeTeams } from '../lib/rules'
   import { phones } from '../lib/phones.svelte'
   import { renderSVG } from 'uqr'
   import ScanLine from '@lucide/svelte/icons/scan-line'
@@ -54,7 +53,7 @@
       Object.assign(game, {
         players, teams: makeTeams(players, lobby.crew),
         turn: 0, round: 1, rounds, mood: 'night', moodRounds: 0, lastEvent: '', over: false,
-        star: 24, piles: Array(BOARD.length).fill(0), wild: 'coin',
+        stars: [], piles: Array(BOARD.length).fill(0),
       })
     }
     // The gate opens: camera swoop, gong, then the game.
@@ -62,18 +61,16 @@
     sfx.gong()
     scene.intro = performance.now()
     game.started = true
-    say(tx('All aboard.', 'Tous à bord.'))
     setTimeout(runGame, 2600)
   }
 </script>
 
 {#if resumeAsk && saved && !opening}
-  {@const t = clockTime(saved.round, saved.rounds)}
   <div class="veil" transition:fade={{ duration: 200 }} data-ui></div>
   <div class="resume" data-ui in:scale={{ start: 0.92, duration: 300 }}>
     <p class="kicker">{tx('A game is still running', 'Une partie est en cours')}</p>
-    <h2 class="big">{String(t.h).padStart(2, '0')}:{String(t.m).padStart(2, '0')}</h2>
-    <p class="sub">{tx(`Round ${saved.round} of ${saved.rounds}`, `Tour ${saved.round} sur ${saved.rounds}`)} · {tx('next up', 'au tour de')} <strong>{saved.players[saved.turn]?.name}</strong></p>
+    <h2 class="big">{tx('Round', 'Tour')} {saved.round}/{saved.rounds}</h2>
+    <p class="sub">{tx('Next up:', 'Au tour de')} <strong>{saved.players[saved.turn]?.name}</strong></p>
     <ol>
       {#each ranking(saved.players) as p}
         <li style="--c:{p.color}"><span class="dot"></span>{p.name}<b>{p.stars} {@html ico(I.star)} {p.gifts} {@html ico(I.gift)}</b></li>
@@ -152,9 +149,6 @@
     <div class="status">
       <span class="pill" class:ok={spotify.ok && spotify.playing} title={spotify.error}>
         {@html ico('♪')} {spotify.track ? spotify.track : tx('No music', 'Pas de musique')}
-      </span>
-      <span class="pill" class:ok={voiceStatus.state === 'ready'}>
-        {@html ico('🗣')} {voiceStatus.state === 'ready' ? tx('Narrator ready', 'Narrateur prêt') : voiceStatus.state === 'loading' ? `${Math.round(voiceStatus.progress * 100)} %` : tx('Browser voice', 'Voix navigateur')}
       </span>
     </div>
     <div class="row">

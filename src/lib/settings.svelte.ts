@@ -1,28 +1,30 @@
 // Everything the host can tweak from the Escape menu. Persisted per browser.
 export type Lang = 'fr' | 'en'
 export type Gfx = 'low' | 'medium' | 'high'
-export type Theme = 'xmas' | 'halloween'
+export type Theme = 'disco' | 'xmas' | 'halloween'
 
 const KEY = 'midnight-crypt-settings'
+const THEMES: Theme[] = ['disco', 'xmas', 'halloween']
 const defaults = {
   lang: 'fr' as Lang,
-  theme: 'xmas' as Theme, // fixed for the page's life: changing it reloads (see theme.ts)
+  theme: 'disco' as Theme, // fixed for the page's life: changing it reloads (see theme.ts)
   master: 0.8,
   sfx: 0.8,
   ambient: 0.6,
-  voice: 0.8,
-  voiceOn: true,
-  voiceFx: false, // the creepy sub-octave double; off = clear voice
-  readCards: true, // the narrator reads every card and the action to do
   moods: true, // events switch the Spotify playlist
   gfx: 'medium' as Gfx,
+  edition: 2,
   fps: 30, // 0 = uncapped. 30 is plenty for a board game and keeps laptops cool
 }
 
 function load() {
   try {
-    return { ...defaults, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }
+    const s = { ...defaults, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }
+    // Settings from before the New Year update: everyone starts on the new theme once.
+    if (s.edition !== 2 || !THEMES.includes(s.theme)) Object.assign(s, { edition: 2, theme: 'disco' })
+    return s as typeof defaults
   } catch {
+    // Private tabs may block storage: play with the defaults.
     return { ...defaults }
   }
 }

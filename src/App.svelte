@@ -13,7 +13,6 @@
   import { game, ui, scene, installAutosave, rng3d, rollDice, toss } from './lib/state.svelte'
   import { installInput } from './lib/input'
   import { installPhones } from './lib/phones.svelte'
-  import { initVoice, voiceStatus } from './lib/voice.svelte'
   import { sfx } from './lib/audio'
   import { startSpotify } from './lib/spotify.svelte'
   import { renderPortraits } from './scene/portraits.svelte'
@@ -21,7 +20,6 @@
   installInput()
   installAutosave()
   installPhones()
-  initVoice()
   startSpotify()
   renderPortraits()
   /** Pixel ratio, with a pixel budget per preset: a wide or 4K screen at full res melts a laptop GPU. */
@@ -30,7 +28,7 @@
     const budget = settings.gfx === 'low' ? 1.2e6 : settings.gfx === 'medium' ? 2.1e6 : 3.7e6
     return Math.min(want, Math.sqrt(budget / ((win.innerWidth.current ?? 1920) * (win.innerHeight.current ?? 1080))))
   }
-  if (import.meta.env.DEV) Object.assign(window, { mc: { game, ui, scene, rng3d, rollDice, toss, voiceStatus, sfx, pairMoment } })
+  if (import.meta.env.DEV) Object.assign(window, { mc: { game, ui, scene, rng3d, rollDice, toss, sfx, pairMoment } })
 </script>
 
 <div class="stage mood-{game.mood}">

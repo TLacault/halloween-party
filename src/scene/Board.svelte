@@ -6,7 +6,7 @@
   const TILE_ICON: Record<TileKind, string> = {
     start: HW ? 'castle' : 'house', gift: HW ? 'candy' : 'gift', punch: HW ? 'droplet' : 'wine', krampus: HW ? 'skull' : 'venetian-mask',
     duel: HW ? 'wand-sparkles' : 'snowflake', chimney: HW ? 'tombstone' : 'brick-wall', naughty: 'scroll-text', party: HW ? 'ghost' : 'party-popper',
-    mistletoe: HW ? 'bug' : 'leaf', shop: 'shopping-bag',
+    shop: 'shopping-bag', game: 'gamepad-2', jackpot: 'gem', trap: 'bomb',
   }
   import { tiles, curve } from '../lib/layout'
   import { game } from '../lib/state.svelte'
@@ -25,7 +25,7 @@
   const piles = $derived(game.piles.map((n, i) => ({ i, n })).filter((p) => p.n > 0 && game.started))
   const star = starGeometry(0.75, 0.32, 0.22)
   const golden = pumpkin(0.55, true)
-  let starRef: Object3D | undefined = $state()
+  const starRefs: Object3D[] = []
 
   // Dirt path ribbon under the tiles.
   const path = (() => {
@@ -53,7 +53,7 @@
   let t = 0
   useTask((dt) => {
     t += dt
-    if (starRef) (starRef.rotation.y += dt * 1.4), (starRef.position.y = (HW ? 1.6 : 2.1) + Math.sin(t * 2) * 0.15)
+    for (const o of starRefs) if (o) (o.rotation.y += dt * 1.4), (o.position.y = (HW ? 1.6 : 2.1) + Math.sin(t * 2) * 0.15)
     floats.forEach((f, k) => f && ((f.rotation.y += dt * 1.2), (f.position.y = 0.5 + Math.sin(t * 2.2 + k) * 0.12)))
     const active = game.started && game.teams[game.turn] ? game.teams[game.turn].pos : -1
     for (let i = 0; i < mats.length; i++) {
@@ -113,12 +113,13 @@
 {/each}
 
 {#if game.started}
-  {@const c = tiles[game.star]}
+  {#each game.stars as at, k (k)}
+  {@const c = tiles[at]}
   <T.Group position={[c.x, c.y, c.z]}>
     {#if HW}
-      <T is={golden} position.y={1.6} oncreate={(o) => { starRef = o }} />
+      <T is={golden.clone()} position.y={1.6} oncreate={(o) => { starRefs[k] = o }} />
     {:else}
-      <T.Mesh oncreate={(o) => { starRef = o }} geometry={star} position.y={2.1} castShadow>
+      <T.Mesh oncreate={(o) => { starRefs[k] = o }} geometry={star} position.y={2.1} castShadow>
         <T.MeshStandardMaterial color="#ffd23f" emissive="#ffb000" emissiveIntensity={1.6} metalness={0.6} roughness={0.3} />
       </T.Mesh>
     {/if}
@@ -128,4 +129,5 @@
     </T.Mesh>
     <T.PointLight color="#ffd23f" intensity={10} distance={6} position.y={2.2} />
   </T.Group>
+  {/each}
 {/if}

@@ -31,6 +31,22 @@ const CUSTOM: Record<string, Node> = {
     ['path', { d: 'M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9 4.9 19.1' }],
     ['path', { d: 'M12 6l4.2 1.8L18 12l-1.8 4.2L12 18l-4.2-1.8L6 12l1.8-4.2z' }],
   ],
+  discoball: [
+    ['path', { d: 'M12 1v4' }],
+    ['circle', { cx: '12', cy: '14', r: '8.5' }],
+    ['path', { d: 'M3.5 14h17M5 9.5h14M5 18.5h14' }],
+    ['path', { d: 'M12 5.5c-5 4.5-5 12.5 0 17M12 5.5c5 4.5 5 12.5 0 17' }],
+  ],
+  skate: [
+    ['path', { d: 'M5 3h7v6l6 2.5a3 3 0 0 1 2 2.8V16H5z' }],
+    ['circle', { cx: '8', cy: '19.5', r: '2' }],
+    ['circle', { cx: '16.5', cy: '19.5', r: '2' }],
+    ['path', { d: 'M9 6h3' }],
+  ],
+  firework: [
+    ['path', { d: 'M12 9V3M12 15v6M9 12H3M15 12h6M9.9 9.9 6 6M14.1 9.9 18 6M9.9 14.1 6 18M14.1 14.1 18 18' }],
+    ['circle', { cx: '12', cy: '12', r: '.6' }],
+  ],
   devil: [
     ['path', { d: 'M5 3c0 3 1 5 3 6M19 3c0 3-1 5-3 6' }],
     ['circle', { cx: '12', cy: '14', r: '7' }],
@@ -62,6 +78,13 @@ const MAP: Record<string, string> = {
   '⏮': 'skip-back', '⏸': 'pause', '▶': 'play', '⏭': 'skip-forward', '🎮': 'gamepad-2', '💞': 'heart-handshake',
   '⚙': 'settings', '🍾': 'wine', '🔥': 'flame', '😬': 'face-slightly-frowning', '🤡': 'venetian-mask', '📸': 'scan-face',
   '🎤': 'mic-vocal', '💋': 'heart', '🤝': 'handshake', '⚡': 'zap', '🏰': 'castle', '🎉': 'party-popper', '🐛': 'bug', '🧠': 'brain', '🗳': 'vote', '🕵': 'search',
+  '🪩': 'discoball', '🕶': 'glasses', '🛣': 'route', '🔀': 'split', '🔦': 'flashlight', '🕹': 'joystick', '🎰': 'cherry',
+  '🛼': 'skate', '🎆': 'firework', '🎇': 'firework', '🎟': 'ticket', '🎭': 'drama', '👾': 'ghost', '🌃': 'building',
+  '🚗': 'car', '🚀': 'rocket', '🧊': 'box', '🎈': 'party-popper', '🍸': 'martini', '🍹': 'martini', '💎': 'gem',
+  '📄': 'file-text', '✂': 'scissors', '🔴': 'circle', '⚫': 'circle', '⬆': 'arrow-up', '⬇': 'arrow-down',
+  '⬅': 'arrow-left', '➡': 'arrow-right', '↔': 'arrow-left-right', '🔨': 'hammer', '🌈': 'rainbow', '🏁': 'flag',
+  '🎵': 'mic-vocal', '🎧': 'headphones', '📻': 'radio', '📼': 'cassette-tape', '☎': 'phone', '🎬': 'clapperboard', '🚨': 'siren',
+  '🔑': 'key-round', '🧮': 'calculator', '🐍': 'worm', '🎳': 'circle-dot', '🥊': 'boxing-glove', '🛟': 'life-buoy',
 }
 
 // Emoji, with their variation selector / keycap tail.

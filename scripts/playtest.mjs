@@ -1,0 +1,90 @@
+// Plays the game alone: its own dev server, headless Chrome on the real GPU, and fake phones that answer everything.
+// node scripts/playtest.mjs --out /tmp/run [--port 5199] [--players 4] [--theme disco] [--rounds 8]
+//   [--secs 40] [--every 10] [--speed 3] [--gfx medium] [--size 1920x1080] [--eval "js run once the game has started"] [--lobby]
+// Screenshots land in --out; page errors and stalls are printed. window.mc = { game, ui, scene, … } in dev.
+import { mkdirSync } from 'node:fs'
+import { createServer } from 'vite'
+import WebSocket from 'ws'
+import puppeteer from 'puppeteer-core'
+
+const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i < 0 ? d : (process.argv[i + 1]?.startsWith('--') ?? true) ? true : process.argv[i + 1] }
+const port = +arg('port', 5199), players = +arg('players', 4), secs = +arg('secs', 40), every = +arg('every', 10), speed = +arg('speed', 1)
+const out = arg('out', '/tmp/playtest'), [W, H] = String(arg('size', '1920x1080')).split('x').map(Number)
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+const any = (a) => a[Math.floor(Math.random() * a.length)]
+mkdirSync(out, { recursive: true })
+
+const server = await createServer({ server: { port, strictPort: true, hmr: false }, logLevel: 'error' })
+await server.listen()
+
+const seen = {}
+function bot(i, colors) {
+  const ws = new WebSocket(`ws://localhost:${port}/ws?id=bot${i}`)
+  const say = (o) => ws.readyState === 1 && ws.send(JSON.stringify(o))
+  let last = 0, pad
+  ws.on('open', () => say({ t: 'hello' }))
+  ws.on('message', async (raw) => {
+    const { view: v } = JSON.parse(raw)
+    if (!v) return
+    if (v.phase === 'lobby' && !v.lobby.me) {
+      say({ t: 'join', name: ['Alix', 'Sam', 'Lou', 'Noa', 'Max', 'Jo', 'Eden', 'Kim', 'Ange', 'Cleo'][i], avatar: v.lobby.avatars[i % v.lobby.avatars.length], color: v.lobby.colors[i] })
+      await sleep(200)
+      say({ t: 'ready', on: true })
+    }
+    const p = v.prompt
+    if (p?.id !== last) clearInterval(pad)
+    if (!p || p.id === last) return
+    last = p.id
+    seen[p.kind + (p.game ? ':' + p.game : '')] = (seen[p.kind + (p.game ? ':' + p.game : '')] ?? 0) + 1
+    const ok = (p.options ?? []).map((o, k) => (o.off ? -1 : k)).filter((k) => k >= 0)
+    if (p.kind === 'poll') for (let n = 0; n < 3; n++) await sleep((400 + Math.random() * 900) / speed), say({ t: 'live', q: p.id, v: any(ok) })
+    else if (p.kind === 'pad') pad = setInterval(() => say({ t: 'pad', q: p.id, x: Math.random() * 2 - 1, y: Math.random() * 2 - 1, a: Math.random() < 0.3 }), 150)
+    else {
+      await sleep((500 + Math.random() * 500) / speed)
+      say({ t: 'answer', q: p.id, v: { ok: 1, choice: any(ok), player: any(p.ids ?? [0]), number: p.min + Math.floor(Math.random() * (p.max - p.min + 1)) }[p.kind] ?? Math.round(Math.random() * 30) })
+    }
+  })
+}
+
+const b = await puppeteer.launch({ executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome-stable', protocolTimeout: 120000, args: ['--use-gl=angle', '--use-angle=gl-egl', '--ignore-gpu-blocklist', '--mute-audio', '--autoplay-policy=no-user-gesture-required'] })
+const bye = async (code) => (await Promise.race([b.close(), sleep(5000)]), process.exit(code))
+process.on('SIGTERM', () => bye(1))
+process.on('SIGINT', () => bye(1))
+const page = await b.newPage()
+await page.setViewport({ width: W, height: H })
+const errors = new Map()
+const err = (m) => errors.set(m, (errors.get(m) ?? 0) + 1)
+page.on('pageerror', (e) => err(String(e.stack ?? e).split('\n').slice(0, 3).join(' | ')))
+page.on('console', (m) => m.type() === 'error' && err(m.text().slice(0, 300)))
+await page.evaluateOnNewDocument((theme, gfx, speed) => {
+  const k = 'midnight-crypt-settings'
+  localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k) ?? '{}'), edition: 2, theme, gfx }))
+  if (speed > 1) { const st = window.setTimeout; window.setTimeout = (f, ms, ...a) => st(f, (ms ?? 0) / speed, ...a) }
+}, arg('theme', 'disco'), arg('gfx', 'medium'), speed)
+let n = 0
+const shot = async (name) => page.screenshot({ path: `${out}/${String(n++).padStart(2, '0')}-${name}.png` })
+await page.goto(`http://localhost:${port}/`, { waitUntil: 'load' })
+await sleep(4000)
+for (let i = 0; i < players; i++) bot(i), await sleep(150)
+await sleep(3000)
+await shot('lobby')
+if (!arg('lobby', false)) {
+  await page.click('.start:not([disabled])').catch((e) => err('start button: ' + e.message))
+  await sleep(4500)
+  if (+arg('rounds', 0)) await page.evaluate((r) => (window.mc.game.rounds = r), +arg('rounds'))
+  if (arg('eval', '')) console.log('eval →', JSON.stringify(await page.evaluate(arg('eval'))))
+  let prev = '', still = 0
+  for (let t = 0; t < secs; t += every) {
+    await sleep(every * 1000)
+    const s = await page.evaluate(() => { const { game: g, ui } = window.mc; return { round: g.round, turn: g.turn, pos: g.teams.map((t) => t.pos), panel: ui.panel?.kind ?? '', over: g.over, stars: g.players.map((p) => p.stars), gifts: g.players.map((p) => p.gifts), mood: g.mood } })
+    const line = JSON.stringify(s)
+    still = line === prev ? still + 1 : 0
+    prev = line
+    console.log(`${t + every}s ${line}${still > 2 ? '  ← STALLED?' : ''}`)
+    await shot(`${s.panel || 'board'}`)
+    if (s.over) break
+  }
+}
+console.log('prompts answered:', JSON.stringify(seen))
+console.log(errors.size ? 'ERRORS\n' + [...errors].map(([m, c]) => `${c}× ${m}`).join('\n') : 'no page errors')
+await bye(0)

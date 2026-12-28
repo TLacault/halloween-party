@@ -59,11 +59,34 @@ export const cancel = (pid: string) => {
   for (const w of waiting.values()) if (w.pid === pid) w.done(null)
 }
 
+/** Live answers of the poll on screen, by player id. Everyone sees them. */
+export const polls = $state({ picks: {} as Record<string, number>, out: [] as string[] })
+/**
+ * Asks the same question to several phones and leaves it open until the countdown ends: answers show live (`polls.picks`)
+ * and can be changed. Resolves with the last answer of each player (missing = never answered).
+ */
+export async function askPoll(pids: string[], a: Omit<Extract<Ask, { kind: 'poll' }>, 'kind'>, out: string[] = []) {
+  polls.picks = {}
+  polls.out = out
+  await Promise.all(pids.map((pid) => ask(pid, { ...a, kind: 'poll' }, a.ms, (v) => a.options[v] && !a.options[v].off && (polls.picks[pid] = v))))
+  return { ...polls.picks }
+}
+
+/** What each phone's joystick reads right now, for the 3D games. Plain object: read it every frame. */
+export type Pad = { x: number; y: number; a: boolean; /** Button presses so far. */ taps: number }
+export const pads: Record<string, Pad> = {}
+/** Turns phones into gamepads for `ms` (or until `cancel(pid)`). */
+export function askPad(pids: string[], a: Omit<Extract<Ask, { kind: 'pad' }>, 'kind'>) {
+  for (const pid of pids) pads[pid] = { x: 0, y: 0, a: false, taps: 0 }
+  return Promise.all(pids.map((pid) => ask(pid, { ...a, kind: 'pad' }, a.ms)))
+}
+
 /** Phones are a trust boundary: only accept answers that fit the question. */
 function valid(a: Ask, v: unknown): Answer | undefined {
   if (a.kind === 'ok') return 1
   if (a.kind === 'choice') return Number.isInteger(v) && a.options[v as number] && !a.options[v as number].off ? (v as number) : undefined
   if (a.kind === 'player') return typeof v === 'string' && a.ids.includes(v) ? v : undefined
+  if (a.kind === 'poll' || a.kind === 'pad') return undefined // these end on their own countdown
   if (typeof v !== 'number' || !Number.isFinite(v)) return undefined
   if (a.kind === 'number') return Math.round(Math.min(a.max, Math.max(a.min, v)))
   return v
@@ -116,6 +139,7 @@ function viewFor(pid: string): View {
     driver: d && face(d),
     round: Math.min(game.round, game.rounds),
     rounds: game.rounds,
+    poll: prompts[pid]?.kind === 'poll' ? { picks: { ...polls.picks }, out: [...polls.out] } : undefined,
     prompt: prompts[pid] && JSON.parse(JSON.stringify(prompts[pid])),
   }
 }
@@ -150,7 +174,13 @@ function onMessage(m: FromPhone & { from: string }) {
     const v = valid(w.ask, m.v)
     if (v !== undefined) w.done(v)
   } else if (m.t === 'live') {
-    if (typeof m.v === 'number' && Number.isFinite(m.v)) liveFns.get(m.q)?.(id, m.v, typeof m.label === 'string' ? m.label.slice(0, 20) : undefined)
+    if (waiting.get(m.q)?.pid === id && typeof m.v === 'number' && Number.isFinite(m.v)) liveFns.get(m.q)?.(id, m.v, typeof m.label === 'string' ? m.label.slice(0, 20) : undefined)
+  } else if (m.t === 'pad') {
+    const p = pads[id]
+    if (!p || waiting.get(m.q)?.pid !== id) return
+    const axis = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(-1, Math.min(1, v)) : 0)
+    if (m.a && !p.a) p.taps++
+    Object.assign(p, { x: axis(m.x), y: axis(m.y), a: !!m.a })
   }
 }
 

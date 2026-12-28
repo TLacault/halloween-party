@@ -3,20 +3,22 @@
   import { flip } from 'svelte/animate'
   import { fly } from 'svelte/transition'
   import { game, ui, current, crews as hasCrews } from '../lib/state.svelte'
-  import { ranking, clockTime, teamRanking, teamScore, crew } from '../lib/rules'
+  import { ranking, teamRanking, teamScore, crew } from '../lib/rules'
   import { I } from '../lib/theme'
   import Tomb from './Tomb.svelte'
   import { spotify } from '../lib/spotify.svelte'
   import { tx } from '../lib/settings.svelte'
 
   const ranked = $derived(ranking(game.players))
-  const time = $derived(clockTime(game.round, game.rounds))
   const MOOD = $derived({
     night: { label: tx('Silent Night', 'Douce nuit'), icon: '🌙' },
     mulled: { label: tx('Mulled Wine Fever · sips x2', 'Fièvre du vin chaud · gorgées x2'), icon: '🍷' },
     blizzard: { label: tx('Blizzard', 'Blizzard'), icon: '🌨️' },
     aurora: { label: tx('Northern Lights', 'Aurore boréale'), icon: '🌌' },
-    midnight: { label: tx('Last hour · gifts x2', 'Dernière heure · cadeaux x2'), icon: '🕛' },
+    fever: { label: tx('Last round · gifts x2', 'Dernier tour · cadeaux x2'), icon: '🔥' },
+    evil: { label: tx('Cursed presents', 'Cadeaux maudits'), icon: '😈' },
+    blackout: { label: tx('Blackout', 'Panne de courant'), icon: '🔦' },
+    rush: { label: tx('Rush hour · +3 tiles', 'Heure de pointe · +3 cases'), icon: '⚡' },
   })
   const turnId = $derived(current()?.id)
   const crews = $derived(hasCrews())
@@ -46,9 +48,8 @@
 
 <aside class="rail right">
   <div class="clock">
-    <span class="time">{String(time.h).padStart(2, '0')}:{String(time.m).padStart(2, '0')}</span>
     <span class="round">{tx('Round', 'Tour')} {Math.min(game.round, game.rounds)} / {game.rounds}</span>
-    <div class="bar"><div style="transform:scaleX({time.frac})"></div></div>
+    <div class="bar"><div style="transform:scaleX({(game.round - 1) / game.rounds})"></div></div>
   </div>
   <div class="mood mood-{game.mood}">{@html ico(MOOD[game.mood].icon)} {@html ico(MOOD[game.mood].label)}</div>
 
@@ -68,10 +69,6 @@
     <div class="toast" style="--c:{t.color}" in:fly={{ x: 60, duration: 300 }} out:fly={{ y: -20, duration: 300 }} animate:flip={{ duration: 300 }}>{@html ico(t.text)}</div>
   {/each}
 </div>
-
-{#if ui.subtitle}
-  <div class="subtitle" transition:fly={{ y: 20, duration: 250 }}>“{ui.subtitle}”</div>
-{/if}
 
 <style>
   .rail {
@@ -250,19 +247,5 @@
     border: 2px solid var(--c);
     font: 700 clamp(14px, 1vw, 20px) var(--label);
     box-shadow: 0 6px 30px rgba(0, 0, 0, 0.5);
-  }
-  .subtitle {
-    position: fixed;
-    left: 50%;
-    bottom: 28px;
-    transform: translateX(-50%);
-    max-width: 50vw;
-    text-align: center;
-    font-size: clamp(18px, 1.4vw, 30px);
-    font-style: italic;
-    color: #e8ddff;
-    text-shadow: 0 2px 12px #000, 0 0 30px rgba(163, 92, 255, 0.6);
-    z-index: 25;
-    pointer-events: none;
   }
 </style>
