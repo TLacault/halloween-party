@@ -98,8 +98,8 @@ async function chooseRoad(p: Player, roads: number[]) {
 // ─── Side quests: what's ahead at the gate, a toll, and a prize at the far end ─────────────────
 const EXITS: Record<Quest['id'], { mine: Tx; theirs: Tx; gain(p: Player): unknown; malus(who: Player[]): unknown }> = {
   vip: {
-    mine: [`A star for 10 🎁 instead of ${STAR_PRICE}`, `Une étoile à 10 🎁 au lieu de ${STAR_PRICE}`], theirs: ['The others each pay 3 🎁', 'Les autres paient 3 🎁 chacun'],
-    gain: (p) => (p.gifts >= 10 ? (gifts(p, -10), star(p)) : gifts(p, 5)), malus: (who) => gifts(who, -3),
+    mine: [`A star for 15 🎁 instead of ${STAR_PRICE}`, `Une étoile à 15 🎁 au lieu de ${STAR_PRICE}`], theirs: ['The others each pay 3 🎁', 'Les autres paient 3 🎁 chacun'],
+    gain: (p) => (p.gifts >= 15 ? (gifts(p, -15), star(p)) : gifts(p, 5)), malus: (who) => gifts(who, -3),
   },
   backstage: {
     mine: ['A random item', 'Un objet au hasard'], theirs: ['The others go back 4 tiles', 'Les autres reculent de 4 cases'],

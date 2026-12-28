@@ -282,15 +282,15 @@ export const KRAMPUS: Card[] = [
     },
   },
   {
-    title: ['Star Heist', 'Braquage d\'étoile'], icon: '⭐', tone: 'scary', text: ['**Pay 15 gifts to steal a star** from someone who has one. Or walk away.', '**Paie 15 cadeaux pour voler une étoile** à quelqu\'un qui en a une. Ou passe ton chemin.'],
-    choice: [['Heist (15 gifts)', 'Braquer (15 cadeaux)'], ['Walk away', 'Passer']],
+    title: ['Star Heist', 'Braquage d\'étoile'], icon: '⭐', tone: 'scary', text: ['**Pay 20 gifts to steal a star** from someone who has one. Or walk away.', '**Paie 20 cadeaux pour voler une étoile** à quelqu\'un qui en a une. Ou passe ton chemin.'],
+    choice: [['Heist (20 gifts)', 'Braquer (20 cadeaux)'], ['Walk away', 'Passer']],
     run: async (c, b) => {
       if (b === 'B') return
       const victims = c.others.filter((p) => p.stars > 0)
-      if (!victims.length || c.me.gifts < 15)
+      if (!victims.length || c.me.gifts < 20)
         return c.announce({ title: t(['Nothing to steal', 'Rien à voler']), body: t(['No star to take, or not enough gifts. **Drink 1** for trying.', 'Pas d\'étoile à prendre, ou pas assez de cadeaux. **Bois 1** pour l\'effort.']), icon: '🤷', tone: 'bad' }).then(() => c.drink(c.me, 1))
       const v = await c.pick(t(['Star Heist', 'Braquage d\'étoile']), t(['Whose star?', 'L\'étoile de qui ?']), '⭐', c.game.players.filter((p) => !victims.includes(p)).map((p) => p.id))
-      c.gifts(c.me, -15)
+      c.gifts(c.me, -20)
       v.stars--
       c.me.stars++
       c.scare()
