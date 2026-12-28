@@ -135,7 +135,7 @@ export function star(p: Player, n = 1) {
   if (game.mood === 'fever') n *= 2
   p.stars += n
   scene.celebrate++
-  queue(p, '⭐', `+${n} ⭐`, 'gain')
+  queue(p, '⭐', `+${n}`, 'gain')
 }
 
 export function steal(from: Player, to: Player, n: number) {

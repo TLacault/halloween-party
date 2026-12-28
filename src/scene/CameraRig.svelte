@@ -12,7 +12,7 @@
 
   // Setup = character select, low and close. Starting the game swoops in toward the crypt, then up over the board.
   const SETUP_POS = DISCO ? new Vector3(0, 2.9, 14.4) : new Vector3(0, 3.4, 13.8)
-  const SETUP_LOOK = DISCO ? new Vector3(0, 1.75, 3) : new Vector3(0, 0.45, 3.6)
+  const SETUP_LOOK = DISCO ? new Vector3(0, 1.4, 3) : new Vector3(0, 0.45, 3.6)
   // The disco board is twice the size: the overview stands further back.
   const [UP, BACK] = DISCO ? [40, 35] : [24, 25]
   const pos = SETUP_POS.clone()
@@ -39,7 +39,7 @@
     }
     if (!game.started) {
       // Step back as the line grows: it has to fit between the QR card and the options. (The intro starts from here too.)
-      const back = Math.min(6.5, Math.max(0, lobby.players.length - 2) * 1.3)
+      const back = Math.min(6.5, Math.max(0, lobby.players.length - 1) * 1.3)
       SETUP_POS.set(0, 3.4 + back * 0.3, 13.8 + back)
       wantPos.copy(SETUP_POS)
       wantLook.copy(SETUP_LOOK)
