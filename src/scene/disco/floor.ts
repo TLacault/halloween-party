@@ -1,8 +1,9 @@
 // The dance floor is a screen: one colour per tile, drawn here on the CPU in time with the beat and sent
 // to the shader as a small texture. Cells near the road stay dark, so the way always reads at a glance.
-import { Color, DataTexture, LinearFilter, RGBAFormat } from 'three'
-import { ZONE_INFO, type Mood, type ZoneId } from '../../lib/rules'
+import { Color, DataTexture, LinearFilter, RGBAFormat, ShaderMaterial } from 'three'
+import type { Mood } from '../../lib/rules'
 import { curve, questCurves } from '../../lib/layout'
+import { DOTS, uniforms } from './kit'
 
 export const W = 96
 export const H = 72
@@ -187,13 +188,13 @@ export function drawFloor(beat: number, mood: Mood, dim: number) {
     const q = keep[i]
     if (q < 0.004) continue
     const x = X[i], z = Z[i]
-    ;(spread > Math.hypot(x, z) + rnd[i] * 5 ? is : was)(x, z, clock, rnd[i])
+    ;(spread > Math.sqrt(x * x + z * z) + rnd[i] * 5 ? is : was)(x, z, clock, rnd[i])
     const pal = own ?? zones[zone[i]]
     const c = pal[Math.floor(mod(k, pal.length))]
-    const e = v * v * pump * gain * q
+    const e = v * pump * gain * q
     let r = c[0] * e, g = c[1] * e, bl = c[2] * e
     for (const o of ripples) {
-      const age = beat - o.b, w = Math.hypot(x + 0.5 - o.x, z + 0.5 - o.z) - age * 5 * o.big
+      const age = beat - o.b, dx = x + 0.5 - o.x, dz = z + 0.5 - o.z, w = Math.sqrt(dx * dx + dz * dz) - age * 5 * o.big
       if (w > -2.4 * o.big && w < 0.6) {
         const a = (1 - age / 7) * (1 + w / (2.6 * o.big)) * 0.9 * o.big
         if (a > 0) (r += o.c[0] * a), (g += o.c[1] * a), (bl += o.c[2] * a)
@@ -205,4 +206,51 @@ export function drawFloor(beat: number, mood: Mood, dim: number) {
   }
   ledTexture.needsUpdate = true
 }
-export const zoneColor = (z: ZoneId) => ZONE_INFO[z].color
+
+// ─── the screen itself ───
+export const floorMaterial = new ShaderMaterial({
+  transparent: true,
+  depthWrite: false,
+  uniforms: {
+    ...uniforms(), uLed: { value: ledTexture }, uFog: { value: new Color('#07030f') }, uDensity: { value: 0.008 },
+    uSolid: { value: 0.8 }, uSpot: { value: [new Color(), new Color(), new Color(), new Color()] }, uSpots: { value: 0 },
+  },
+  vertexShader: /* glsl */ `
+    varying vec3 vW; varying float vD;
+    void main() {
+      vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz;
+      vec4 v = viewMatrix * w; vD = length(v.xyz);
+      gl_Position = projectionMatrix * v;
+    }`,
+  fragmentShader: /* glsl */ `
+    uniform sampler2D uLed; uniform vec3 uFog, uSpot[4]; uniform float uDensity, uSolid, uSpots;
+    varying vec3 vW; varying float vD;
+    ${DOTS}
+    void main() {
+      vec2 g = vW.xz + vec2(${W / 2}., ${H / 2}.);
+      vec2 f = fract(g) - .5;
+      float aa = max(fwidth(g.x), fwidth(g.y));
+      vec3 led = texelFetch(uLed, ivec2(clamp(g, vec2(0.), vec2(${W - 1}., ${H - 1}.))), 0).rgb;
+      led *= 1.5;
+      vec3 spill = texture2D(uLed, g / vec2(${W}., ${H}.)).rgb;
+      float m = max(abs(f.x), abs(f.y));
+      float pane = 1. - smoothstep(.455 - aa, .455 + aa, m);
+      float bevel = smoothstep(.34, .455, m) * pane;
+      // a lamp under frosted glass: bright in the middle, a lit edge where the light catches the bevel
+      vec3 col = led * pane * (.5 + .75 * exp(-dot(f, f) * 7.)) + led * bevel * .35 + spill * (.12 + .2 * (1. - pane));
+      vec3 v = normalize(cameraPosition - vW);
+      float fres = pow(1. - v.y, 3.);
+      col += ballDots(vW) * .5 * (.35 + .65 * pane);
+      for (int i = 0; i < 4; i++) {
+        float fi = float(i);
+        vec2 c = vec2(cos(uTime * (.21 + fi * .05) + fi * 1.7) * 19., sin(uTime * (.27 - fi * .03) + fi * 2.4) * 12.);
+        float d = length(vW.xz - c) / 4.2;
+        col += uSpot[i] * (1. - smoothstep(.8, 1.05, d)) * (.35 + .65 * pane) * uSpots;
+      }
+      col += vec3(.012, .008, .022) * (pane + bevel);
+      float fog = 1. - exp(-uDensity * uDensity * vD * vD);
+      gl_FragColor = vec4(mix(col, uFog, fog), mix(uSolid - fres * .35 * step(uSolid, .99), 1., fog));
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }`,
+})

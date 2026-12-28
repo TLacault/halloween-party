@@ -140,16 +140,22 @@ export async function loadModels(names: string[]) {
       const mesh = o as Mesh
       if (!mesh.isMesh) return
       const geo = (mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone()).applyMatrix4(mesh.matrixWorld)
-      const img = (mesh.material as MeshStandardMaterial).map?.image as ImageBitmap
-      ctx.canvas.width = img.width
-      ctx.canvas.height = img.height
-      ctx.drawImage(img, 0, 0)
-      const px = ctx.getImageData(0, 0, img.width, img.height).data
+      const m = mesh.material as MeshStandardMaterial
+      const img = m.map?.image as ImageBitmap | undefined
+      let px: Uint8ClampedArray | undefined
+      if (img) {
+        ctx.canvas.width = img.width
+        ctx.canvas.height = img.height
+        ctx.drawImage(img, 0, 0)
+        px = ctx.getImageData(0, 0, img.width, img.height).data
+      }
       const uv = geo.attributes.uv
-      const colors = new Float32Array(uv.count * 3)
-      for (let i = 0; i < uv.count; i++) {
-        const k = (Math.min(img.height - 1, Math.floor(uv.getY(i) * img.height)) * img.width + Math.min(img.width - 1, Math.floor(uv.getX(i) * img.width))) * 4
-        col.setRGB(px[k] / 255, px[k + 1] / 255, px[k + 2] / 255, 'srgb')
+      const colors = new Float32Array(geo.attributes.position.count * 3)
+      for (let i = 0; i < colors.length / 3; i++) {
+        if (img && px) {
+          const k = (Math.min(img.height - 1, Math.floor(uv.getY(i) * img.height)) * img.width + Math.min(img.width - 1, Math.floor(uv.getX(i) * img.width))) * 4
+          col.setRGB(px[k] / 255, px[k + 1] / 255, px[k + 2] / 255, 'srgb')
+        } else col.copy(m.color)
         colors.set([col.r, col.g, col.b], i * 3)
       }
       out.push({ geo, colors })

@@ -4,6 +4,10 @@ import type { Mood } from './rules'
 import { settings } from './settings.svelte'
 import { HW } from './theme'
 
+/** The disco's clock, in beats: lights, floor and groove all follow it. */
+export const BPM = 118
+export const beat = () => (performance.now() / 60000) * BPM
+
 let ready = false
 let master: Tone.Volume
 let ambientBus: Tone.Volume

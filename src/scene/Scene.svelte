@@ -14,15 +14,23 @@
   import Lineup from './Lineup.svelte'
   import { game } from '../lib/state.svelte'
   import { settings } from '../lib/settings.svelte'
-  import { HW } from '../lib/theme'
+  import { DISCO, HW } from '../lib/theme'
+  import Club from './disco/Club.svelte'
+  import Road from './disco/Road.svelte'
 </script>
 
 <CameraRig />
-<Atmosphere />
-<Board />
-<Decor />
+{#if DISCO}
+  <Club />
+  <!-- the board lights up when the game opens; the lobby is just the stage -->
+  {#if game.started}<Road />{/if}
+{:else}
+  <Atmosphere />
+  <Board />
+  <Decor />
+{/if}
 <Ghost />
-{#if !HW}<Snow />{/if}
+{#if !HW && !DISCO}<Snow />{/if}
 {#if game.started}
   {#each game.teams as team (team.id)}<Sled {team} />{/each}
   <World gravity={[0, -22, 0]}>

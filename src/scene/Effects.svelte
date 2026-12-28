@@ -8,18 +8,21 @@
   } from 'postprocessing'
   import { game, scene as sceneState } from '../lib/state.svelte'
   import { settings } from '../lib/settings.svelte'
+  import { DISCO } from '../lib/theme'
 
   const { scene, renderer, camera, size, autoRender, renderStage } = useThrelte()
 
   const high = settings.gfx === 'high'
   const composer = new EffectComposer(renderer, { multisampling: high ? 4 : 0 })
-  const bloom = new BloomEffect({ intensity: 1.6, luminanceThreshold: 0.55, luminanceSmoothing: 0.3, mipmapBlur: true, radius: 0.75 })
+  // The disco glows by itself: only its neon blooms, and its colours stay pure.
+  const glow = DISCO ? 0.9 : 1.6
+  const bloom = new BloomEffect({ intensity: glow, luminanceThreshold: DISCO ? 0.8 : 0.55, luminanceSmoothing: 0.3, mipmapBlur: true, radius: 0.75 })
   const vignette = new VignetteEffect({ offset: 0.25, darkness: 0.75 })
   const offset = new Vector2(0.0006, 0.0006)
   const chroma = new ChromaticAberrationEffect({ offset, radialModulation: true, modulationOffset: 0.2 })
   const noise = new NoiseEffect({ blendFunction: BlendFunction.OVERLAY, premultiply: false })
   noise.blendMode.opacity.value = 0.22
-  const tone = new ToneMappingEffect({ mode: ToneMappingMode.AGX })
+  const tone = new ToneMappingEffect({ mode: DISCO ? ToneMappingMode.NEUTRAL : ToneMappingMode.AGX })
 
   let renderPass: RenderPass
   $effect(() => {
@@ -48,8 +51,8 @@
       scare = Math.max(0, scare - dt * 0.9)
       const base = game.mood === 'blizzard' ? 0.002 : game.mood === 'aurora' ? 0.0025 : 0.0006
       offset.setScalar(base + scare * 0.02)
-      bloom.intensity += ((game.mood === 'aurora' ? 2.6 : game.mood === 'mulled' ? 2.1 : 1.6) - bloom.intensity) * Math.min(1, dt * 2)
-      vignette.darkness = game.mood === 'blizzard' ? 0.9 : 0.75
+      bloom.intensity += (glow * (game.mood === 'aurora' ? 1.6 : game.mood === 'mulled' ? 1.3 : 1) - bloom.intensity) * Math.min(1, dt * 2)
+      vignette.darkness = DISCO ? 0.6 : game.mood === 'blizzard' ? 0.9 : 0.75
       composer.render(dt)
     },
     { stage: renderStage, autoInvalidate: false },
