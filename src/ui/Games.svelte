@@ -39,7 +39,7 @@
   {@const left = Math.max(0, p.fuse - (now - p.start))}
   {@const heat = 1 - left / p.fuse}
   {@const holder = byId(p.holder)}
-  <div class="game" in:scale={{ start: 0.85, duration: 300, easing: backOut }}>
+  <div class="glass game" in:scale={{ start: 0.85, duration: 300, easing: backOut }}>
     <p class="sub">{@html ico(p.title)} · {tx('say one, then pass it on your phone', 'dis-en un, puis passe-la sur ton téléphone')}</p>
     <h1 class="cat">{p.category}</h1>
     {#if p.boom}
@@ -51,7 +51,7 @@
   </div>
 {:else if p.kind === 'bats'}
   {#if p.reveal}
-    <div class="game" in:scale={{ start: 0.5, duration: 500, easing: backOut }}>
+    <div class="glass game" in:scale={{ start: 0.5, duration: 500, easing: backOut }}>
       <p class="sub">{tx('There were', 'Il y en avait')}</p>
       <div class="big">{p.count}</div>
       <h1>{tx('reindeer', 'rennes')}</h1>
@@ -75,7 +75,7 @@
     <div class="rng-out glass" in:scale={{ start: 1.4, duration: 280, easing: backOut }}>{@html ico(p.outcome)}</div>
   {/if}
 {:else if p.kind === 'hits'}
-  <div class="game hits" in:scale={{ start: 0.85, duration: 280, easing: backOut }} out:fade={{ duration: 150 }}>
+  <div class="glass game hits" in:scale={{ start: 0.85, duration: 280, easing: backOut }} out:fade={{ duration: 150 }}>
     {#if p.title}
       <div class="htitle">{#if p.icon}<span>{@html ico(p.icon)}</span>{/if}{@html ico(p.title)}</div>
     {/if}
@@ -84,12 +84,12 @@
       <div class="hit pill {h.tone}" style="--c:{q.color}; animation-delay:{i * 90}ms">
         <span class="hface">{#if portraits[q.avatar]}<img src={portraits[q.avatar]} alt="" />{/if}</span>
         <span class="hname">{q.name}</span>
-        <span class="hwhat"><i>{@html ico(h.icon)}</i>{@html ico(h.text)}</span>
+        <span class="hwhat pill"><i>{@html ico(h.icon)}</i>{@html ico(h.text)}</span>
       </div>
     {/each}
   </div>
 {:else if p.kind === 'menu'}
-  <div class="game menu" in:scale={{ start: 0.9, duration: 260, easing: backOut }}>
+  <div class="glass game menu" in:scale={{ start: 0.9, duration: 260, easing: backOut }}>
     <div class="micon">{@html ico(p.icon)}</div>
     <h1 class="mtitle">{@html ico(p.title)}</h1>
     <p class="mbody">{@html md(p.body)}</p>
@@ -107,7 +107,7 @@
   {@const count = Math.ceil((p.start - now) / 1000)}
   {@const top = Math.max(1, ...p.rows.map((r) => r.progress))}
   {@const rows = p.done ? [...p.rows].sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99)) : p.rows}
-  <div class="game" in:scale={{ start: 0.9, duration: 300, easing: backOut }}>
+  <div class="glass game" in:scale={{ start: 0.9, duration: 300, easing: backOut }}>
     <p class="sub">{@html ico(p.icon)} {@html ico(p.title)}</p>
     {#if count > 0}
       <p class="rules">{@html md(p.text)}</p>
@@ -142,6 +142,12 @@
     position: fixed;
     inset: 0;
     z-index: 20;
+    width: fit-content;
+    height: fit-content;
+    max-width: 92vw;
+    max-height: 94vh;
+    margin: auto;
+    padding: clamp(24px, 2.6vw, 52px) clamp(28px, 3.4vw, 72px);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -353,28 +359,26 @@
     align-items: center;
     gap: 12px;
     padding: 10px 24px;
-    border-radius: 999px;
+    --c: var(--bone);
+    --fill: 34%;
     font: 800 clamp(28px, 2.4vw, 54px) / 1 var(--label);
-    background: var(--bone);
-    color: var(--ink);
   }
   .hwhat i {
     font-style: normal;
   }
   .hit.drink .hwhat {
-    background: var(--candy);
+    --c: var(--candy);
     box-shadow: 0 0 40px color-mix(in oklab, var(--candy) 70%, transparent);
     animation: wobble 0.9s ease-in-out 0.4s 2;
   }
   .hit.loss .hwhat {
-    background: var(--blood);
-    color: #fff;
+    --c: var(--blood);
   }
   .hit.gain .hwhat {
-    background: var(--slime);
+    --c: var(--slime);
   }
   .hit.block .hwhat {
-    background: var(--ecto);
+    --c: var(--ecto);
   }
   @keyframes wobble {
     25% {

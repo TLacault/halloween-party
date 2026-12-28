@@ -13,7 +13,7 @@
   import CircleCheck from '@lucide/svelte/icons/circle-check'
   import CircleAlert from '@lucide/svelte/icons/circle-alert'
   import Tv from '@lucide/svelte/icons/tv'
-  import Bell from '@lucide/svelte/icons/bell'
+  import { DISCO } from '../lib/theme'
 
   type G = Extract<Ask, { kind: 'game' }>
   let { q, done, live }: { q: G; done: (v: number, label: string) => void; live: (v: number, label?: string) => void } = $props()
@@ -279,7 +279,7 @@
         <rect x="-16" y="200" width="32" height="70" fill="var(--slime)" opacity="0.5" rx="4" />
         <g transform="rotate({(-(stoppedAt ?? angle) * 180) / Math.PI * 0.6})">
           <line x1="0" y1="0" x2="0" y2="230" stroke="var(--bone-dim)" stroke-width="6" />
-          <path d="M -48 222 Q 0 290 48 222 L 0 236 Z" fill="var(--bone)" stroke="var(--blood)" stroke-width="3" />
+          <path d={DISCO ? 'M -30 205 H 30 V 240 H 12 L 0 268 L -12 240 H -30 Z' : 'M -48 222 Q 0 290 48 222 L 0 236 Z'} fill="var(--bone)" stroke="var(--blood)" stroke-width="3" />
         </g>
         <circle r="10" fill="var(--blood)" />
       </svg>
@@ -294,7 +294,7 @@
     <p class="score" class:word={showing}>{showing ? tx('Watch…', 'Regarde…') : `${input} / ${seq.length}`}</p>
     <div class="pads">
       {#each PADS as c, k}
-        <button class="pad glass" class:lit={lit === k} style="--p:{c}" disabled={showing} onpointerdown={() => pad(k)} aria-label={String(k + 1)}><Bell size={56} strokeWidth={2} /></button>
+        <button class="pad glass" class:lit={lit === k} style="--p:{c}" disabled={showing} onpointerdown={() => pad(k)} aria-label={String(k + 1)}>{@html ico(q.icon)}</button>
       {/each}
     </div>
   {:else if q.game === 'guess'}
@@ -558,6 +558,7 @@
     min-height: 0;
     --c: var(--p);
     --fill: 34%;
+    font-size: 56px;
     transition: transform 0.08s;
   }
   .pad.lit {
