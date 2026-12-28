@@ -97,7 +97,7 @@
       {#each p.options as o, i}
         <li class="glass" class:on={i === p.index} class:off={o.off}>
           <span class="oi">{@html ico(o.icon)}</span>
-          <span class="ol">{@html ico(o.label)}{#if o.sub}<small>{@html ico(o.sub)}</small>{/if}</span>
+          <span class="ol"><span>{@html ico(o.label)}</span>{#if o.sub}<small>{@html ico(o.sub)}</small>{/if}</span>
         </li>
       {/each}
     </ol>
@@ -135,7 +135,7 @@
     position: fixed;
     inset: 0;
     z-index: 15;
-    background: radial-gradient(ellipse at center, color-mix(in oklab, var(--ink) 40%, transparent), color-mix(in oklab, var(--ink) 85%, transparent));
+    background: radial-gradient(ellipse at center, color-mix(in oklab, var(--ink) 20%, transparent), color-mix(in oklab, var(--ink) 60%, transparent));
     pointer-events: none;
   }
   .game {
@@ -308,7 +308,7 @@
   }
   /* ─── what just happened ─── */
   .scrim.light {
-    background: radial-gradient(ellipse at center, color-mix(in oklab, var(--ink) 55%, transparent), color-mix(in oklab, var(--ink) 75%, transparent));
+    background: radial-gradient(ellipse at center, color-mix(in oklab, var(--ink) 10%, transparent), color-mix(in oklab, var(--ink) 45%, transparent));
   }
   .hits {
     gap: 14px;
