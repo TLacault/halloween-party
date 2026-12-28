@@ -1,10 +1,12 @@
 <script lang="ts">
+  import { T } from '@threlte/core'
   // Setup as a character select: the players stand in a half circle in front of the tree,
   // with a present at the end of the line where the next phone to join will appear.
   import LobbyPawn from './LobbyPawn.svelte'
   import Model from './Model.svelte'
-  import { HW } from '../lib/theme'
+  import { DISCO, HW } from '../lib/theme'
   import { lobby } from '../lib/state.svelte'
+  import { Kit } from './disco/kit'
 
   const CENTER: [number, number] = [0, 2.4]
   /** Slot i of n along the front arc, left to right as seen from the camera. The arc widens as the crowd grows. */
@@ -16,6 +18,12 @@
     const a = Math.PI / 2 + span / 2 - (n === 1 ? span / 2 : (i / (n - 1)) * span)
     return [CENTER[0] + Math.cos(a) * R, 0.1, CENTER[1] + Math.sin(a) * R * 0.75]
   }
+
+  // Disco: the next dancer's spot is already lit on the floor.
+  const spot = DISCO ? new Kit() : null
+  spot?.torus(0.75, 0.05, '#ff5ab4', 0, 0.06, 0, { r: [Math.PI / 2, 0, 0], glow: 2, phase: 0.5 }).torus(0.5, 0.035, '#00d5ff', 0, 0.06, 0, { r: [Math.PI / 2, 0, 0], glow: 2, phase: 1 })
+  spot?.torus(0.75, 0.03, '#ff5ab4', 0, 2.1, 0, { r: [Math.PI / 2, 0, 0], glow: 1.2 })
+  const next = spot?.mesh()
 
   const slots = $derived(lobby.players.length + (lobby.players.length < 10 ? 1 : 0))
 </script>
@@ -29,7 +37,9 @@
   {#if HW}
     <Model name="grave" position={[g[0], 0, g[2]]} rotation={Math.PI} scale={1.6} />
     <Model name="gravestone-round" position={[g[0], 0, g[2] - 0.7]} scale={1.6} />
-  {:else}
+  {:else if !DISCO}
     <Model name="holiday/present-b-cube" position={[g[0], 0, g[2] - 0.3]} rotation={0.4} scale={3} />
+  {:else}
+    <T is={next} position={[g[0], 0, g[2]]} />
   {/if}
 {/if}

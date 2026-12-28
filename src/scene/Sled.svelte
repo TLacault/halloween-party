@@ -9,19 +9,21 @@
   import { NEXT, PREV, crew, teamOf, type Team } from '../lib/rules'
   import { ahead, glide, sleighAt, tiles } from '../lib/layout'
   import { sleigh, hearse } from './xmas'
-  import { HW } from '../lib/theme'
+  import { convertible, disc } from './disco/cast'
+  import { DISCO, HW } from '../lib/theme'
 
   let { team }: { team: Team } = $props()
 
   const riders = $derived(crew(game, team))
   const rows = $derived(1 + Math.ceil((riders.length - 1) / 2))
   const solo = $derived(team.members.length === 1)
-  const built = $derived<{ group: Group; length: number; wheels?: Group[] } | null>(solo ? null : HW ? hearse(rows) : sleigh(rows))
+  const built = $derived<{ group: Group; length: number; wheels?: Group[] } | null>(solo ? null : HW ? hearse(rows) : DISCO ? convertible(rows, team.color) : sleigh(rows))
+  const skate = $derived(solo && DISCO ? disc(team.color) : null)
   const driverIdx = $derived(team.drives % team.members.length)
 
   /** Seat of the k-th rider: the driver (k = 0) alone up front, then rows of two. */
   function seat(k: number, L: number): [number, number, number] {
-    if (solo) return [0, 0.05, 0]
+    if (solo) return [0, skate ? 0.1 : 0.05, 0]
     const front = L / 2 - 0.75
     if (k === 0) return [0, 0.75, front]
     const row = 1 + Math.floor((k - 1) / 2)
@@ -32,7 +34,10 @@
   /** Lane across the road when several vehicles share the tile. */
   const lane = $derived.by(() => {
     const here = game.teams.filter((t) => t.pos === team.pos)
-    return here.length < 2 ? 0 : (here.indexOf(team) - (here.length - 1) / 2) * 1.5
+    const i = here.indexOf(team)
+    // On foot a crowd stands three abreast; vehicles park side by side.
+    if (solo && here.length > 3) return { side: ((i % 3) - 1) * 1.05, back: (1 - Math.floor(i / 3)) * 0.95 }
+    return { side: here.length < 2 ? 0 : (i - (here.length - 1) / 2) * (solo ? 1.05 : 1.5), back: 0 }
   })
   const focused = $derived(teamOf(game, scene.focus ?? current()?.id ?? '')?.id === team.id)
 
@@ -44,6 +49,7 @@
   let jump: { from: Vector3; t: number; ms: number } | null = null // teleports fly over in an arc
   let lift = 0
   let side = 0
+  let back = 0
   let bounce = 0
   let moving = $state(false)
   const p = new Vector3()
@@ -85,7 +91,8 @@
     // Gliding through a parked vehicle: hop over it.
     const over = !far && moving && game.teams.some((t) => t !== team && tiles[t.pos].distanceToSquared(p) < 1)
     lift += ((far ? 6 : over ? 1.4 : 0) - lift) * Math.min(1, dt * (far ? 4 : 6))
-    side += ((moving ? 0 : lane) - side) * Math.min(1, dt * 4)
+    side += ((moving ? 0 : lane.side) - side) * Math.min(1, dt * 4)
+    back += ((moving ? 0 : lane.back) - back) * Math.min(1, dt * 4)
     bounce += moving ? dt * 7 : 0
     for (const w of built?.wheels ?? []) w.rotation.x += step * 4.5
 
@@ -93,13 +100,15 @@
     look.set(next.x, root.position.y, next.z)
     root.lookAt(look)
     root.translateX(side)
+    root.translateZ(back)
     if (focused) sleighAt.copy(root.position)
   })
 </script>
 
 <T is={root}>
-  <T.Group scale={0.75}>
+  <T.Group scale={DISCO ? 0.95 : 0.75}>
     {#if built}<T is={built.group} />{/if}
+    {#if skate}<T is={skate} />{/if}
     {#each riders as p, i (p.id)}
       <Pawn player={p} walking={solo && moving} seat={seat((i - driverIdx + riders.length) % riders.length, built?.length ?? 0)} />
     {/each}

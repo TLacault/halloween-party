@@ -4,6 +4,7 @@ import { clone as skeletonClone } from 'three/examples/jsm/utils/SkeletonUtils.j
 import { Box3, CanvasTexture, SRGBColorSpace, Vector3, type Object3D, type Mesh } from 'three'
 import { HW } from '../lib/theme'
 import { christmasCharacter } from './cast'
+import { discoCharacter } from './disco/cast'
 
 const loader = new GLTFLoader()
 const cache = new Map<string, Promise<GLTF>>()
@@ -17,6 +18,7 @@ export const loadModel = (name: string) => {
  *  At Christmas, a player slot (`character-*`) gives that slot's Christmas character instead,
  *  unless `monster` is set (Kramptus' jumpscare is still a monster). */
 export async function cloneModel(name: string, monster = false): Promise<{ object: Object3D; animations: import('three').AnimationClip[] }> {
+  if (name.startsWith('disco-')) return discoCharacter(name, await monsterHeight())
   if (!HW && !monster && name.startsWith('character-')) return christmasCharacter(name, await monsterHeight(), async (n) => (await cloneModel(n)).object)
   const g = await loadModel(name)
   const o = skeletonClone(g.scene) as Object3D

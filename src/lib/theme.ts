@@ -23,6 +23,11 @@ export const THEMES: { id: Theme; icon: string; name: [string, string] }[] = [
   { id: 'halloween', icon: '🎃', name: ['Halloween', 'Halloween'] },
 ]
 
+/** The characters a player can be: ten disco ones, or the five slots Christmas and Halloween share. */
+export const AVATARS = DISCO
+  ? ['disco-afro', 'disco-diva', 'disco-dj', 'disco-skater', 'disco-king', 'disco-robot', 'disco-punk', 'disco-astro', 'disco-ball', 'disco-bottle']
+  : ['character-vampire', 'character-skeleton', 'character-zombie', 'character-ghost', 'character-keeper']
+
 /** Icons the UI shows directly (not through a translated string). */
 export const I = DISCO
   ? { gift: '🎁', star: '⭐', ride: '🚗', coal: '💣', shield: '🕶️', back: '🪩' }

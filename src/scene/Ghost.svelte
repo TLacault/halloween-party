@@ -3,7 +3,7 @@
   import { T, useTask, useThrelte } from '@threlte/core'
   import { Group, Vector3, type Object3D } from 'three'
   import { scene } from '../lib/state.svelte'
-  import { HW } from '../lib/theme'
+  import { DISCO, HW } from '../lib/theme'
   import { cloneModel } from './models'
 
   const { camera } = useThrelte()
@@ -38,5 +38,5 @@
       <T.MeshStandardMaterial color="#2a1408" flatShading />
     </T.Mesh>
   {/each}
-  <T.PointLight color={HW ? '#7dffcf' : '#ff2a1a'} intensity={24} distance={6} position={[0, 1, 1]} />
+  {#if !DISCO}<T.PointLight color={HW ? '#7dffcf' : '#ff2a1a'} intensity={24} distance={6} position={[0, 1, 1]} />{/if}
 </T>

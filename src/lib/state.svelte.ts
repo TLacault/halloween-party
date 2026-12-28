@@ -70,7 +70,7 @@ export const scene = $state({
   intro: 0, // performance.now() when the gate opens: the camera flies from the lineup into the board
 })
 
-export const AVATARS = ['character-vampire', 'character-skeleton', 'character-zombie', 'character-ghost', 'character-keeper']
+export { AVATARS } from './theme'
 export const COLORS = ['#ff3b5c', '#ffb000', '#3dff8a', '#00e5ff', '#a35cff', '#ff4fd8', '#ff7a1a', '#c6ff3d', '#5c7cff', '#f2ead6']
 
 /**
