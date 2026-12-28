@@ -1,7 +1,7 @@
 <script lang="ts">
   import { T, useTask } from '@threlte/core'
-  import { CatmullRomCurve3, Vector3, type PerspectiveCamera } from 'three'
-  import { game, scene, rng3d, ui } from '../lib/state.svelte'
+  import { CatmullRomCurve3, Vector2, Vector3, type PerspectiveCamera } from 'three'
+  import { game, lobby, scene, rng3d, ui } from '../lib/state.svelte'
   import { sleighAt, tiles, ALTAR } from '../lib/layout'
   import { DISCO } from '../lib/theme'
 
@@ -21,12 +21,25 @@
   const introPos = new CatmullRomCurve3([SETUP_POS, new Vector3(0, 2.6, 8.5), new Vector3(0, 6, 6.5), new Vector3(0, 14, 15), new Vector3(0, UP * 0.8, BACK * 0.88)])
   const introLook = new CatmullRomCurve3([SETUP_LOOK, new Vector3(0, 1.4, 1), new Vector3(0, 1, -1), new Vector3(0, 0.3, -0.8), new Vector3(0, 0, -0.5)])
   const ease = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2)
+  // Lens shift: slides the picture beside a panel, in parts of the screen, without moving the camera.
+  const shift = new Vector2()
+  const wantShift = new Vector2()
+  function lens(c: PerspectiveCamera, dt: number) {
+    const full = !game.started && lobby.players.length > 6 && DISCO
+    const finale = game.started && ui.panel?.kind === 'final' && DISCO
+    wantShift.set(finale ? 0.315 : full ? 0.088 : 0, finale ? -0.22 : 0)
+    const k = 1 - Math.exp(-dt * 2)
+    shift.lerp(wantShift, k)
+    c.fov += ((full ? 2 * Math.atan(0.048 * Math.min(10, lobby.players.length + 1)) * (180 / Math.PI) : 38) - c.fov) * k
+    c.setViewOffset(c.aspect, 1, shift.x * c.aspect, shift.y, c.aspect, 1)
+  }
   let shake = 0
   let lastShake = 0
 
   useTask((dt) => {
     if (!cam) return
     t += dt
+    lens(cam, dt)
     const f = scene.focus && game.started
     const intro = scene.intro ? (performance.now() - scene.intro) / 1000 / INTRO : 2
     if (intro < 1) {
@@ -55,7 +68,7 @@
       wantPos.set(at[0], at[1] + dist * 0.72, at[2] + dist * 0.69)
     } else if (ui.panel?.kind === 'final' && DISCO) {
       wantLook.set(0, 2, 0)
-      wantPos.set(Math.sin(t * 0.25) * 2.5, 2.6, 12.5)
+      wantPos.set(Math.sin(t * 0.25) * 1.5, 2.6, 15.5)
     } else if (f && scene.fork) {
       // Both roads in frame, with the choice panel's half of the screen left to it.
       const [a, b] = scene.fork.map((i) => tiles[i])

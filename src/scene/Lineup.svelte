@@ -14,6 +14,8 @@
   const CENTER: [number, number] = [0, 2.4]
   /** Slot i of n along the front arc, left to right as seen from the camera. The arc widens as the crowd grows. */
   function slot(i: number, n: number): [number, number, number] {
+    // A full disco lobby stands in two staggered rows, so nobody ends up behind the panel.
+    if (DISCO && n > 7) return [(i - (n - 1) / 2) * 0.95, 0.1, i % 2 ? 5.9 : 4.7]
     const R = Math.max(3.7, n * 0.48)
     const span = Math.min(Math.PI * 0.86, (1.55 / R) * (n - 1) + 0.0001)
     const a = Math.PI / 2 + span / 2 - (n === 1 ? span / 2 : (i / (n - 1)) * span)
