@@ -57,7 +57,7 @@ const CUSTOM: Record<string, Node> = {
 /** Emoji key → icon name. Anything missing is dropped from the screen, never shown as an emoji. */
 const MAP: Record<string, string> = {
   '🎁': 'gift', '⭐': 'star', '🌟': 'star', '💫': 'sparkles', '✨': 'sparkles', '🧦': 'sock', '😈': 'devil',
-  '🍺': 'beer', '🍻': 'beer', '🥂': 'wine', '🍷': 'wine', '🥃': 'glass-water', '🦌': 'reindeer',
+  '🍺': 'beer', '🍻': 'wine', '🥂': 'wine', '🍷': 'wine', '🥃': 'glass-water', '🦌': 'reindeer',
   '♥': 'heart', '♦': 'diamond', '♣': 'club', '♠': 'spade', '🪨': 'mountain', '🔔': 'bell', '🔗': 'link',
   '🏆': 'trophy', '🛷': 'sleigh', '🧝': 'users', '🩸': 'droplet', '✋': 'hand', '🖐': 'hand', '👋': 'hand',
   '🪙': 'coins', '💰': 'coins', '🎄': 'tree-pine', '🧨': 'bomb', '💣': 'bomb', '🎲': 'dices', '🐉': 'dices',

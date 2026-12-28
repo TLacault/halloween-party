@@ -122,7 +122,7 @@
           {#if spotify.art}<img src={spotify.art} alt="" />{:else}<div class="noart">{@html ico('♪')}</div>{/if}
           <div class="col">
             <strong>{spotify.track || tx('Nothing playing', 'Rien en lecture')}</strong>
-            <span class="note">{spotify.artist || spotify.error || tx('Open Spotify on this computer', 'Ouvre Spotify sur cet ordinateur')}</span>
+            <span class="note" title={spotify.error}>{spotify.artist || tx('Open Spotify on this computer', 'Ouvre Spotify sur cet ordinateur')}</span>
             <div class="seg">
               <button class="btn" onclick={previous} aria-label="Previous">{@html ico('⏮')}</button>
               <button class="btn" onclick={toggle} aria-label="Play/pause">{@html ico(spotify.playing ? '⏸' : '▶')}</button>

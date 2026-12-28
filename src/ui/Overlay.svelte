@@ -308,7 +308,7 @@
     list-style: none;
   }
   .off {
-    opacity: 0.45;
+    opacity: 0.6;
   }
 
   .card {
