@@ -37,6 +37,10 @@
     if (!game.started) {
       wantPos.copy(SETUP_POS)
       wantLook.copy(SETUP_LOOK)
+    } else if (scene.look) {
+      const [x, y, z] = scene.look.at
+      wantLook.set(x, y, z)
+      wantPos.set(x, y + scene.look.dist * 0.72, z + scene.look.dist * 0.7)
     } else if (scene.diceZoom && rng3d.type === 'wheel') {
       // The roulette lies on the ground: look straight down so it sits in the middle of the screen.
       // fov 38°: from 12 up, the 4.5-wide wheel fills about two thirds of the screen height.

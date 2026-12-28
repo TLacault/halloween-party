@@ -1,14 +1,17 @@
 <script lang="ts">
   import { ico } from '../lib/icons'
   import { I } from '../lib/theme'
+  import { untrack } from 'svelte'
   import { scale, fade } from 'svelte/transition'
-  import { backOut } from 'svelte/easing'
+  import { cubicOut } from 'svelte/easing'
   import { ui, scene, byId, game, crews as hasCrews } from '../lib/state.svelte'
   import { md, splitCard } from './md'
   import { tx, tr } from '../lib/settings.svelte'
-  import { teamRanking, teamScore, crew } from '../lib/rules'
+  import { BOARD, QUEST_AT, TILE_INFO, questTiles, teamRanking, teamScore, crew, type TileKind } from '../lib/rules'
+  import { tiles } from '../lib/layout'
   import { ITEMS } from '../lib/content'
   import Games from './Games.svelte'
+  import Guide from './Guide.svelte'
   import { portraits } from '../scene/portraits.svelte'
   import { phones, waitingOn } from '../lib/phones.svelte'
 
@@ -35,134 +38,156 @@
   const p = $derived(ui.panel)
   const crews = $derived(game.started && hasCrews())
   const lost = $derived(Object.keys(waitingOn).filter((id) => !phones.online[id] && game.players.some((q) => q.id === id)))
+
+  // The two roads of a fork, left and right as the arrows sit on screen, with what waits on each.
+  const GOOD: TileKind[] = ['gift', 'jackpot', 'game', 'shop']
+  const BAD: TileKind[] = ['trap', 'naughty', 'punch', 'krampus', 'duel', 'chimney']
+  function roads() {
+    const [main, side] = scene.fork ?? []
+    const q = QUEST_AT[side]
+    if (!q) return [{ o: 0, n: 0, good: [], bad: [] }, { o: 1, n: 0, good: [], bad: [] }]
+    const info = (o: number, tile: number, kinds: TileKind[]) => {
+      const count = (l: TileKind[]) => l.map((k) => ({ ...TILE_INFO[k], n: kinds.filter((x) => x === k).length })).filter((k) => k.n)
+      return { o, x: tiles[tile].x, n: kinds.length, good: count(GOOD), bad: count(BAD) }
+    }
+    return [info(0, main, BOARD.slice(q.from + 1, q.to)), info(1, side, questTiles(q).map((t) => BOARD[t]))].sort((a, b) => a.x - b.x)
+  }
 </script>
 
-{#snippet corners()}
-  {#each ['tl', 'tr', 'bl', 'br'] as c}
-    <svg class="corner {c}" viewBox="0 0 60 60" aria-hidden="true">
-      <path d="M5 58 V22 Q5 5 22 5 H58" fill="none" stroke="currentColor" stroke-width="2.5" />
-      <path d="M13 58 V27 Q13 13 27 13 H58" fill="none" stroke="currentColor" stroke-width="1" opacity="0.55" />
-      <path d="M22 22 Q35 23 37 37 Q23 35 22 22 Z" fill="currentColor" opacity="0.75" />
-      <circle cx="22" cy="22" r="3.5" fill="currentColor" />
-      <circle cx="44" cy="5" r="2" fill="currentColor" />
-      <circle cx="5" cy="44" r="2" fill="currentColor" />
-    </svg>
-  {/each}
+{#snippet face(q: { avatar: string; color: string })}
+  <span class="face" style="--c:{q.color}">{#if portraits[q.avatar]}<img src={portraits[q.avatar]} alt="" />{/if}</span>
 {/snippet}
 
 {#if flash}<div class="flash" out:fade={{ duration: 400 }}></div>{/if}
 
 {#if lost.length}
-  <div class="lost" transition:fade={{ duration: 200 }}>
+  <div class="lost pill lit" transition:fade={{ duration: 200 }}>
     {@html ico('📵')} {lost.map((id) => byId(id).name).join(', ')} · {tx('phone disconnected. Press Space to answer for them.', 'téléphone déconnecté. Espace pour répondre à sa place.')}
   </div>
 {/if}
 
-{#if p}
+{#if p?.kind === 'guide'}
+  <Guide panel={p} />
+{:else if p}
   {#key p}
     {#if p.kind === 'card'}
-      <div class="scrim" transition:fade={{ duration: 150 }}></div>
-      <div class="card-wrap">
-        <div class="flipper" style="--t:{TONE[p.tone]}; --tilt:{((p.flip ?? 0.5) - 0.5) * 6}deg" out:scale={{ start: 0.9, duration: 160 }}>
-        <div class="back" aria-hidden="true">
-          {@render corners()}
-          <div class="sigil">{@html ico(I.back)}</div>
-        </div>
-        <article class="card">
-          {@render corners()}
+      {@const text = splitCard(p.body, !!p.a)}
+      <div class="scrim" style="--t:{TONE[p.tone]}" transition:fade={{ duration: 150 }}></div>
+      <div class="middle">
+        <article class="card glass" style="--c:{TONE[p.tone]}" in:scale={{ start: 0.92, duration: 280, easing: cubicOut }} out:scale={{ start: 0.96, duration: 140 }}>
           {#if p.sub}<p class="sub">{@html ico(p.sub)}</p>{/if}
-          <div class="icon">{@html ico(p.icon)}</div>
+          <div class="icon" class:star={p.icon === '🌟'}>{@html ico(p.icon)}</div>
           <h1>{@html ico(p.title)}</h1>
-          {#if splitCard(p.body, !!p.a).flavor}<p class="flavor">{splitCard(p.body, !!p.a).flavor}</p>{/if}
-          <div class="body"><p>{@html md(splitCard(p.body, !!p.a).action)}</p></div>
+          {#if text.flavor}<p class="flavor">{text.flavor}</p>{/if}
+          <p class="body">{@html md(text.action)}</p>
           {#if p.a}
-            <div class="choices">
-              <div class="choice">{p.a}</div>
-              <div class="choice b">{p.b}</div>
+            <div class="chips">
+              <span class="pill choice lit">{p.a}</span>
+              <span class="pill choice">{p.b}</span>
             </div>
           {/if}
           {#if p.who}
             <!-- Who has answered on their phone; then, when it's not secret, what they answered. -->
-            <ul class="who-strip">
+            <ul class="chips who">
               {#each p.who as w (w.pid)}
-                {@const q = byId(w.pid)}
-                <li class:on={w.mark !== ''} style="--c:{q.color}">
-                  <span class="wf">{#if portraits[q.avatar]}<img src={portraits[q.avatar]} alt="" />{/if}</span>
-                  {#key w.mark}<b in:scale={{ start: 1.8, duration: 300, easing: backOut }}>{@html ico(w.mark || '…')}</b>{/key}
+                <li class:on={w.mark !== ''}>
+                  {@render face(byId(w.pid))}
+                  {#key w.mark}<b in:scale={{ start: 1.4, duration: 220 }}>{@html ico(w.mark || '…')}</b>{/key}
                 </li>
               {/each}
             </ul>
           {/if}
           {#if p.hint}<p class="hint">{@html ico(p.hint)}</p>{/if}
         </article>
-        </div>
       </div>
     {:else if p.kind === 'banner'}
-      <div class="banner" style="--c:{p.player.color}" in:scale={{ start: 0.8, duration: 380, easing: backOut }} out:fade={{ duration: 150 }}>
-        <div class="who">
-          <div class="portrait">{#if portraits[p.player.avatar]}<img src={portraits[p.player.avatar]} alt="" />{/if}</div>
+      <div class="low">
+        <div class="banner glass" style="--c:{p.player.color}" in:scale={{ start: 0.94, duration: 260 }} out:fade={{ duration: 150 }}>
+          {@render face(p.player)}
           <div>
-            <p class="your">{hasCrews() ? tx('at the reins', 'aux rênes') : tx('your turn', 'à toi')} · {p.player.stars} {@html ico(I.star)} · {p.player.gifts} {@html ico(I.gift)}{#if p.player.items.length} · {@html ico(p.player.items.map((k) => ITEMS[k].icon).join(' '))}{/if}</p>
+            <p class="your">{hasCrews() ? tx('At the reins', 'Au volant') : tx('Your turn', 'À toi de jouer')}</p>
             <h1>{p.player.name}</h1>
+            <p class="hint">{@html ico('📱')} {tx('chooses on their phone', 'choisit sur son téléphone')}</p>
           </div>
+          <p class="purse">
+            <span>{@html ico(I.star)} {p.player.stars}</span><span>{@html ico(I.gift)} {p.player.gifts}</span>
+            {#if p.player.items.length}<span>{@html ico(p.player.items.map((k) => ITEMS[k].icon).join(' '))}</span>{/if}
+          </p>
         </div>
-        <p class="hint">{@html ico('📱')} {p.player.name} {tx('chooses on their phone', 'choisit sur son téléphone')}</p>
+      </div>
+    {:else if p.kind === 'fork'}
+      {@const who = byId(p.who)}
+      {#each untrack(roads) as r, side}
+        {@const o = p.options[r.o]}
+        <section class="road glass" class:right={side === 1} class:lit={p.index === r.o} class:off={p.index >= 0 && p.index !== r.o} style="--c:{r.o ? '#ff6ec4' : '#8fd8ff'}" in:scale={{ start: 0.94, duration: 260 }} out:fade={{ duration: 150 }}>
+          <div class="icon">{@html ico(o.icon)}</div>
+          <h2>{@html ico(o.label)}</h2>
+          {#if r.n}<p class="len">{r.n} {tx('tiles', 'cases')}</p>{/if}
+          <p class="promise">{@html ico(o.sub ?? '')}</p>
+          {#each [[tx('To win', 'À gagner'), r.good], [tx('To fear', 'À craindre'), r.bad]] as [label, kinds]}
+            {#if kinds.length}
+              <p class="len">{label}</p>
+              <div class="chips">
+                {#each kinds as k}<span class="kind" style="--k:{(k as typeof r.good[0]).color}" title={tr((k as typeof r.good[0]).name)}>{@html ico((k as typeof r.good[0]).icon)} {(k as typeof r.good[0]).n}</span>{/each}
+              </div>
+            {/if}
+          {/each}
+        </section>
+      {/each}
+      <div class="low">
+        <div class="ask pill" style="--c:{who.color}" in:scale={{ start: 0.94, duration: 260 }} out:fade={{ duration: 150 }}>
+          {@render face(who)}<b>{p.title}</b><span>{who.name} {tx('chooses on their phone', 'choisit sur son téléphone')}</span>
+        </div>
       </div>
     {:else if p.kind === 'pick'}
-      <div class="scrim light" transition:fade={{ duration: 150 }}></div>
-      <div class="pick" in:scale={{ start: 0.85, duration: 300, easing: backOut }} out:fade={{ duration: 120 }}>
-        <div class="icon sm">{@html ico(p.icon)}</div>
-        <h1>{@html ico(p.title)}</h1>
-        <p class="body">{@html md(p.body)}</p>
-        <div class="people">
-          {#each p.ids as id, i}
-            {@const q = byId(id)}
-            <div class="person" class:on={i === p.index} style="--c:{q.color}">{q.name}</div>
-          {/each}
+      <div class="low">
+        <div class="pick glass" in:scale={{ start: 0.94, duration: 260 }} out:fade={{ duration: 120 }}>
+          <div class="icon sm">{@html ico(p.icon)}</div>
+          <h1>{@html ico(p.title)}</h1>
+          <p class="body">{@html md(p.body)}</p>
+          <div class="chips">
+            {#each p.ids as id, i}
+              {@const q = byId(id)}
+              <div class="person pill" class:lit={i === p.index} class:off={p.index >= 0 && i !== p.index} style="--c:{q.color}">{@render face(q)}{q.name}</div>
+            {/each}
+          </div>
         </div>
       </div>
     {:else if p.kind === 'timer'}
       {@const left = Math.max(0, p.seconds - (now - p.start) / 1000)}
       <div class="scrim" transition:fade={{ duration: 150 }}></div>
-      <div class="timer" in:scale={{ start: 0.6, duration: 300, easing: backOut }} out:fade={{ duration: 150 }}>
-        <div class="icon">{@html ico(p.icon)}</div>
-        <h1>{@html ico(p.title)}</h1>
-        <p class="body">{@html md(p.body)}</p>
-        <div class="count">{Math.ceil(left)}</div>
-        <div class="fuse"><div style="width:{(left / p.seconds) * 100}%"></div></div>
+      <div class="middle">
+        <div class="card glass" style="--c:var(--candy)" in:scale={{ start: 0.94, duration: 260 }} out:fade={{ duration: 150 }}>
+          <div class="icon">{@html ico(p.icon)}</div>
+          <h1>{@html ico(p.title)}</h1>
+          <p class="body">{@html md(p.body)}</p>
+          <div class="count" class:hurry={left < 5}>{Math.ceil(left)}</div>
+          <div class="fuse"><div style="transform:scaleX({left / p.seconds})"></div></div>
+        </div>
       </div>
     {:else if p.kind === 'final'}
-      <div class="scrim" transition:fade={{ duration: 300 }}></div>
-      <div class="final" in:scale={{ start: 0.8, duration: 600, easing: backOut }}>
-        <p class="your">{tx('midnight · Kramptus has counted', 'minuit · Kramptus a compté')}</p>
-        {#if crews}
-          {@const teams = teamRanking(game)}
-          <h1>{teams[0].name} {tx('rule the sleigh', 'règnent sur le traîneau')}</h1>
+      {@const rows = crews
+        ? teamRanking(game).map((t) => ({ name: t.name, color: t.color, who: crew(game, t), ...teamScore(game, t) }))
+        : p.ranking.map((q) => ({ name: q.name, color: q.color, who: [q], stars: q.stars, gifts: q.gifts }))}
+      <div class="scrim" style="--t:var(--candy)" transition:fade={{ duration: 300 }}></div>
+      <div class="middle">
+        <div class="final glass" style="--c:{rows[0].color}" in:scale={{ start: 0.92, duration: 420, easing: cubicOut }}>
+          <div class="icon star">{@html ico('👑')}</div>
+          <h1>{rows[0].name} {crews ? tx('win the night', 'gagnent la soirée') : tx('wins the night', 'gagne la soirée')}</h1>
           <ol>
-            {#each teams as t, i}
-              {@const sc = teamScore(game, t)}
-              <li style="--c:{t.color}">
-                <span class="pos">{@html ico(i === 0 ? '👑' : i === teams.length - 1 ? '🪨' : i + 1)}</span>
-                <span class="nm">{t.name}</span>
-                <span class="st">{@html ico(crew(game, t).map((q) => `🍺 ${q.sips + q.shots * 3}`).join(' · '))}</span>
-                <span class="sl">{sc.stars} {@html ico(I.star)} · {sc.gifts} {@html ico(I.gift)}</span>
+            {#each rows as r, i}
+              <li class="pill" class:lit={i === 0} style="--c:{r.color}">
+                <b class="pos">{i + 1}</b>
+                <span class="mates">{#each r.who as q}{@render face(q)}{/each}</span>
+                <b class="nm">{r.name}</b>
+                <span class="st">{@html ico('🍺')} {r.who.reduce((n, q) => n + q.sips, 0)}&ensp;{@html ico('🥃')} {r.who.reduce((n, q) => n + q.shots, 0)}&ensp;{@html ico('🍻')} {r.who.reduce((n, q) => n + q.bottoms, 0)}</span>
+                <b class="sl">{@html ico(I.star)} {r.stars}</b>
+                <b class="sl">{@html ico(I.gift)} {r.gifts}</b>
               </li>
             {/each}
           </ol>
-        {:else}
-        <h1>{p.ranking[0].name} {tx('rules the sleigh', 'règne sur le traîneau')}</h1>
-        <ol>
-          {#each p.ranking as q, i}
-            <li style="--c:{q.color}">
-              <span class="pos">{@html ico(i === 0 ? '👑' : i === p.ranking.length - 1 ? '🪨' : i + 1)}</span>
-              <span class="nm">{q.name}</span>
-              <span class="st">{@html ico('🍺')} {q.sips} · {@html ico('🥃')} {q.shots} · {@html ico('🍻')} {q.bottoms}</span>
-              <span class="sl">{q.stars} {@html ico(I.star)} · {q.gifts} {@html ico(I.gift)}</span>
-            </li>
-          {/each}
-        </ol>
-        {/if}
-        <p class="hint">{tx('Click twice for a new game', 'Clique deux fois pour une nouvelle partie')}</p>
+          <p class="hint">{tx('Press Space twice for a new game', 'Deux fois Espace pour une nouvelle partie')}</p>
+        </div>
       </div>
     {:else}
       <Games panel={p} {now} />
@@ -171,57 +196,25 @@
 {/if}
 
 <style>
-  .who-strip {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 10px;
-    margin: 14px 0 0;
-    padding: 0;
-    list-style: none;
-  }
-  .who-strip li {
-    display: grid;
-    justify-items: center;
-    gap: 4px;
-    opacity: 0.45;
-    transition: opacity 0.2s;
-  }
-  .who-strip li.on {
-    opacity: 1;
-  }
-  .wf {
-    width: clamp(40px, 3vw, 58px);
-    aspect-ratio: 1;
-    border-radius: 14px;
-    overflow: hidden;
-    background: color-mix(in oklab, var(--c) 30%, var(--ink));
-    box-shadow: 0 0 0 2px color-mix(in oklab, var(--c) 60%, transparent);
-  }
-  .who-strip li.on .wf {
-    box-shadow: 0 0 0 3px var(--c);
-  }
-  .wf img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-  .who-strip b {
-    font: 800 clamp(14px, 1vw, 20px) var(--label);
-    line-height: 1;
-  }
-  .lost {
+  .middle,
+  .low {
     position: fixed;
-    z-index: 60;
-    left: 50%;
-    bottom: 24px;
-    translate: -50% 0;
-    padding: 12px 22px;
-    border-radius: 999px;
-    background: var(--blood);
-    color: #fff;
-    font: 700 clamp(14px, 1vw, 19px) var(--label);
-    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+    inset: 0;
+    z-index: 20;
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+  }
+  .low {
+    place-items: end center;
+    padding-bottom: calc(var(--u) * 2.5);
+  }
+  .scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 15;
+    background: radial-gradient(ellipse at center, color-mix(in oklab, var(--t, transparent) 22%, transparent), color-mix(in oklab, var(--ink) 62%, transparent) 75%);
+    pointer-events: none;
   }
   .flash {
     position: fixed;
@@ -236,355 +229,294 @@
       opacity: 0.2;
     }
   }
-  .scrim {
+  .lost {
+    --c: var(--blood);
     position: fixed;
-    inset: 0;
-    z-index: 15;
-    background: radial-gradient(ellipse at center, color-mix(in oklab, var(--ink) 35%, transparent), color-mix(in oklab, var(--ink) 80%, transparent));
-    pointer-events: none;
+    z-index: 60;
+    left: 50%;
+    bottom: calc(var(--u) * 1.2);
+    translate: -50% 0;
+    padding: 0.7em 1.4em;
+    font: 700 var(--fs-s) var(--label);
   }
-  .scrim.light {
-    background: radial-gradient(ellipse at center, color-mix(in oklab, var(--ink) 0%, transparent), color-mix(in oklab, var(--ink) 55%, transparent));
+
+  h1 {
+    margin: 0;
+    font: 400 var(--fs-xl) / 1 var(--display);
+    text-wrap: balance;
   }
-  .card-wrap {
-    position: fixed;
-    inset: 0;
-    display: grid;
-    place-items: center;
-    z-index: 20;
-    pointer-events: none;
-    perspective: 1400px;
+  p {
+    margin: 0;
   }
-  /* The card arrives face down and turns over. */
-  .flipper {
+  .icon {
+    font-size: calc(var(--u) * 6);
+    line-height: 1;
+    color: color-mix(in oklab, var(--c, #fff) 60%, #fff);
+  }
+  .icon.sm {
+    font-size: calc(var(--u) * 3.4);
+  }
+  /* A star bought, the winner: slow rays behind the icon. */
+  .icon.star {
     position: relative;
-    transform-style: preserve-3d;
-    animation: deal 0.75s cubic-bezier(0.16, 1, 0.3, 1) both;
+    color: #ffe08a;
   }
-  @keyframes deal {
-    from {
-      transform: translateY(60px) rotateY(180deg) rotateZ(-8deg) scale(0.7);
-    }
+  .icon.star::before {
+    content: '';
+    position: absolute;
+    inset: -70%;
+    z-index: -1;
+    background: repeating-conic-gradient(rgba(255, 224, 138, 0.42) 0 12deg, transparent 12deg 30deg);
+    -webkit-mask: radial-gradient(circle, #000 20%, transparent 70%);
+    mask: radial-gradient(circle, #000 20%, transparent 70%);
+    animation: spin 16s linear infinite;
+  }
+  @keyframes spin {
     to {
-      transform: rotateY(0) rotateZ(var(--tilt)) scale(1);
+      transform: rotate(1turn);
     }
   }
-  .card,
-  .back {
-    backface-visibility: hidden;
+  .body {
+    font: 600 calc(var(--u) * 1.75) / 1.32 var(--label);
+    text-wrap: balance;
   }
-  .back {
-    position: absolute;
-    inset: 0;
-    transform: rotateY(180deg);
-    border-radius: 28px;
-    border: 3px solid var(--t);
-    background:
-      repeating-linear-gradient(45deg, color-mix(in oklab, var(--t) 18%, transparent) 0 2px, transparent 2px 16px),
-      repeating-linear-gradient(-45deg, color-mix(in oklab, var(--t) 18%, transparent) 0 2px, transparent 2px 16px),
-      radial-gradient(circle, #2a1650, #0d0719 70%);
-    color: var(--t);
-    display: grid;
-    place-items: center;
+  .body :global(strong) {
+    color: color-mix(in oklab, var(--c) 55%, #fff);
   }
-  .sigil {
-    font-size: clamp(90px, 8vw, 170px);
-    filter: drop-shadow(0 0 30px var(--t));
+  .flavor {
+    font: 500 var(--fs-m) / 1.35 var(--ui);
+    color: var(--bone-dim);
+    text-wrap: balance;
   }
-  .corner {
-    position: absolute;
-    width: clamp(44px, 3.6vw, 70px);
-    color: var(--t);
-    pointer-events: none;
+  .sub,
+  .your,
+  .len {
+    font: 700 var(--fs-s) / 1.2 var(--label);
+    color: color-mix(in oklab, var(--c) 55%, #fff);
   }
-  .corner.tl {
-    top: 10px;
-    left: 10px;
+  .hint {
+    font: 500 var(--fs-m) / 1.3 var(--ui);
+    color: var(--bone-dim);
   }
-  .corner.tr {
-    top: 10px;
-    right: 10px;
-    transform: scaleX(-1);
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: calc(var(--u) * 0.7);
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
-  .corner.bl {
-    bottom: 10px;
-    left: 10px;
-    transform: scaleY(-1);
+  .off {
+    opacity: 0.35;
   }
-  .corner.br {
-    bottom: 10px;
-    right: 10px;
-    transform: scale(-1, -1);
-  }
+
   .card {
-    position: relative;
-    width: min(600px, 34vw);
-    min-height: min(52vh, 560px);
-    padding: clamp(28px, 2.5vw, 52px);
-    border-radius: 28px;
-    background:
-      radial-gradient(ellipse at 50% 0%, color-mix(in oklab, var(--t) 35%, transparent), transparent 60%),
-      linear-gradient(180deg, #1c1033, #0d0719);
-    border: 3px solid var(--t);
-    outline: 1px solid color-mix(in oklab, var(--t) 40%, transparent);
-    outline-offset: -14px;
-    box-shadow: 0 0 80px color-mix(in oklab, var(--t) 45%, transparent), 0 30px 80px rgba(0, 0, 0, 0.6);
     display: flex;
     flex-direction: column;
     align-items: center;
+    gap: calc(var(--u) * 1.3);
+    width: calc(var(--u) * 40);
+    max-height: 94vh;
+    padding: calc(var(--u) * 2.4) calc(var(--u) * 3);
     text-align: center;
-  }
-  .sub {
-    text-transform: uppercase;
-    letter-spacing: 0.25em;
-    font: 700 clamp(11px, 0.8vw, 15px) var(--label);
-    color: var(--t);
-    margin: 0 0 8px;
-  }
-  .icon {
-    font-size: clamp(56px, min(7vw, 12vh), 150px);
-    line-height: 1.1;
-    filter: drop-shadow(0 0 30px color-mix(in oklab, var(--t, #fff) 60%, transparent));
-    animation: bob 3s ease-in-out infinite;
-  }
-  .icon.sm {
-    font-size: clamp(56px, 4vw, 90px);
-  }
-  @keyframes bob {
-    50% {
-      transform: translateY(-8px) rotate(-3deg);
-    }
-  }
-  h1 {
-    font: 400 clamp(30px, min(3.2vw, 7vh), 72px) / 0.95 var(--display);
-    margin: 12px 0 16px;
-    color: var(--bone);
-    text-wrap: balance;
-  }
-  .flavor {
-    margin: 0 0 14px;
-    font-size: clamp(14px, 1vw, 20px);
-    font-style: italic;
-    color: var(--bone-dim);
-    text-wrap: balance;
-  }
-  .body {
-    font: 600 clamp(20px, min(1.8vw, 3.6vh), 40px) / 1.25 var(--label);
-    color: var(--bone);
-    flex: 1;
-    display: grid;
-    place-items: center;
-    text-wrap: balance;
-  }
-  .body p {
-    margin: 0;
-  }
-  .body :global(strong) {
-    color: var(--t);
-  }
-  .hint {
-    margin: 24px 0 0;
-    color: var(--bone-dim);
-    font-size: clamp(14px, 0.95vw, 18px);
-    letter-spacing: 0.15em;
-    text-transform: uppercase;
-    animation: pulse 1.6s ease-in-out infinite;
-  }
-  @keyframes pulse {
-    50% {
-      opacity: 0.4;
-    }
-  }
-  .choices {
-    display: flex;
-    gap: 14px;
-    margin-top: 28px;
-    flex-wrap: wrap;
-    justify-content: center;
   }
   .choice {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 12px 22px 12px 12px;
-    border-radius: 16px;
-    background: var(--bone);
-    color: var(--ink);
-    font: 800 clamp(18px, 1.35vw, 30px) / 1.1 var(--ui);
+    padding: 0.65em 1.4em;
+    font: 700 calc(var(--u) * 1.6) / 1.1 var(--label);
   }
-  .choice.b {
-    background: transparent;
-    color: var(--bone);
-    border: 2px solid rgba(242, 234, 214, 0.5);
+  .choice.lit {
+    --c: var(--candy);
   }
+  .who li {
+    display: grid;
+    justify-items: center;
+    gap: 0.3em;
+    opacity: 0.45;
+    transition: opacity 0.2s;
+  }
+  .who li.on {
+    opacity: 1;
+  }
+  .who .face {
+    width: calc(var(--u) * 3);
+  }
+  .who b {
+    font: 800 var(--fs-m) / 1 var(--label);
+  }
+
   .banner {
-    position: fixed;
-    left: 50%;
-    bottom: 7vh;
-    transform: translateX(-50%);
-    z-index: 20;
-    text-align: center;
-    pointer-events: none;
-  }
-  .banner .your,
-  .final .your {
-    text-transform: uppercase;
-    letter-spacing: 0.4em;
-    font-family: var(--label);
-    font-weight: 700;
-    color: var(--bone-dim);
-    margin: 0;
-    font-size: clamp(14px, 1vw, 20px);
-  }
-  .banner .who {
     display: flex;
     align-items: center;
-    gap: clamp(16px, 1.6vw, 32px);
-    justify-content: center;
-    text-align: left;
-    margin-bottom: 14px;
+    gap: calc(var(--u) * 1.6);
+    padding: calc(var(--u) * 1) calc(var(--u) * 3) calc(var(--u) * 1) calc(var(--u) * 1.2);
+    border-radius: calc(var(--u) * 6);
   }
-  .portrait {
-    width: clamp(110px, 9vw, 190px);
-    aspect-ratio: 1;
-    border-radius: 50%;
-    background: radial-gradient(circle at 50% 35%, color-mix(in oklab, var(--c) 70%, #fff 10%), color-mix(in oklab, var(--c) 30%, var(--ink)));
-    box-shadow: 0 0 0 5px var(--c), 0 0 60px var(--c);
-    animation: pop 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
-    flex-shrink: 0;
-  }
-  .portrait img {
-    width: 100%;
-    height: 100%;
-    border-radius: 50%;
-  }
-  @keyframes pop {
-    from {
-      transform: scale(0.4) rotate(-20deg);
-      opacity: 0;
-    }
+  .banner .face {
+    width: calc(var(--u) * 8.5);
   }
   .banner h1 {
-    font-size: clamp(72px, 7vw, 160px);
-    color: var(--c);
-    margin: 0;
-    text-shadow: 0 0 60px var(--c), 0 6px 0 #000;
+    margin: 0.05em 0 0.12em;
+    font-size: calc(var(--u) * 4.6);
   }
-  .pick,
-  .timer {
+  .purse {
+    display: grid;
+    gap: 0.35em;
+    margin-left: calc(var(--u) * 1.4);
+    font: 800 var(--fs-l) / 1 var(--label);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Both roads at the sides: the arrows on the board stay in view between them. */
+  .road {
     position: fixed;
-    left: 50%;
-    top: 50%;
-    transform: translate(-50%, -50%);
     z-index: 20;
-    text-align: center;
-    width: min(1100px, 60vw);
-    pointer-events: none;
-  }
-  .pick {
-    top: auto;
-    bottom: 5vh;
-    transform: translateX(-50%);
-  }
-  .pick h1 {
-    margin: 4px 0 8px;
-  }
-  .people {
+    top: 50%;
+    right: calc(50% + var(--u) * 12);
+    translate: 0 -50%;
+    width: calc(var(--u) * 17);
     display: flex;
-    gap: 12px;
-    justify-content: center;
-    flex-wrap: wrap;
-    margin-top: 24px;
+    flex-direction: column;
+    align-items: center;
+    gap: calc(var(--u) * 0.8);
+    padding: calc(var(--u) * 1.6) calc(var(--u) * 1.2);
+    text-align: center;
+    pointer-events: none;
+    transition: opacity 0.2s, transform 0.2s var(--out);
+  }
+  .road.right {
+    right: auto;
+    left: calc(50% + var(--u) * 12);
+  }
+  .road.lit {
+    --fill: 45%;
+    transform: scale(1.04);
+  }
+  .road .icon {
+    font-size: calc(var(--u) * 4);
+  }
+  .road h2 {
+    margin: 0;
+    font: 400 calc(var(--u) * 2.7) / 1.05 var(--display);
+    text-wrap: balance;
+  }
+  .promise {
+    font: 600 var(--fs-m) / 1.3 var(--ui);
+    text-wrap: balance;
+  }
+  .kind {
+    padding: 0.4em 0.7em;
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--k) 38%, transparent);
+    font: 800 var(--fs-m) / 1 var(--label);
+  }
+  .ask {
+    display: flex;
+    align-items: center;
+    gap: 0.8em;
+    padding: 0.4em 1.6em 0.4em 0.4em;
+    font: 600 var(--fs-m) var(--ui);
+  }
+  .ask .face {
+    width: calc(var(--u) * 3.4);
+  }
+  .ask b {
+    font: 400 calc(var(--u) * 2.2) / 1.1 var(--display);
+  }
+
+  .pick {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: calc(var(--u) * 0.8);
+    max-width: calc(var(--u) * 56);
+    padding: calc(var(--u) * 1.6) calc(var(--u) * 2.4);
+    text-align: center;
+  }
+  .pick .body {
+    font-size: var(--fs-m);
   }
   .person {
-    padding: 14px 26px;
-    border-radius: 16px;
-    border: 3px solid var(--c);
-    background: color-mix(in oklab, var(--ink) 85%, transparent);
-    font: 700 clamp(18px, 1.4vw, 30px) var(--label);
-    opacity: 0.55;
-    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.15s, background 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 0.6em;
+    padding: 0.35em 1.2em 0.35em 0.35em;
+    font: 700 var(--fs-m) var(--label);
+    transition: transform 0.2s var(--out), opacity 0.2s;
   }
-  .person.on {
-    opacity: 1;
-    transform: scale(1.18) translateY(-6px);
-    background: var(--c);
-    color: var(--ink);
-    box-shadow: 0 0 40px var(--c);
+  .person .face {
+    width: calc(var(--u) * 2.8);
   }
+  .person.lit {
+    transform: scale(1.12);
+  }
+
   .count {
-    font: 800 clamp(120px, 12vw, 280px) / 1 var(--label);
-    color: var(--blood);
-    text-shadow: 0 0 60px var(--blood);
+    font: 800 calc(var(--u) * 11) / 1 var(--label);
+    font-variant-numeric: tabular-nums;
+  }
+  .count.hurry {
+    color: var(--candy);
   }
   .fuse {
-    height: 14px;
-    border-radius: 7px;
-    background: rgba(242, 234, 214, 0.1);
+    align-self: stretch;
+    height: 12px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.14);
     overflow: hidden;
-    width: 60%;
-    margin: 0 auto;
   }
   .fuse div {
     height: 100%;
-    background: linear-gradient(90deg, var(--blood), var(--candy));
+    background: var(--candy);
+    transform-origin: left;
   }
+
   .final {
-    position: fixed;
-    inset: 0;
-    z-index: 20;
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
-    pointer-events: none;
+    gap: calc(var(--u) * 1.1);
+    padding: calc(var(--u) * 1.8) calc(var(--u) * 2.6);
+    text-align: center;
   }
-  .final h1 {
-    font-size: clamp(56px, 5vw, 120px);
-    color: var(--candy);
-    text-shadow: 0 0 50px var(--candy);
+  .final .icon {
+    font-size: calc(var(--u) * 3.6);
   }
   .final ol {
     list-style: none;
-    padding: 0;
     margin: 0;
+    padding: 0;
     display: grid;
-    gap: 10px;
-    width: min(900px, 55vw);
+    gap: calc(var(--u) * 0.45);
+    width: calc(var(--u) * 56);
   }
   .final li {
     display: grid;
-    grid-template-columns: 60px 1fr auto auto;
+    grid-template-columns: calc(var(--u) * 2.4) auto 1fr auto calc(var(--u) * 5) calc(var(--u) * 5.4);
     align-items: center;
-    gap: 16px;
-    padding: 14px 22px;
-    border-radius: 16px;
-    background: rgba(12, 22, 44, 0.85);
-    font-size: clamp(18px, 1.4vw, 28px);
+    gap: calc(var(--u) * 0.9);
+    padding: calc(var(--u) * 0.25) calc(var(--u) * 1.2) calc(var(--u) * 0.25) calc(var(--u) * 0.6);
+    font: 700 var(--fs-m) / 1 var(--label);
+    text-align: left;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
-  .final li:first-child {
-    transform: scale(1.06);
-    box-shadow: 0 0 40px color-mix(in oklab, var(--c) 50%, transparent);
+  .final li .face {
+    width: calc(var(--u) * 2.7);
+  }
+  .mates {
+    display: flex;
+    gap: 4px;
   }
   .pos {
-    display: grid;
-    place-items: center;
-    width: 1.9em;
-    height: 1.9em;
-    border-radius: 50%;
-    background: var(--c);
-    color: var(--ink);
-    font-size: 1.2em;
-    font-weight: 800;
-  }
-  .nm {
-    font-weight: 800;
+    text-align: center;
   }
   .st {
+    font: 600 var(--fs-s) var(--ui);
     color: var(--bone-dim);
   }
   .sl {
-    font: 800 1.4em var(--label);
-    text-align: right;
+    font-size: calc(var(--u) * 1.7);
+    font-variant-numeric: tabular-nums;
   }
 </style>
