@@ -3,15 +3,122 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
-    <meta name="theme-color" content="#08101f" />
+    <meta name="theme-color" content="#0d0716" />
     <meta name="color-scheme" content="dark" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <title>Le Traîneau de Minuit</title>
+    <meta name="format-detection" content="telephone=no" />
+    <title>La Dernière Danse</title>
+    <!-- The first screen needs nothing but this file: plain HTML, old CSS, ES5. A phone that can't run the game still
+         says so, and tells the laptop's terminal why (/api/oops). -->
+    <style>
+      body { margin: 0; background: #0d0716; color: #fff6ea; }
+      #boot { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 90; overflow: auto; padding: 24px; box-sizing: border-box; background: #0d0716; background: radial-gradient(90% 45% at 50% 0, #4a1f7a, transparent), radial-gradient(70% 40% at 100% 100%, #7a1746, transparent), #0d0716; font: 17px/1.45 -apple-system, system-ui, sans-serif; text-align: center; -webkit-user-select: text; user-select: text; }
+      #boot i { display: block; width: 44px; height: 44px; margin: 26vh auto 20px; box-sizing: border-box; border: 4px solid rgba(255, 246, 234, 0.2); border-top-color: #ffd166; border-radius: 50%; -webkit-animation: boot 0.9s linear infinite; animation: boot 0.9s linear infinite; }
+      #boot.bad i { display: none; }
+      #boot.bad { padding-top: 9vh; }
+      #boot h1 { margin: 0 auto 10px; max-width: 22em; font-size: 23px; line-height: 1.2; }
+      #boot ul { max-width: 24em; margin: 18px auto; padding: 0 0 0 20px; text-align: left; }
+      #boot li { margin: 9px 0; }
+      #boot button { margin: 6px 0 16px; padding: 15px 34px; border: 0; border-radius: 99px; background: #ffd166; color: #0d0716; font: 700 18px -apple-system, system-ui, sans-serif; }
+      #boot small { display: block; color: #cdbfd6; font-size: 12px; word-wrap: break-word; }
+      #help { display: none; }
+      #boot.bad #help { display: block; }
+      @-webkit-keyframes boot { to { -webkit-transform: rotate(360deg); } }
+      @keyframes boot { to { transform: rotate(360deg); } }
+    </style>
   </head>
   <body>
     <div id="app"></div>
+    <div id="boot" role="status">
+      <i></i>
+      <h1 id="boot-title">Connexion à la partie…</h1>
+      <div id="help">
+        <ul id="boot-list"></ul>
+        <button type="button" onclick="location.reload()" id="boot-retry">Réessayer</button>
+        <small id="boot-url"></small>
+        <small id="boot-error"></small>
+      </div>
+      <noscript>Active JavaScript dans les réglages du navigateur pour jouer. / Turn on JavaScript to play.</noscript>
+    </div>
+    <script>
+      // window.boot.done() once the game is on screen; window.boot.linked = true once the laptop answered.
+      ;(function () {
+        var fr = !/^en/i.test(navigator.language || 'fr')
+        var el = function (id) { return document.getElementById(id) }
+        var sent = 0
+        var last = ''
+        var text = function (id, s) { if (el(id)) el(id)[document.body.textContent === undefined ? 'innerText' : 'textContent'] = s }
+        if (!fr) text('boot-title', 'Connecting to the game…')
+        function report(why) {
+          if (sent++ > 5) return
+          try {
+            var x = new XMLHttpRequest()
+            x.open('POST', '/api/oops')
+            x.setRequestHeader('content-type', 'text/plain')
+            x.send(why + ' | ' + navigator.userAgent)
+          } catch (e) {}
+        }
+        function help() {
+          if (!el('boot')) return
+          var linked = window.boot.linked
+          el('boot').className = 'bad'
+          text('boot-title', linked
+            ? (fr ? 'La page a planté sur ce téléphone' : 'The page crashed on this phone')
+            : (fr ? 'Le téléphone n’arrive pas à joindre la partie' : 'This phone can’t reach the game'))
+          var tips = linked ? (fr
+            ? ['Appuie sur Réessayer.', 'Sinon, ouvre l’adresse ci-dessous dans un autre navigateur, ou sur un ordinateur.', 'Mets iOS ou Android à jour si tu peux.']
+            : ['Tap Try again.', 'If not, open the address below in another browser, or on a laptop.', 'Update iOS or Android if you can.']) : (fr
+            ? ['Même Wi-Fi que l’ordinateur du jeu, pas la 4G/5G ni le Wi-Fi « invité ».',
+               'Coupe le VPN. Sur iPhone, coupe aussi le Relais privé iCloud (Réglages → ton nom → iCloud).',
+               'iPhone : Réglages → Confidentialité et sécurité → Réseau local, active ton navigateur.',
+               'Le jeu doit être ouvert sur le grand écran.']
+            : ['Same Wi-Fi as the game’s laptop, not 4G/5G and not the “guest” Wi-Fi.',
+               'Turn off any VPN. On iPhone, also turn off iCloud Private Relay (Settings → your name → iCloud).',
+               'iPhone: Settings → Privacy & Security → Local Network, switch your browser on.',
+               'The game must be open on the big screen.'])
+          var html = ''
+          for (var i = 0; i < tips.length; i++) html += '<li>' + tips[i] + '</li>'
+          el('boot-list').innerHTML = html
+          text('boot-retry', fr ? 'Réessayer' : 'Try again')
+          text('boot-url', (fr ? 'Adresse à taper : ' : 'Address to type: ') + location.protocol + '//' + location.host + '/phone.html')
+          text('boot-error', last)
+        }
+        function oops(why) {
+          last = String(why).slice(0, 400)
+          report(last)
+          help()
+        }
+        window.boot = {
+          linked: false,
+          oops: oops,
+          done: function () {
+            clearTimeout(timer)
+            var b = el('boot')
+            if (b) b.parentNode.removeChild(b)
+          },
+        }
+        window.addEventListener('error', function (e) {
+          var t = e.target
+          if (t && t !== window && t.tagName) {
+            if (t.tagName === 'SCRIPT' || t.tagName === 'LINK') oops('cannot load ' + (t.src || t.href))
+            return
+          }
+          oops((e.message || 'error') + ' @ ' + (e.filename || '').split('/').pop() + ':' + e.lineno + ':' + e.colno + (e.error && e.error.stack ? ' ' + e.error.stack.slice(0, 200) : ''))
+        }, true)
+        window.addEventListener('unhandledrejection', function (e) {
+          var r = e.reason
+          oops((r && (r.message || r)) + (r && r.stack ? ' ' + String(r.stack).slice(0, 200) : ''))
+        })
+        // The retries go on behind this message: it goes away by itself when the game answers.
+        var timer = setTimeout(function () {
+          last = last || (window.boot.loaded ? 'no answer from the game (websocket)' : 'scripts not loaded after 9 s')
+          report(last)
+          help()
+        }, 9000)
+      })()
+    </script>
     <script type="module" src="/src/phone/main.ts"></script>
   </body>
 </html>

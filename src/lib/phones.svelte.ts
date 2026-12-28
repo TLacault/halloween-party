@@ -120,7 +120,8 @@ function viewFor(pid: string): View {
     }
   }
   const p = game.players.find((x) => x.id === pid)
-  if (!p) return { ...base, phase: 'full' }
+  // Not in this game: it may be a player whose phone died. They can take back any player who is offline.
+  if (!p) return { ...base, phase: 'full', players: game.players.filter((x) => !phones.online[x.id]).map(face) }
   const t = teamOf(game, p.id)
   const d = current()
   const s = teamScore(game, t)
@@ -201,7 +202,7 @@ export function installPhones() {
   connect()
   fetch('/api/lan')
     .then((r) => r.json())
-    .then(({ ip }) => (phones.url = `http://${ip}:${location.port || 80}/phone.html`))
+    .then(({ ip, url }) => (phones.url = url ? `${url.replace(/\/$/, '')}/phone.html` : `http://${ip}:${location.port || 80}/phone.html`))
     .catch(() => (phones.url = `${location.origin}/phone.html`))
   onButton((b) => {
     if (b !== 'A') return

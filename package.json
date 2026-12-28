@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
+    "party": "vite build && vite preview --host 0.0.0.0",
     "build": "vite build",
     "check": "svelte-check",
     "test": "node --experimental-strip-types src/lib/rules.test.ts && node --experimental-strip-types src/arena/sim.test.ts && node scripts/icons.mjs"

@@ -17,7 +17,8 @@ export function splitCard(s: string, hasChoice: boolean) {
   const flavor: string[] = []
   const action: string[] = []
   for (const l of lines)
-    for (const sent of l.split(/(?<=[.!?…])\s+/).filter(Boolean)) (sent.includes('**') ? action : flavor).push(sent)
+    for (const sent of l.replace(/([.!?…])\s+/g, '$1\n').split('\n').filter(Boolean)) // no lookbehind: older iPhones refuse the whole file
+      (sent.includes('**') ? action : flavor).push(sent)
   // A card that is all flavour keeps it as the action.
   return action.length ? { flavor: flavor.join(' '), action: action.join(' ') } : { flavor: '', action: flavor.join(' ') }
 }
