@@ -9,6 +9,7 @@
   import { teamRanking, teamScore, crew } from '../lib/rules'
   import { ITEMS } from '../lib/content'
   import Games from './Games.svelte'
+  import Poll from './Poll.svelte'
   import { portraits } from '../scene/portraits.svelte'
   import { phones, waitingOn } from '../lib/phones.svelte'
 
@@ -131,6 +132,8 @@
         <div class="count">{Math.ceil(left)}</div>
         <div class="fuse"><div style="width:{(left / p.seconds) * 100}%"></div></div>
       </div>
+    {:else if p.kind === 'poll'}
+      <Poll panel={p} {now} />
     {:else if p.kind === 'final'}
       <div class="scrim" transition:fade={{ duration: 300 }}></div>
       <div class="final" in:scale={{ start: 0.8, duration: 600, easing: backOut }}>

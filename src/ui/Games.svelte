@@ -1,13 +1,12 @@
 <script lang="ts">
   import { ico } from '../lib/icons'
-  import { HW } from '../lib/theme'
   import { scale, fade } from 'svelte/transition'
   import { backOut } from 'svelte/easing'
   import type { Panel } from '../lib/state.svelte'
   import { byId } from '../lib/state.svelte'
   import { flip } from 'svelte/animate'
   import { seeded } from '../scene/models'
-  import { tx } from '../lib/settings.svelte'
+  import { tr, tx } from '../lib/settings.svelte'
   import { md } from './md'
   import { portraits } from '../scene/portraits.svelte'
 
@@ -48,7 +47,7 @@
     {:else}
       <div class="skull" style="--heat:{heat}; animation-duration:{Math.max(0.05, 0.5 - heat * 0.45)}s">{@html ico('💣')}</div>
     {/if}
-    {#key holder.id}<div class="holder" style="--c:{holder.color}" in:scale={{ start: 1.4, duration: 220 }}>{holder.name}</div>{/key}
+    {#key holder.id}<div class="holder glass" style="--c:{holder.color}" in:scale={{ start: 1.4, duration: 220 }}>{holder.name}</div>{/key}
   </div>
 {:else if p.kind === 'bats'}
   {#if p.reveal}
@@ -64,7 +63,7 @@
         {#if t > 0 && t < 1}
           <span
             class="bat"
-            style="left:{(b.fromLeft ? t : 1 - t) * 110 - 5}vw; top:{b.y0 + (b.y1 - b.y0) * t + Math.sin(t * 12 + b.wob) * 4}vh; font-size:{b.size}px; transform:scaleX({b.fromLeft ? -1 : 1})">{@html ico('🦌')}</span>
+            style="left:{(b.fromLeft ? t : 1 - t) * 110 - 5}vw; top:{b.y0 + (b.y1 - b.y0) * t + Math.sin(t * 12 + b.wob) * 4}vh; font-size:{b.size}px; transform:scaleX({b.fromLeft ? -1 : 1})">{@html ico(tr('🦌'))}</span>
         {/if}
       {/each}
     </div>
@@ -73,7 +72,7 @@
   <!-- The object itself is 3D on the altar: only the label and the result here. -->
   <div class="rng-top" in:fade={{ duration: 200 }}>{@html ico(p.title || p.who)}</div>
   {#if p.done}
-    <div class="rng-out" in:scale={{ start: 1.4, duration: 280, easing: backOut }}>{@html ico(p.outcome)}</div>
+    <div class="rng-out glass" in:scale={{ start: 1.4, duration: 280, easing: backOut }}>{@html ico(p.outcome)}</div>
   {/if}
 {:else if p.kind === 'hits'}
   <div class="game hits" in:scale={{ start: 0.85, duration: 280, easing: backOut }} out:fade={{ duration: 150 }}>
@@ -82,7 +81,7 @@
     {/if}
     {#each p.items as h, i}
       {@const q = byId(h.pid)}
-      <div class="hit {h.tone}" style="--c:{q.color}; animation-delay:{i * 90}ms">
+      <div class="hit pill {h.tone}" style="--c:{q.color}; animation-delay:{i * 90}ms">
         <span class="hface">{#if portraits[q.avatar]}<img src={portraits[q.avatar]} alt="" />{/if}</span>
         <span class="hname">{q.name}</span>
         <span class="hwhat"><i>{@html ico(h.icon)}</i>{@html ico(h.text)}</span>
@@ -96,7 +95,7 @@
     <p class="mbody">{@html md(p.body)}</p>
     <ol class="options" class:grid={p.options.length > 6}>
       {#each p.options as o, i}
-        <li class:on={i === p.index} class:off={o.off}>
+        <li class="glass" class:on={i === p.index} class:off={o.off}>
           <span class="oi">{@html ico(o.icon)}</span>
           <span class="ol">{@html ico(o.label)}{#if o.sub}<small>{@html ico(o.sub)}</small>{/if}</span>
         </li>
@@ -118,11 +117,11 @@
       <ol class="lanes" class:many={p.rows.length > 6}>
         {#each rows as r (r.pid)}
           {@const q = byId(r.pid)}
-          <li class="lane" class:done={r.done} style="--c:{q.color}" animate:flip={{ duration: 400 }}>
+          <li class="lane glass" class:done={r.done} style="--c:{q.color}" animate:flip={{ duration: 400 }}>
             <span class="lrank">{@html ico(p.done ? (r.rank === 1 ? '🥇' : r.rank === 2 ? '🥈' : r.rank === 3 ? '🥉' : r.rank) : '')}</span>
             <span class="hface">{#if portraits[q.avatar]}<img src={portraits[q.avatar]} alt="" />{/if}</span>
             <span class="lname">{q.name}</span>
-            <span class="lbar"><i style="transform:scaleX({r.progress / top})"></i></span>
+            <span class="lbar"><i style="transform:scaleX({Math.max(0, r.progress / top)})"></i></span>
             <span class="lval">{@html ico(r.label || (r.done ? '' : '…'))}</span>
           </li>
         {/each}
@@ -138,9 +137,6 @@
     z-index: 15;
     background: radial-gradient(ellipse at center, color-mix(in oklab, var(--ink) 40%, transparent), color-mix(in oklab, var(--ink) 85%, transparent));
     pointer-events: none;
-  }
-  .scrim.dark {
-    background: #000;
   }
   .game {
     position: fixed;
@@ -171,72 +167,6 @@
     text-transform: uppercase;
     font-size: clamp(14px, 1vw, 20px);
   }
-  .pend {
-    width: min(720px, 45vw);
-    overflow: visible;
-  }
-  .score {
-    font: 800 clamp(70px, 6vw, 140px) / 1 var(--label);
-    color: var(--slime);
-  }
-  .results {
-    display: flex;
-    gap: 24px;
-    margin-top: 16px;
-    font-size: clamp(18px, 1.3vw, 26px);
-    color: var(--bone-dim);
-  }
-  .wait {
-    font-size: clamp(24px, 2vw, 40px);
-    color: #555;
-    animation: pulse 1.2s ease-in-out infinite;
-  }
-  @keyframes pulse {
-    50% {
-      opacity: 0.3;
-    }
-  }
-  .ghost {
-    font-size: clamp(200px, 22vw, 480px);
-    line-height: 1;
-    filter: drop-shadow(0 0 80px #bfe8ff);
-  }
-  .now {
-    color: var(--slime);
-  }
-  .bad {
-    color: var(--blood);
-  }
-  .candles {
-    display: flex;
-    gap: clamp(80px, 10vw, 220px);
-    margin: 20px 0;
-  }
-  .candle {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
-  }
-  .bell {
-    font-size: clamp(110px, 9vw, 200px);
-    line-height: 1;
-    opacity: 0.35;
-    filter: grayscale(0.6);
-    transform-origin: 50% 10%;
-    transition: opacity 0.08s, transform 0.12s, filter 0.12s;
-  }
-  .dots {
-    display: flex;
-    gap: 10px;
-    margin-top: 20px;
-  }
-  .dots span {
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
-    border: 2px solid var(--bone-dim);
-  }
   .cat {
     color: var(--slime);
     max-width: 60vw;
@@ -261,12 +191,9 @@
   .holder {
     margin-top: 12px;
     padding: 14px 36px;
-    border-radius: 18px;
-    background: var(--c);
-    color: var(--ink);
+    --fill: 70%;
     font: 800 clamp(32px, 2.8vw, 64px) / 1 var(--label);
     text-transform: uppercase;
-    box-shadow: 0 0 50px var(--c);
   }
   .bats {
     position: fixed;
@@ -283,62 +210,6 @@
     font: 800 clamp(150px, 15vw, 340px) / 1 var(--label);
     color: var(--candy);
     text-shadow: 0 0 80px var(--candy);
-  }
-  .graves {
-    display: flex;
-    gap: 60px;
-    margin: 20px 0;
-  }
-  .stone {
-    width: clamp(180px, 13vw, 280px);
-    aspect-ratio: 0.75;
-    border-radius: 14px;
-    background:
-      linear-gradient(90deg, transparent 43%, #ffc531 43% 57%, transparent 57%),
-      linear-gradient(180deg, transparent 30%, #ffc531 30% 42%, transparent 42%),
-      linear-gradient(180deg, #e01e3c, #8c0f24);
-    border: 4px solid #ffdf7a;
-    text-shadow: 0 4px 0 rgba(0, 0, 0, 0.5);
-    display: grid;
-    place-items: center;
-    font: 800 clamp(70px, 6vw, 140px) / 1 var(--label);
-    color: var(--bone);
-    box-shadow: inset 0 -20px 40px rgba(0, 0, 0, 0.4);
-  }
-  .stone.next {
-    background:
-      linear-gradient(90deg, transparent 43%, #f2ead6 43% 57%, transparent 57%),
-      linear-gradient(180deg, transparent 30%, #f2ead6 30% 42%, transparent 42%),
-      linear-gradient(180deg, #1fbf5f, #0d6b33);
-  }
-  .stone.right {
-    border-color: var(--slime);
-    color: var(--slime);
-    box-shadow: 0 0 50px var(--slime);
-  }
-  .stone.wrong {
-    border-color: var(--blood);
-    color: var(--blood);
-    box-shadow: 0 0 50px var(--blood);
-  }
-  .choices {
-    display: flex;
-    gap: 14px;
-  }
-  .choice {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 12px 22px 12px 12px;
-    border-radius: 16px;
-    background: var(--bone);
-    color: var(--ink);
-    font: 800 clamp(18px, 1.35vw, 30px) / 1.1 var(--ui);
-  }
-  .choice.b {
-    background: transparent;
-    color: var(--bone);
-    border: 2px solid rgba(242, 234, 214, 0.5);
   }
   /* ─── randomizers (the objects are 3D) ─── */
   .rules {
@@ -369,13 +240,11 @@
     align-items: center;
     gap: 12px;
     padding: 8px 14px 8px 8px;
-    border-radius: 16px;
-    background: color-mix(in oklab, var(--c) 14%, rgba(8, 16, 31, 0.7));
-    box-shadow: inset 4px 0 0 var(--c);
+    --fill: 24%;
     font: 700 clamp(15px, 1.15vw, 22px) var(--label);
   }
   .lane.done {
-    background: color-mix(in oklab, var(--c) 26%, rgba(8, 16, 31, 0.8));
+    --fill: 46%;
   }
   .lrank {
     text-align: center;
@@ -389,7 +258,7 @@
   .lbar {
     height: 14px;
     border-radius: 999px;
-    background: rgba(242, 234, 214, 0.08);
+    background: rgba(255, 255, 255, 0.12);
     overflow: hidden;
   }
   .lbar i {
@@ -425,12 +294,10 @@
     translate: -50% 0;
     z-index: 20;
     padding: 18px 40px;
-    border-radius: 22px;
-    background: var(--bone);
-    color: var(--ink);
+    --c: var(--candy);
+    --fill: 62%;
     font: 800 clamp(30px, 2.6vw, 56px) / 1.1 var(--label);
     white-space: nowrap;
-    box-shadow: 0 0 60px rgba(255, 197, 49, 0.55), 0 20px 40px rgba(0, 0, 0, 0.5);
     pointer-events: none;
   }
   /* ─── what just happened ─── */
@@ -455,9 +322,7 @@
     align-items: center;
     gap: 22px;
     padding: 12px 34px 12px 12px;
-    border-radius: 999px;
-    background: color-mix(in oklab, var(--ink) 92%, transparent);
-    box-shadow: 0 0 0 3px var(--c), 0 16px 40px rgba(0, 0, 0, 0.5);
+    --fill: 40%;
     animation: slam 0.42s cubic-bezier(0.2, 1.6, 0.4, 1) both;
   }
   @keyframes slam {
@@ -497,8 +362,8 @@
     font-style: normal;
   }
   .hit.drink .hwhat {
-    background: #ffc531;
-    box-shadow: 0 0 40px rgba(255, 197, 49, 0.7);
+    background: var(--candy);
+    box-shadow: 0 0 40px color-mix(in oklab, var(--candy) 70%, transparent);
     animation: wobble 0.9s ease-in-out 0.4s 2;
   }
   .hit.loss .hwhat {
@@ -509,7 +374,7 @@
     background: var(--slime);
   }
   .hit.block .hwhat {
-    background: #5cc8ff;
+    background: var(--ecto);
   }
   @keyframes wobble {
     25% {
@@ -518,19 +383,6 @@
     75% {
       transform: rotate(4deg) scale(1.06);
     }
-  }
-  .ptxt {
-    margin: 10px 0 0;
-    font: 700 clamp(18px, 1.3vw, 28px) var(--label);
-    text-transform: uppercase;
-    letter-spacing: 0.25em;
-    color: var(--bone-dim);
-  }
-  .pname {
-    color: var(--c);
-    margin: 0 0 10px;
-    font-size: clamp(80px, 8vw, 180px);
-    text-shadow: 0 0 60px var(--c), 0 6px 0 #000;
   }
   /* ─── menu ─── */
   .menu {
@@ -567,18 +419,13 @@
     align-items: center;
     gap: 16px;
     padding: 14px 20px;
-    border-radius: 18px;
-    background: rgba(12, 22, 44, 0.85);
-    border: 2px solid rgba(242, 234, 214, 0.15);
     text-align: left;
-    transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), background 0.15s, border-color 0.15s;
+    transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.15s;
   }
   .options li.on {
     transform: scale(1.04);
-    background: var(--bone);
-    color: var(--ink);
-    border-color: var(--candy);
-    box-shadow: 0 0 40px rgba(255, 197, 49, 0.45);
+    --c: var(--candy);
+    --fill: 70%;
   }
   .options li.off {
     opacity: 0.35;
@@ -596,80 +443,4 @@
     opacity: 0.75;
   }
   /* ─── minigames ─── */
-  .present {
-    font-size: clamp(160px, 14vw, 300px);
-    line-height: 1;
-    filter: drop-shadow(0 0 calc(var(--w) * 70px) #ffc531);
-  }
-  .big.sm {
-    font-size: clamp(90px, 8vw, 180px);
-  }
-  .fuse {
-    width: min(700px, 50vw);
-    height: 14px;
-    margin-top: 16px;
-    border-radius: 99px;
-    background: rgba(242, 234, 214, 0.15);
-    overflow: hidden;
-  }
-  .track {
-    position: relative;
-    width: min(1100px, 70vw);
-    height: clamp(120px, 10vw, 200px);
-    border-bottom: 6px dashed rgba(242, 234, 214, 0.4);
-    margin-bottom: 10px;
-  }
-  .deer {
-    position: absolute;
-    bottom: 0;
-    font-size: clamp(90px, 8vw, 170px);
-    line-height: 1;
-    transform: scaleX(-1);
-    transition: left 0.12s ease-out;
-  }
-  .deer.slip {
-    animation: trip 0.45s ease-out;
-  }
-  @keyframes trip {
-    40% {
-      transform: scaleX(-1) rotate(-50deg) translateY(10px);
-    }
-  }
-  .flag {
-    position: absolute;
-    right: -10px;
-    bottom: 0;
-    font-size: clamp(50px, 4vw, 90px);
-  }
-  .keys {
-    display: flex;
-    gap: 30px;
-  }
-  .clockface {
-    position: relative;
-    display: grid;
-    place-items: center;
-    min-width: 6ch;
-    padding: 20px 50px;
-    border-radius: 28px;
-    background: #0e0a16;
-    border: 4px solid rgba(242, 234, 214, 0.25);
-    font: 800 clamp(100px, 10vw, 220px) / 1 var(--label);
-    font-variant-numeric: tabular-nums;
-    color: #ff5a5a;
-    text-shadow: 0 0 40px rgba(255, 60, 60, 0.6);
-  }
-  .clockface > span {
-    grid-area: 1 / 1;
-  }
-  .clockface.hit {
-    border-color: var(--slime);
-    color: var(--slime);
-    text-shadow: 0 0 60px var(--slime);
-  }
-  .delta {
-    font: 800 clamp(30px, 2.6vw, 56px) var(--label);
-    color: var(--candy);
-    margin: 14px 0 0;
-  }
 </style>
