@@ -56,11 +56,6 @@
     } else if (scene.diceZoom) {
       wantLook.set(ALTAR[0], 0.3, ALTAR[2])
       wantPos.set(ALTAR[0], 6.5, ALTAR[2] + 6.5)
-    } else if (scene.look) {
-      // The tutorial points at something.
-      const { at, dist } = scene.look
-      wantLook.set(...at)
-      wantPos.set(at[0], at[1] + dist * 0.72, at[2] + dist * 0.69)
     } else if (ui.panel?.kind === 'final' && DISCO) {
       wantLook.set(0, 2, 0)
       wantPos.set(Math.sin(t * 0.25) * 2.5, 2.6, 12.5)

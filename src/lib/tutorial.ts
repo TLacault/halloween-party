@@ -20,8 +20,8 @@ function steps(): Step[] {
     {
       title: ['The goal', 'Le but'], at: ALTAR, dist: 34,
       body: [
-        `Most **stars** at the end wins. If it's a tie, **gifts** decide. Last place goes bottoms up.${crews() ? ` Tonight's crews: ${teams}.` : ''}`,
-        `Le plus d'**étoiles** à la fin gagne. En cas d'égalité, on compte les **cadeaux**. La dernière place boit cul sec.${crews() ? ` Les équipes du soir : ${teams}.` : ''}`,
+        `Most **stars** at the end wins. If it's a tie, **gifts** decide. Last place goes bottoms up.` + (crews() ? ` Tonight's crews: ${teams}.` : ''),
+        `Le plus d'**étoiles** à la fin gagne. En cas d'égalité, on compte les **cadeaux**. La dernière place boit cul sec.` + (crews() ? ` Les équipes du soir : ${teams}.` : ''),
       ],
     },
     {
