@@ -31,7 +31,8 @@ It comes in three worlds, picked on the setup screen: **The Last Dance** (*La De
 ```bash
 pnpm install
 pnpm dev            # http://localhost:5173 on the TV (F11); phones join through the QR code on the setup screen
-pnpm test           # the pure game rules
+pnpm party         # party night: the built game, faster to load on phones, same address
+pnpm test           # game rules, 3D game rules, icons, New Year wording
 ```
 
 **Spotify** (optional) goes through a local proxy (`~/Documents/brain/_web`, `pnpm dev`, port 3000; set `BRAIN_PORT` if it's elsewhere). Open Spotify on the PC first so there's an active device. The game shows what's playing and switches playlists on events. Without the proxy the game runs the same, just without music integration.
