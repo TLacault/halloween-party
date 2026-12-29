@@ -5,15 +5,15 @@ import { tr as t } from './settings.svelte'
 
 const PUNCH: Card[] = [
   {
-    title: ['Moonwalk', 'Moonwalk'], icon: '🕺', tone: 'party', text: ['**Moonwalk to the nearest wall.** The table is the jury.', '**Fais le moonwalk jusqu\'au mur le plus proche.** La table est le jury.'],
-    choice: [['Smooth: hand out 4', 'Ça glisse : distribue 4'], ['Not at all: drink 4', 'Pas du tout : bois 4']], run: (c, b) => (b === 'A' ? c.handOut(4) : c.drink(c.me, 4)),
+    title: ['TikTok Dance', 'Danse TikTok'], icon: '📱', tone: 'party', text: ['**Ten seconds of a TikTok dance,** no music. The table is the jury.', '**Dix secondes d\'une danse TikTok,** sans musique. La table est le jury.'],
+    choice: [['Viral: hand out 4', 'Viral : distribue 4'], ['Zero views: drink 4', 'Zéro vue : bois 4']], run: (c, b) => (b === 'A' ? c.handOut(4) : c.drink(c.me, 4)),
   },
   {
     title: ['Air Guitar', 'Air guitar'], icon: '🎸', tone: 'party', text: ['**Ten seconds of solo**, on your knees if needed.\nStanding ovation: +5 gifts. Boos: drink 3.', '**Dix secondes de solo**, à genoux s\'il le faut.\nOvation : +5 cadeaux. Sifflets : bois 3.'],
     choice: [['Ovation', 'Ovation'], ['Boos', 'Sifflets']], run: (c, b) => (b === 'A' ? c.gifts(c.me, 5) : c.drink(c.me, 3)),
   },
   {
-    title: ['The DJ Takes Requests', 'Le DJ prend les demandes'], icon: '🎧', tone: 'party', text: ['One after the other, **name an \'80s song.** No repeats, no "wait, wait". The first to dry up drinks 4.', 'Chacun son tour, **cite une chanson des années 80.** Pas deux fois la même, pas de « attends, attends ». Le premier à sec boit 4.'],
+    title: ['The DJ Takes Requests', 'Le DJ prend les demandes'], icon: '🎧', tone: 'party', text: ['One after the other, **name a song from the 2020s.** No repeats, no "wait, wait". The first to dry up drinks 4.', 'Chacun son tour, **cite une chanson sortie depuis 2020.** Pas deux fois la même, pas de « attends, attends ». Le premier à sec boit 4.'],
     run: async (c) => c.drink(await c.pick(t(['The DJ Takes Requests', 'Le DJ prend les demandes']), t(['Who dried up?', 'Qui est à sec ?']), '🎧'), 4),
   },
   {
@@ -21,9 +21,9 @@ const PUNCH: Card[] = [
     choice: [['Zero! +3 gifts each', 'Zéro ! +3 cadeaux chacun'], ['Lost: 2 sips each', 'Perdu : 2 gorgées chacun']], run: (c, b) => (b === 'A' ? c.gifts(c.game.players, 3) : c.drink(c.game.players, 2)),
   },
   {
-    title: ['The Slow', 'Le quart d\'heure américain'], icon: '💿', tone: 'good', text: ['The lights go down and it\'s your call. **Pick someone: you both drink 2 and get 4 gifts.**', 'La lumière baisse et c\'est toi qui invites. **Choisis quelqu\'un : vous buvez 2 gorgées et gagnez 4 cadeaux chacun.**'],
+    title: ['The Slow', 'Le slow'], icon: '💿', tone: 'good', text: ['The lights go down and it\'s your call. **Pick someone: you both drink 2 and get 4 gifts.**', 'La lumière baisse et c\'est toi qui invites. **Choisis quelqu\'un : vous buvez 2 gorgées et gagnez 4 cadeaux chacun.**'],
     run: async (c) => {
-      const p = await c.pick(t(['The Slow', 'Le quart d\'heure américain']), t(['Who do you invite?', 'Qui invites-tu ?']), '💿', [c.me.id])
+      const p = await c.pick(t(['The Slow', 'Le slow']), t(['Who do you invite?', 'Qui invites-tu ?']), '💿', [c.me.id])
       c.drink([c.me, p], 2)
       c.gifts([c.me, p], 4)
     },
@@ -40,7 +40,7 @@ const KRAMPUS: Card[] = [
     run: async (c) => ((await c.d20(t(['On the list?', 'Sur la liste ?']))) >= 11 ? c.give(c.me, rand(['glove', 'bell', 'compass', 'stocking', 'cracker'] as const)) : c.drink(c.me, 3)),
   },
   {
-    title: ['Flash Mob', 'Flash mob'], icon: '💃', tone: 'party', text: ['**Strike a disco pose. Everyone copies it.** The last one gives you 4 gifts.', '**Prends une pose disco. Tout le monde t\'imite.** Le dernier te donne 4 cadeaux.'],
+    title: ['Flash Mob', 'Flash mob'], icon: '💃', tone: 'party', text: ['**Strike a pose. Everyone copies it.** The last one gives you 4 gifts.', '**Prends la pose. Tout le monde t\'imite.** Le dernier te donne 4 cadeaux.'],
     run: async (c) => c.steal(await c.pick(t(['Flash Mob', 'Flash mob']), t(['Who was last?', 'Qui était dernier ?']), '💃', [c.me.id]), c.me, 4),
   },
   { title: ['One More Song!', 'Une autre ! Une autre !'], icon: '🔁', tone: 'party', text: ['Nobody wants to go home. **The car rolls 2 more tiles** and everyone drinks 1.', 'Personne ne veut rentrer. **Le bolide avance encore de 2 cases** et tout le monde boit 1.'], run: (c) => { c.drink(c.game.players, 1); return c.move(2) } },
@@ -50,7 +50,7 @@ const KRAMPUS: Card[] = [
 export function applyDisco() {
   C.PUNCH.push(...PUNCH)
   C.KRAMPUS.push(...KRAMPUS)
-  C.CATEGORIES.push(['Dance floor pickup lines', 'Phrases de drague en boîte'], ['Things in a disco', 'Choses dans une boîte de nuit'], ['Hairstyles', 'Coupes de cheveux'], ['One-hit wonders', 'Chanteurs d\'un seul tube'])
+  C.CATEGORIES.push(['Dance floor pickup lines', 'Phrases de drague en boîte'], ['Things in a disco', 'Choses dans une boîte de nuit'], ['Hairstyles', 'Coupes de cheveux'], ['TikTok trends', 'Trends TikTok'])
   C.MINIGAMES.mash.icon = '🍾'
   C.MINIGAMES.bells.icon = '💡'
 }

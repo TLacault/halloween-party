@@ -75,7 +75,8 @@
     <div class="rng-out glass" in:scale={{ start: 1.4, duration: 280, easing: backOut }}>{@html ico(p.outcome)}</div>
   {/if}
 {:else if p.kind === 'hits'}
-  <div class="glass game hits" in:scale={{ start: 0.85, duration: 280, easing: backOut }} out:fade={{ duration: 150 }}>
+  <!-- The toasts are glass already: only a long list under a title gets a frame. -->
+  <div class="game hits" class:glass={p.title && p.items.length > 2} in:scale={{ start: 0.85, duration: 280, easing: backOut }} out:fade={{ duration: 150 }}>
     {#if p.title}
       <div class="htitle">{#if p.icon}<span>{@html ico(p.icon)}</span>{/if}{@html ico(p.title)}</div>
     {/if}

@@ -18,7 +18,7 @@ export function setTheme(t: Theme) {
 }
 
 export const THEMES: { id: Theme; icon: string; name: [string, string] }[] = [
-  { id: 'disco', icon: '🪩', name: ['New Year 80s', 'Nouvel An 80'] },
+  { id: 'disco', icon: '🪩', name: ['New Year', 'Nouvel An'] },
   { id: 'xmas', icon: '🎄', name: ['Christmas', 'Noël'] },
   { id: 'halloween', icon: '🎃', name: ['Halloween', 'Halloween'] },
 ]
