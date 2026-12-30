@@ -167,8 +167,8 @@ const wheel = (ps: Player[]) =>
 
 /** Sealed by nobody: every bid is on screen. The highest bid nobody else made buys the star, and only that one pays. No prize on top: it returns no ranking. */
 async function auction(ps: Player[]) {
-  // Around STAR_PRICE, the price in the street.
-  const bids = [0, 5, 10, 15, 20, 25]
+  // Around STAR_PRICE, the price in the street: half of it at best.
+  const bids = [0, 10, 15, 20, 25, 30]
   if (!ps.some((p) => p.gifts >= bids[1])) {
     drink(ps, 1)
     await flush(tx('Everybody is broke: no sale', 'Tout le monde est à sec : pas de vente'), '🔨')
