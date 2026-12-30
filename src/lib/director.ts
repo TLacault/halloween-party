@@ -659,7 +659,7 @@ const EVENTS: Record<string, Event | (() => Promise<unknown>)> = {
   dilemma,
   raffle,
   cannon: {
-    icon: '🎉', title: ['Confetti Cannon', 'Canon à confettis'], text: ['The player in **last place** lands **right in front of a star**, with 5 gifts.', 'La personne **dernière au classement** atterrit **juste devant une étoile**, avec 5 cadeaux.'],
+    icon: '🎉', title: ['Confetti Cannon', 'Canon à confettis'], text: ['The player in **last place** lands **right in front of a star**, with 5 gifts.', 'La **dernière personne** du classement atterrit **juste devant une étoile**, avec 5 cadeaux.'],
     run() {
       const last = ranking(game.players).at(-1)!
       vehicle(last).pos = PREV[nextStar(game, vehicle(last).pos)]

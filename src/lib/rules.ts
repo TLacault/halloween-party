@@ -77,7 +77,7 @@ export type ZoneId = 'disco' | 'bar' | 'arcade' | 'casino' | 'roller' | 'rooftop
 export const ZONE_INFO: Record<ZoneId, { icon: string; name: [string, string]; text: [string, string]; color: string }> = {
   disco: { icon: '🪩', name: ['The Dancefloor', 'Le Dancefloor'], text: ['Rhythm and party games', 'Rythme et jeux de groupe'], color: '#ff3ea5' },
   bar: { icon: '🍾', name: ['The Champagne Bar', 'Le Bar à champagne'], text: ['Where the glasses fill up', 'Là où les verres se remplissent'], color: '#ffc531' },
-  arcade: { icon: '🕹️', name: ['The Arcade', "La Salle d'arcade"], text: ['3D games, everyone at once', 'Jeux 3D, tout le monde en même temps'], color: '#00e5ff' },
+  arcade: { icon: '🕹️', name: ['The Arcade', "La Salle d'arcade"], text: ['3D games, everyone at once', 'Des jeux 3D, tous en même temps'], color: '#00e5ff' },
   casino: { icon: '🎰', name: ['The Casino', 'Le Casino'], text: ['Bets, cards and jackpots', 'Paris, cartes et jackpots'], color: '#ff2d3f' },
   roller: { icon: '🛼', name: ['The Roller Rink', 'La Piste de roller'], text: ['Duels and races', 'Duels et courses'], color: '#a35cff' },
   rooftop: { icon: '🎆', name: ['The Rooftop', 'Le Rooftop'], text: ['Fireworks and big bets', "Feux d'artifice et gros paris"], color: '#3d7bff' },
@@ -101,11 +101,11 @@ const MAPS: Record<'classic' | 'disco', BoardMap> = {
     zones: ['disco', 'bar', 'arcade', 'casino', 'roller', 'rooftop'],
     stars: 4,
     quests: [
-      { id: 'vip', from: 5, to: 13, letters: 'CJCACJ', icon: '🎟️', name: ['The VIP Lane', "L'Allée VIP"], text: ['Presents and jackpots, but the bouncer wants a tip.', 'Cadeaux et jackpots, mais le videur veut un pourboire.'] },
-      { id: 'backstage', from: 17, to: 26, letters: 'TCXTCJT', icon: '🎭', name: ['Backstage', 'Les Coulisses'], text: ['Traps to spring on everyone else.', 'Des pièges à déclencher sur les autres.'] },
-      { id: 'secret', from: 29, to: 38, letters: 'ACADACA', icon: '👾', name: ['The Secret Level', 'Le Niveau secret'], text: ['Game after game, winners get paid.', 'Jeu sur jeu, les gagnants sont payés.'] },
-      { id: 'alley', from: 42, to: 51, letters: 'XCJXTCJ', icon: '🌃', name: ['The Back Alley', 'La Ruelle'], text: ['Double or nothing. Your whole ride takes the risk.', 'Quitte ou double. Tout ton véhicule prend le risque.'] },
-      { id: 'express', from: 55, to: 67, letters: 'DCBDCB', icon: '⚡', name: ['The Express Lane', 'La Voie express'], text: ['A short cut, straight to the rooftop.', 'Un raccourci, direct vers le rooftop.'] },
+      { id: 'vip', from: 5, to: 13, letters: 'CJCACJ', icon: '🎟️', name: ['The VIP Lane', "L'Allée VIP"], text: ['Presents, jackpots, and a cheaper star at the end. The bouncer wants a tip.', 'Des cadeaux, des jackpots et une étoile en promo au bout. Le videur veut un pourboire.'] },
+      { id: 'backstage', from: 17, to: 26, letters: 'TCXTCJT', icon: '🎭', name: ['Backstage', 'Les Coulisses'], text: ['Full of traps, but for the others.', 'Plein de pièges, mais pour les autres.'] },
+      { id: 'secret', from: 29, to: 38, letters: 'ACADACA', icon: '👾', name: ['The Secret Level', 'Le Niveau secret'], text: ['One game after another, with gifts to win.', 'Des jeux à la chaîne, avec des cadeaux à gagner.'] },
+      { id: 'alley', from: 42, to: 51, letters: 'XCJXTCJ', icon: '🌃', name: ['The Back Alley', 'La Ruelle'], text: ['Double your gifts at the end, or lose half.', 'Au bout, tu doubles tes cadeaux ou tu en perds la moitié.'] },
+      { id: 'express', from: 55, to: 67, letters: 'DCBDCB', icon: '⚡', name: ['The Express Lane', 'La Voie express'], text: ['A short cut, straight to the rooftop.', 'Un raccourci direct vers le rooftop.'] },
     ],
   },
 }

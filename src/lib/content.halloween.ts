@@ -22,11 +22,11 @@ const PUNCH: Card[] = [
   },
   {
     title: ['Waterfall of Blood', 'Cascade de sang'], icon: '🌊', tone: 'party',
-    text: ['Everyone starts drinking with you. **Nobody stops until the person before them stops.** You start, you stop first.', 'Tout le monde boit en même temps que toi. **Personne ne s\'arrête avant que la personne d\'avant s\'arrête.** Tu commences, tu t\'arrêtes en premier.'],
+    text: ['Everyone starts drinking with you. **Nobody stops until the person before them stops.** You start, you stop first.', 'Tout le monde boit en même temps que toi. **Chacun s\'arrête quand la personne d\'avant s\'arrête.** C\'est toi qui commences, et toi qui t\'arrêtes en premier.'],
     run: (c) => c.drink(c.game.players, 'waterfall'),
   },
   {
-    title: ['Vampire Bite', 'Morsure de vampire'], icon: '🧛', tone: 'scary', text: ['Pick a neck. **They drink 3 sips, you steal 3 candies.**', 'Choisis un cou. **Il boit 3 gorgées, tu lui voles 3 bonbons.**'],
+    title: ['Vampire Bite', 'Morsure de vampire'], icon: '🧛', tone: 'scary', text: ['Pick a neck. **They drink 3 sips, you steal 3 candies.**', 'Choisis un cou. **Sa victime boit 3 gorgées et tu lui voles 3 bonbons.**'],
     run: async (c) => {
       const p = await c.pick(t(['Vampire Bite', 'Morsure de vampire']), t(['Whose neck?', 'Quel cou ?']), '🧛', [c.me.id])
       c.drink(p, 3)
@@ -43,15 +43,15 @@ const PUNCH: Card[] = [
   },
   { title: ['Social Hour of the Dead', 'L\'apéro des morts'], icon: '🍻', tone: 'party', text: ['The dead raise a glass. **Everyone drinks 2 sips.**', 'Les morts lèvent leur verre. **Tout le monde boit 2 gorgées.**'], run: (c) => c.drink(c.game.players, 2) },
   {
-    title: ['Drink Until the Candle Dies', 'Bois jusqu\'à ce que la bougie s\'éteigne'], icon: '🕯️', tone: 'bad', text: ['Drink **non-stop** until the candle burns out.', 'Bois **sans t\'arrêter** jusqu\'à ce que la bougie s\'éteigne.'],
+    title: ['Drink Until the Candle Dies', 'La bougie brûle'], icon: '🕯️', tone: 'bad', text: ['Drink **non-stop** until the candle burns out.', 'Bois **sans t\'arrêter** tant que la bougie brûle.'],
     run: async (c) => (await c.timer(t(['Drink!', 'Bois !']), t([`${c.me.name}, don't stop`, `${c.me.name}, t'arrête pas`]), '🕯️', randInt(3, 7)), c.drink(c.me, 4)),
   },
   {
-    title: ['Pour One for the Rich', 'Une tournée pour le riche'], icon: '💀', tone: 'neutral', text: ['The player with the **most candies** drinks 3 sips. Being rich is a curse.', 'Le joueur avec **le plus de bonbons** boit 3 gorgées. La richesse est une malédiction.'],
+    title: ['Pour One for the Rich', 'La rançon de la richesse'], icon: '💀', tone: 'neutral', text: ['The player with the **most candies** drinks 3 sips. Being rich is a curse.', 'La personne qui a **le plus de bonbons** boit 3 gorgées. L\'argent, ça donne soif.'],
     run: (c) => c.drink([...c.game.players].sort((a, b) => b.gifts - a.gifts)[0], 3),
   },
   {
-    title: ['Tax the Living', 'Impôt sur les vivants'], icon: '⚖️', tone: 'good', text: ['Everyone with **more candies than you** drinks 2 sips.', 'Tous ceux qui ont **plus de bonbons que toi** boivent 2 gorgées.'],
+    title: ['Tax the Living', 'Impôt sur les vivants'], icon: '⚖️', tone: 'good', text: ['Everyone with **more candies than you** drinks 2 sips.', 'Plus riche que toi ? **2 gorgées** pour toutes ces personnes.'],
     run: (c) => c.drink(c.others.filter((p) => p.gifts > c.me.gifts), 2),
   },
   {
@@ -60,18 +60,18 @@ const PUNCH: Card[] = [
   },
   { title: ['Thirsty Neighbours', 'Voisins assoiffés'], icon: '🏚️', tone: 'bad', text: ['**You and the players on both sides of you** drink 2 sips.', '**Toi et tes deux voisins** buvez 2 gorgées.'], run: (c) => c.drink([c.me, ...neighbours(c)], 2) },
   {
-    title: ['Coffin Roulette', 'Roulette des cercueils'], icon: '⚰️', tone: 'scary', text: ['Two coffins. One holds **+6 candies**, the other a **shot**. Choose.', 'Deux cercueils. L\'un cache **+6 bonbons**, l\'autre un **shot**. Choisis.'],
+    title: ['Coffin Roulette', 'Roulette des cercueils'], icon: '⚰️', tone: 'scary', text: ['Two coffins. One holds **+6 candies**, the other a **shot**. Choose.', 'Deux cercueils : **6 bonbons** dans l\'un, un **shot** dans l\'autre. Choisis.'],
     choice: [['Left coffin', 'Cercueil de gauche'], ['Right coffin', 'Cercueil de droite']],
     run: async (c) => {
       if (Math.random() < 0.5) return c.announce({ title: t(['Candy!', 'Bonbons !']), body: t(['+6 candies. The coffin was kind.', '+6 bonbons. Le cercueil a été gentil.']), icon: '🍬', tone: 'good' }).then(() => c.gifts(c.me, 6))
       c.scare()
-      await c.announce({ title: t(['A hand grabs you', 'Une main t\'attrape']), body: t(['Take your **shot**.', 'Prends ton **shot**.']), icon: '🖐️', tone: 'scary' })
+      await c.announce({ title: t(['A hand grabs you', 'Une main t\'attrape']), body: t(['Take your **shot**.', 'Elle tient un **shot**. Il est pour toi.']), icon: '🖐️', tone: 'scary' })
       c.drink(c.me, 'shot')
     },
   },
   {
-    title: ['Last Hand Up', 'Le dernier levé'], icon: '✋', tone: 'party', text: ['**Everyone raise your glass NOW.** The last person to do it drinks 3 sips.', '**Tout le monde lève son verre MAINTENANT.** Le dernier boit 3 gorgées.'],
-    run: async (c) => c.drink(await c.pick(t(['Last Hand Up', 'Le dernier levé']), t(['Who was last?', 'Qui était le dernier ?']), '✋'), 3),
+    title: ['Last Hand Up', 'Haut les verres'], icon: '✋', tone: 'party', text: ['**Everyone raise your glass NOW.** The last person to do it drinks 3 sips.', '**Tout le monde lève son verre MAINTENANT.** Qui traîne boit 3 gorgées.'],
+    run: async (c) => c.drink(await c.pick(t(['Last Hand Up', 'Haut les verres']), t(['Who was last?', 'Qui a traîné ?']), '✋'), 3),
   },
   {
     title: ['Bottoms Up, Mortal', 'Cul sec, mortel'], icon: '🍺', tone: 'bad', text: ['The Undertaker demands it. **Finish your drink.**\nOr pay 10 candies to buy your way out.', 'Le Fossoyeur l\'exige. **Finis ton verre.**\nOu paie 10 bonbons pour t\'en sortir.'],
@@ -79,27 +79,27 @@ const PUNCH: Card[] = [
   },
   {
     title: ['Two Truths and a Shot', 'Deux vérités et un shot'], icon: '🤥', tone: 'party',
-    text: ['Say 2 truths and 1 lie about yourself. The table votes. **If they find the lie, you drink 3. If not, they all drink 2.**', 'Dis 2 vérités et 1 mensonge sur toi. La table vote. **S\'ils trouvent le mensonge, tu bois 3. Sinon, ils boivent tous 2.**'],
-    choice: [['They found it', 'Ils ont trouvé'], ['They got fooled', 'Ils se sont fait avoir']], run: (c, b) => (b === 'A' ? c.drink(c.me, 3) : c.drink(c.others, 2)),
+    text: ['Say 2 truths and 1 lie about yourself. The table votes. **If they find the lie, you drink 3. If not, they all drink 2.**', 'Dis 2 vérités et 1 mensonge sur toi. La table vote. **Si elle trouve le mensonge, tu bois 3. Sinon, tout le monde boit 2.**'],
+    choice: [['They found it', 'Trouvé'], ['They got fooled', 'Raté']], run: (c, b) => (b === 'A' ? c.drink(c.me, 3) : c.drink(c.others, 2)),
   },
 ]
 
 const CATEGORIES: [string, string][] = [
-  ['Horror movies', 'Films d\'horreur'], ['Horror movie villains', 'Méchants de films d\'horreur'], ['Things in a graveyard', 'Choses dans un cimetière'],
+  ['Horror movies', 'Films d\'horreur'], ['Horror movie villains', 'Méchants de films d\'horreur'], ['Things in a graveyard', 'Trucs dans un cimetière'],
   ['Halloween costumes', 'Déguisements d\'Halloween'], ['Cocktails', 'Cocktails'], ['Words that rhyme with "tomb"', 'Mots qui riment avec « tombe »'],
   ['Pokémon', 'Pokémon'], ['Footballers', 'Footballeurs'], ['Rappers', 'Rappeurs'], ['Netflix series', 'Séries Netflix'], ['Disney villains', 'Méchants Disney'],
-  ['Beer brands', 'Marques de bière'], ['Excuses for being late', 'Excuses pour être en retard'], ['Things in a witch\'s kitchen', 'Choses dans la cuisine d\'une sorcière'],
+  ['Beer brands', 'Marques de bière'], ['Excuses for being late', 'Excuses pour être en retard'], ['Things in a witch\'s kitchen', 'Trucs dans la cuisine d\'une sorcière'],
   ['Words starting with Z', 'Mots qui commencent par Z'], ['Ways to die in a horror movie', 'Façons de mourir dans un film d\'horreur'], ['Video games', 'Jeux vidéo'],
-  ['Car brands', 'Marques de voiture'], ['Things that are orange', 'Choses orange'], ['Fast-food chains', 'Chaînes de fast-food'], ['Countries in Europe', 'Pays d\'Europe'],
+  ['Car brands', 'Marques de voiture'], ['Things that are orange', 'Trucs orange'], ['Fast-food chains', 'Chaînes de fast-food'], ['Countries in Europe', 'Pays d\'Europe'],
   ['Cheeses', 'Fromages'], ['Dating app red flags', 'Red flags sur Tinder'], ['Board games', 'Jeux de société'], ['French singers', 'Chanteurs français'],
 ]
 
 // ─── Moods, minigames ───────────────────────────────────────────────────────
 const EVENT_INTRO: Partial<typeof C.EVENT_INTRO> = {
   mulled: ['The Blood Moon rises. Every sip counts double.', 'La Lune de Sang se lève. Chaque gorgée compte double.'],
-  blizzard: ['The fog rolls in. You can\'t see a thing.', 'Le brouillard tombe. On n\'y voit plus rien.'],
-  aurora: ['The will-o\'-the-wisps dance. The dead want to party.', 'Les feux follets dansent. Les morts veulent faire la fête.'],
-  fever: ['It is the witching hour. Every candy is worth double. This is the end.', 'C\'est l\'heure des sorcières. Chaque bonbon vaut double. C\'est la fin.'],
+  blizzard: ['The fog rolls in. Grab your phones, this will be quick.', 'Le brouillard tombe. Prenez vos téléphones, ça va aller vite.'],
+  aurora: ['The will-o\'-the-wisps dance. The dead want to party.', 'Les feux follets dansent. 3 bonbons et 2 gorgées pour tout le monde.'],
+  fever: ['It is the witching hour. Every candy is worth double. This is the end.', 'C\'est l\'heure des sorcières. Dernier tour : chaque bonbon compte double.'],
 }
 
 const MINIGAMES: Record<Minigame, { icon: string; title: Tx; text: Tx }> = {

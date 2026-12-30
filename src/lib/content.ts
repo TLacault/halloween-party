@@ -417,12 +417,12 @@ export const NEVER: [string, string][] = [
 ]
 
 export const CATEGORIES: [string, string][] = [
-  ['Christmas songs', 'Chansons de Noël'], ['Christmas movies', 'Films de Noël'], ['Things on a Christmas tree', 'Choses sur un sapin'],
+  ['Christmas songs', 'Chansons de Noël'], ['Christmas movies', 'Films de Noël'], ['Things on a Christmas tree', 'Trucs sur un sapin'],
   ['Things you eat at Christmas', 'Plats de Noël'], ['Cocktails', 'Cocktails'], ['Ski resorts', 'Stations de ski'],
   ['Pokémon', 'Pokémon'], ['Footballers', 'Footballeurs'], ['Rappers', 'Rappeurs'], ['Netflix series', 'Séries Netflix'], ['Disney movies', 'Films Disney'],
-  ['Beer brands', 'Marques de bière'], ['Bad presents', 'Cadeaux nuls'], ['Things in Santa\'s sack', 'Choses dans la hotte du Père Noël'],
-  ['Words starting with N', 'Mots qui commencent par N'], ['Things that are cold', 'Choses froides'], ['Video games', 'Jeux vidéo'],
-  ['Car brands', 'Marques de voiture'], ['Things that are red', 'Choses rouges'], ['Fast-food chains', 'Chaînes de fast-food'], ['Countries in Europe', 'Pays d\'Europe'],
+  ['Beer brands', 'Marques de bière'], ['Bad presents', 'Cadeaux nuls'], ['Things in Santa\'s sack', 'Trucs dans la hotte du Père Noël'],
+  ['Words starting with N', 'Mots qui commencent par N'], ['Things that are cold', 'Trucs froides'], ['Video games', 'Jeux vidéo'],
+  ['Car brands', 'Marques de voiture'], ['Things that are red', 'Trucs rouges'], ['Fast-food chains', 'Chaînes de fast-food'], ['Countries in Europe', 'Pays d\'Europe'],
   ['Cheeses', 'Fromages'], ['Red flags on a date', 'Red flags en date'], ['Board games', 'Jeux de société'], ['French singers', 'Chanteurs et chanteuses français'],
   ['Chocolate brands', 'Marques de chocolat'], ['Winter sports', 'Sports d\'hiver'], ['Apps on your phone', 'Applis sur ton téléphone'], ['Excuses for being late', 'Excuses pour un retard'],
 ]
