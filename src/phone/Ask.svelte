@@ -1,7 +1,7 @@
 <script lang="ts">
   // One question from the game. Answers sit low, under the thumb. On a laptop: 1-9 pick, Enter or Space is the main button.
   import { untrack } from 'svelte'
-  import type { Face, Prompt, View } from '../lib/protocol'
+  import type { Prompt, View } from '../lib/protocol'
   import { tx } from '../lib/settings.svelte'
   import { ico } from '../lib/icons'
   import { md } from '../ui/md'
@@ -15,7 +15,6 @@
 
   let { q, v, answer }: { q: Exclude<Prompt, { kind: 'game' }>; v: View; answer: (value: number | string) => void } = $props()
 
-  const pic = (f?: Face) => f && link.portraits[f.avatar]
   const face = (id: string) => v.players?.find((p) => p.id === id)
   const TINTS = ['--ecto', '--blood', '--candy', '--hex', '--slime']
   const tint = (i: number) => `--c:var(${TINTS[i % TINTS.length]})`
@@ -40,6 +39,14 @@
   // What the game says wins, but a tap lights up at once.
   const mine = $derived(out ? -1 : picked >= 0 ? picked : (v.poll?.picks[v.me?.id ?? ''] ?? -1))
   const voters = (i: number) => (v.players ?? []).filter((p) => (p.id === v.me?.id ? mine === i : v.poll?.picks[p.id] === i))
+  const total = $derived(v.players?.length || 1)
+  /** "Lou, Sam +3": who picked it, me first. */
+  function names(i: number) {
+    const all = voters(i).sort((a, b) => +(b.id === v.me?.id) - +(a.id === v.me?.id)).map((p) => (p.id === v.me?.id ? tx('You', 'Toi') : p.name))
+    return all.slice(0, 3).join(', ') + (all.length > 3 ? ` +${all.length - 3}` : '')
+  }
+  /** One option per player: their characters on a grid. */
+  const cast = $derived(q.kind === 'poll' && q.options.every((o) => o.pid))
   function vote(i: number) {
     if (early() || out || mine === i) return
     picked = i
@@ -88,17 +95,22 @@
 <svelte:window onkeydown={key} />
 
 {#snippet hint(i: number)}{#if i < 10}<kbd>{(i + 1) % 10}</kbd>{/if}{/snippet}
+{#snippet body(id: string | undefined, label: string)}
+  {@const f = face(id ?? '')}
+  {#if f && link.portraits[f.avatar]}<img src={link.portraits[f.avatar]} alt="" />{:else}<i></i>{/if}<b>{f?.name ?? label}</b>
+{/snippet}
 
-<div class="sheet" class:urgent={q.kind === 'ok' && q.urgent} class:out bind:this={root}>
+<div class="sheet" class:urgent={q.kind === 'ok' && q.urgent} bind:this={root}>
   {#if q.kind === 'pad'}
     <Pad {q} id={q.id} />
   {:else}
+    {#if q.kind === 'poll'}<div class="bar"><i style="animation-duration:{q.ms}ms"></i></div>{/if}
     <div class="ask">
       {#if q.icon}<div class="aicon">{@html ico(q.icon)}</div>{/if}
       <h1>{@html ico(q.title)}</h1>
       {#if q.body}<p class="body">{@html md(q.body)}</p>
-      {:else if q.kind === 'ok'}<p class="body tv"><Tv size={18} /> {tx("It's on the big screen", 'Tout est sur le grand écran')}</p>{/if}
-      {#if out}<p class="pill spect"><Eye size={16} /> {tx("You're out, enjoy the show", 'Hors jeu, profite du spectacle')}</p>{/if}
+      {:else if q.kind === 'ok'}<p class="body tv"><Tv size={18} /> {tx("It's all on the big screen", "Tout est à l'écran")}</p>{/if}
+      {#if out}<p class="spect"><Eye size={16} /> {tx("You're out, enjoy the show", "T'es hors jeu, profite du spectacle")}</p>{/if}
     </div>
 
     {#if q.kind === 'ok'}
@@ -120,34 +132,35 @@
         </section>
       {/each}
     {:else if q.kind === 'player'}
-      <div class="options people" class:many={q.ids.length === 3 || q.ids.length > 4}>
-        {#each q.ids as id, i}
-          {@const f = face(id)}
-          {#if f}
-            <button class="glass opt person" style="--c:{f.color}" data-opt onclick={() => say(id)}>
-              <span class="pp">{#if pic(f)}<img src={pic(f)} alt="" />{/if}</span>
-              <b>{f.name}</b>
-              {@render hint(i)}
-            </button>
-          {/if}
+      <div class="people" class:few={q.ids.length < 5} class:one={q.ids.length === 1}>
+        {#each q.ids.filter(face) as id, i}
+          <button class="person" style="--c:{face(id)?.color}" data-opt onclick={() => say(id)}>{@render body(id, '')}{@render hint(i)}</button>
+        {/each}
+      </div>
+    {:else if q.kind === 'poll' && cast}
+      <div class="people poll" class:few={q.options.length < 5}>
+        {#each q.options as o, i}
+          {@const n = voters(i).length}
+          <button class="person opt-p" class:lit={mine === i} style="--c:{face(o.pid ?? '')?.color ?? 'var(--candy)'}" disabled={o.off || out} data-opt aria-pressed={mine === i} onclick={() => vote(i)}>
+            {@render body(o.pid, o.label)}{#if n}<span class="count" aria-label={tx(`${n} votes`, `${n} votes`)}>{n}</span>{/if}
+          </button>
         {/each}
       </div>
     {:else if q.kind === 'poll'}
-      <div class="bar"><i style="animation-duration:{q.ms}ms"></i></div>
-      <div class="options poll" class:grid={q.grid || q.options.length > 5}>
+      <div class="options poll" class:grid={q.options.length > 5} class:duo={q.options.length < 3}>
         {#each q.options as o, i}
+          {@const n = voters(i).length}
           <button class="glass opt" class:lit={mine === i} style={tint(i)} disabled={o.off || out} data-opt aria-pressed={mine === i} onclick={() => vote(i)}>
+            <i class="share" style="transform:scaleX({n / total})"></i>
             {#if o.icon}<span class="oi">{@html ico(o.icon)}</span>{/if}
-            <span class="ol"><b>{@html ico(o.label)}</b>{#if o.sub}<small>{@html ico(o.sub)}</small>{/if}</span>
-            <span class="voters">
-              {#each voters(i) as f (f.id)}<span class="pp sm" style="--c:{f.color}" title={f.name}>{#if pic(f)}<img src={pic(f)} alt={f.name} />{:else}{f.name[0]}{/if}</span>{/each}
-            </span>
+            <span class="ol"><b>{@html ico(o.label)}</b>{#if o.sub}<small>{@html ico(o.sub)}</small>{/if}{#if q.options.length <= 5}<small class="voters">{names(i)}</small>{/if}</span>
+            {#if n}<span class="n">{n}</span>{/if}
             {@render hint(i)}
           </button>
         {/each}
       </div>
     {:else if q.kind === 'number'}
-      <div class="num" class:empty={!num}>{num || '?'}</div>
+      <div class="num" class:empty={!num} aria-live="polite">{num || `${q.min} – ${q.max}`}</div>
       <div class="keypad" class:few>
         {#each few ? Array.from({ length: q.max - q.min + 1 }, (_, k) => String(q.kind === 'number' ? q.min + k : k)) : ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '<'] as d}
           {#if d === '<'}<button class="glass opt" aria-label={tx('Delete', 'Effacer')} onclick={() => (num = num.slice(0, -1))}><Delete size={24} /></button>
@@ -155,7 +168,7 @@
           {:else}<span></span>{/if}
         {/each}
       </div>
-      <button class="btn main big" data-main disabled={!okNum} onclick={() => okNum && say(Number(num))}><Send size={22} /> <span>{tx('Send', 'Envoyer')}</span> <kbd>{tx('Enter', 'Entrée')}</kbd></button>
+      <button class="btn main big" data-main disabled={!okNum} onclick={() => okNum && say(Number(num))}><Send size={20} /> <span>{tx('Send', 'Envoyer')}</span> <kbd>{tx('Enter', 'Entrée')}</kbd></button>
     {/if}
   {/if}
 </div>
@@ -165,20 +178,20 @@
     position: relative;
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 12px;
     height: 100%;
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: none;
-    padding: calc(84px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px));
+    padding: 16px calc(16px + env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px));
   }
   .urgent {
+    background: var(--blood);
     animation: throb 0.5s ease-in-out infinite alternate;
-    background: radial-gradient(circle at 50% 35%, transparent, color-mix(in oklab, var(--blood) 70%, transparent));
   }
   @keyframes throb {
-    from {
-      opacity: 0.86;
+    to {
+      background: color-mix(in srgb, var(--blood) 45%, transparent);
     }
   }
   .ask {
@@ -186,22 +199,25 @@
     text-align: center;
   }
   .aicon {
-    margin-bottom: 8px;
-    font-size: 58px;
+    margin-bottom: 10px;
+    font-size: 44px;
     line-height: 1;
     color: var(--candy);
-    filter: drop-shadow(0 0 18px color-mix(in oklab, var(--candy) 55%, transparent));
+  }
+  .urgent .aicon {
+    color: inherit;
   }
   h1 {
     margin: 0;
-    font: 800 25px/1.15 var(--label);
+    font: 800 25px/1.18 var(--label);
+    letter-spacing: -0.02em;
     text-wrap: balance;
     overflow-wrap: anywhere;
   }
   h2 {
-    margin: 0 4px 8px;
-    font: 700 15px var(--label);
-    color: var(--bone);
+    margin: 0 0 6px;
+    font: 600 14px var(--ui);
+    color: var(--bone-dim);
   }
   .body {
     margin: 10px auto 0;
@@ -209,7 +225,8 @@
     font-size: 17px;
     line-height: 1.42;
   }
-  .tv {
+  .tv,
+  .spect {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -217,31 +234,25 @@
     color: var(--bone-dim);
   }
   .spect {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
     margin: 12px 0 0;
-    padding: 9px 16px;
-    font: 600 14px var(--label);
+    font: 600 15px var(--ui);
+    color: var(--candy);
   }
   .big {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 12px;
     flex: none;
-    min-height: 76px;
-    font-size: 21px;
+    min-height: 64px;
+    font-size: 20px;
   }
   .urgent .big {
-    --c: var(--blood);
-    min-height: 130px;
-    font-size: 26px;
+    --c: var(--bone);
+    min-height: 34vh;
+    border-radius: var(--r-l);
+    font: 800 30px var(--label);
   }
 
   .options {
     display: grid;
-    gap: 10px;
+    gap: 8px;
   }
   .options.grid {
     grid-template-columns: 1fr 1fr;
@@ -249,51 +260,60 @@
   .options.many {
     grid-template-columns: repeat(3, 1fr);
   }
+  /* Repeated many times over a blurred backdrop already: no blur of its own, old phones thank us. */
   .opt {
+    --dim: 66%;
+    --fill: 9%;
     position: relative;
     display: flex;
     align-items: center;
     gap: 14px;
     min-width: 0;
-    min-height: 66px;
-    padding: 12px 16px;
-    border-radius: 22px;
-    --fill: 26%;
+    min-height: 60px;
+    padding: 10px 14px;
+    overflow: hidden;
+    border-color: rgba(255, 255, 255, 0.14);
+    border-radius: var(--r-m);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
     text-align: left;
-    transition: transform 0.12s cubic-bezier(0.23, 1, 0.32, 1), filter 0.12s;
+    transition: transform 0.12s var(--out);
   }
   .opt:active:not(:disabled) {
-    transform: scale(0.97);
-    filter: brightness(1.35);
+    transform: scale(0.98);
+    --fill: 34%;
   }
   .opt:disabled {
-    opacity: 0.38;
-    filter: saturate(0.3);
+    opacity: 0.45;
     cursor: default;
   }
   .opt.lit {
-    --fill: 72%;
+    --fill: 30%;
+    border-color: var(--c);
+    box-shadow: inset 0 0 0 1px var(--c);
   }
   .oi {
+    position: relative;
     flex: none;
-    font-size: 30px;
+    font-size: 26px;
     line-height: 1;
-    color: color-mix(in oklab, var(--c) 55%, #fff);
+    color: var(--c);
   }
   .ol {
+    position: relative;
     display: grid;
-    gap: 3px;
+    gap: 2px;
     min-width: 0;
   }
-  .ol b,
-  .person b {
-    font: 700 17px/1.2 var(--label);
+  .ol b {
+    font: 600 17px/1.25 var(--ui);
     overflow-wrap: anywhere;
   }
   .ol small {
     font-size: 14px;
-    line-height: 1.3;
-    color: color-mix(in oklab, var(--bone) 82%, transparent);
+    line-height: 1.35;
+    color: var(--bone-dim);
   }
   .grid .opt {
     flex-direction: column;
@@ -302,103 +322,85 @@
     text-align: center;
   }
   .many .opt {
-    min-height: 58px;
+    min-height: 56px;
     padding: 8px 6px;
   }
   .cards .opt {
-    min-height: 186px;
-    padding: 16px 10px;
-    --fill: 40%;
+    min-height: 150px;
+    padding: 14px 10px;
   }
   .cards .oi {
-    font-size: 62px;
-    filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.35));
+    font-size: 48px;
+  }
+  .cards .ol b {
+    font: 700 18px/1.2 var(--label);
   }
 
-  .people {
-    grid-template-columns: 1fr 1fr;
-  }
-  .person {
-    flex-direction: column;
+  .people.one {
+    grid-template-columns: minmax(0, 180px);
     justify-content: center;
-    gap: 6px;
-    padding: 10px 6px 12px;
-    --fill: 40%;
-  }
-  .person b {
-    font-size: 15px;
-    text-align: center;
-  }
-  .many.people b {
-    max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    font: 700 16px/1.2 var(--ui);
-  }
-  .pp {
-    display: grid;
-    place-items: center;
-    flex: none;
-    width: 84px;
-    height: 84px;
-    border-radius: 50%;
-    overflow: hidden;
-    background: color-mix(in oklab, var(--c) 45%, var(--ink));
-  }
-  .many .pp {
-    width: 64px;
-    height: 64px;
-  }
-  .pp img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
   }
 
-  .poll {
-    flex: 0 1 auto;
+  /* How many went for it: the row fills up, the names are underneath. */
+  .share {
+    position: absolute;
+    inset: 0;
+    background: var(--c);
+    opacity: 0.22;
+    transform-origin: left;
+    transition: transform 0.3s var(--out);
   }
   .poll .opt {
-    min-height: 78px;
+    min-height: 74px;
+  }
+  .duo .opt {
+    min-height: 104px;
+  }
+  .grid.poll .opt {
+    min-height: 68px;
   }
   .voters {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
+    min-height: 1.35em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .n {
+    position: relative;
     margin-left: auto;
-    padding-left: 9px;
-    max-width: 45%;
+    font: 700 22px var(--label);
+    font-variant-numeric: tabular-nums;
   }
-  .grid .voters {
-    justify-content: center;
-    max-width: none;
-    margin: 0;
-    min-height: 34px;
+  .grid .n {
+    position: absolute;
+    top: 6px;
+    right: 10px;
+    font-size: 16px;
   }
-  .pp.sm {
-    width: 34px;
-    height: 34px;
-    margin-left: -9px;
-    border: 2px solid var(--c);
-    font: 800 14px var(--label);
-    animation: pop 0.22s cubic-bezier(0.23, 1, 0.32, 1);
-  }
-  @keyframes pop {
-    from {
-      transform: scale(0.6);
-      opacity: 0;
-    }
+  .count {
+    position: absolute;
+    z-index: 2;
+    top: 0;
+    right: 2px;
+    min-width: 24px;
+    padding: 0 6px;
+    border-radius: 6px;
+    background: var(--bone);
+    color: var(--ink);
+    font: 700 14px/24px var(--ui);
+    font-variant-numeric: tabular-nums;
   }
 
   .num {
     margin: 0 auto;
     text-align: center;
-    font: 800 72px/1 var(--label);
+    font: 800 60px/1 var(--label);
     font-variant-numeric: tabular-nums;
-    color: var(--candy);
   }
   .num.empty {
-    opacity: 0.35;
+    font-size: 26px;
+    line-height: 60px;
+    color: var(--bone-dim);
   }
   .keypad {
     display: grid;
@@ -410,74 +412,70 @@
   }
   .keypad .opt {
     justify-content: center;
-    min-height: 54px;
+    min-height: 56px;
     padding: 0;
-    font: 800 24px var(--label);
+    font: 600 24px var(--ui);
     font-variant-numeric: tabular-nums;
   }
   .opt kbd {
-    position: absolute;
-    top: 10px;
-    right: 10px;
-  }
-  .opt:not(.person, .cards *, .grid *) kbd {
-    position: static;
+    position: relative;
     order: -1;
+  }
+  .grid .opt kbd,
+  .person kbd {
+    position: absolute;
+    z-index: 2;
+    top: 8px;
+    left: 8px;
   }
 
   @media (max-height: 700px) {
     .sheet {
       gap: 10px;
+      padding-top: 12px;
     }
     .aicon {
-      font-size: 42px;
+      margin-bottom: 6px;
+      font-size: 34px;
     }
     h1 {
-      font-size: 22px;
+      font-size: 21px;
+    }
+    .body {
+      margin-top: 6px;
+      font-size: 16px;
     }
     .cards .opt {
-      min-height: 150px;
+      min-height: 124px;
     }
     .num {
-      font-size: 54px;
+      font-size: 48px;
     }
     .keypad .opt {
-      min-height: 48px;
+      min-height: 50px;
     }
   }
-  /* On its side: the ball and the big icon make way. */
+  /* On its side: the big icon makes way. */
   @media (max-height: 480px) {
-    .sheet {
-      padding-top: calc(16px + env(safe-area-inset-top, 0px));
-    }
     .aicon {
       display: none;
     }
-    .options.cards {
-      grid-template-columns: repeat(2, 1fr);
-    }
     .cards .opt {
-      min-height: 96px;
-    }
-    .cards .oi {
-      font-size: 34px;
+      min-height: 90px;
     }
   }
   @media (min-width: 820px) and (min-height: 500px) {
     .sheet {
-      padding: 32px;
+      padding: 28px;
     }
     .sheet > :global(*) {
       width: 100%;
-      max-width: 640px;
+      max-width: 620px;
       margin-left: auto;
       margin-right: auto;
     }
-    .options.people {
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-    }
     h1 {
-      font-size: 32px;
+      font-size: 30px;
     }
   }
 </style>
