@@ -142,6 +142,10 @@
   border-radius: 2px;
   background: color-mix(in oklab, var(--c) 86%, white);
 }
+/* Pale colours need some ink on the light plate. */
+.inv .who::before {
+  background: color-mix(in oklab, var(--c) 74%, var(--ink));
+}
 /* A player's character, cut out: no frame, no backdrop. */
 .face {
   flex: none;

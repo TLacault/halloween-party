@@ -13,7 +13,7 @@
   /** Slot i of n along the front arc, left to right as seen from the camera. The arc widens as the crowd grows. */
   function slot(i: number, n: number): [number, number, number] {
     // A crowd stands in two staggered rows: the back one, further away, spreads wider so both line up on screen.
-    if (crowd) return [(i / (n - 1) - 0.5) * Math.min(9, n * 1.05) * (i % 2 ? 1.15 : 1), 0.1, CENTER[1] + (i % 2 ? 0 : 2.4)]
+    if (crowd) return [(i / (n - 1) - 0.5) * Math.min(DISCO ? 8.7 : 7.6, n * 1.05) * (i % 2 ? 1.15 : 1), 0.1, CENTER[1] + (i % 2 ? 0 : 2.4)]
     const R = Math.max(3.7, n * 0.48)
     const span = Math.min(Math.PI * 0.86, (1.55 / R) * (n - 1) + 0.0001)
     const a = Math.PI / 2 + span / 2 - (n === 1 ? span / 2 : (i / (n - 1)) * span)
@@ -31,7 +31,7 @@
 </script>
 
 {#each lobby.players as entry, i (entry.key)}
-  <LobbyPawn {entry} {crowd} above={crowd && i % 2 === 1} position={slot(i, slots)} />
+  <LobbyPawn {entry} {crowd} above={crowd && i % 2 === 1} low={slots > 13 && i % 4 > 1} position={slot(i, slots)} />
 {/each}
 
 {#if lobby.players.length < MAX_PLAYERS}

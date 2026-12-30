@@ -158,7 +158,7 @@
       <button class="btn" onclick={() => (menu.open = true)}>{@html ico('⚙')} {tx('Settings', 'Réglages')}</button>
       <button class="btn" onclick={() => (settings.lang = settings.lang === 'fr' ? 'en' : 'fr')}>{settings.lang === 'fr' ? 'English' : 'Français'}</button>
     </div>
-    <p class="admin">{tx('Run the game from a phone:', 'Pour lancer la partie depuis un téléphone :')} <span>{address[0]}<wbr />{address[1]?.replace('phone', 'admin')}</span></p>
+    <p class="admin">{tx('Run the game from a phone:', 'Pour lancer la partie depuis un téléphone\u00a0:')} <span>{address[0]}<wbr />{address[1]?.replace('phone', 'admin')}</span></p>
   </aside>
 
   <div class="go" data-ui>
@@ -266,7 +266,7 @@
     justify-items: center;
     gap: var(--s1);
     padding-block: var(--s2);
-    font-size: var(--fs-s);
+    font-size: calc(var(--u) * 0.98);
   }
   .themes i {
     font-size: calc(var(--u) * 2);

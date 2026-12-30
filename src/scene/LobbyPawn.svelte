@@ -13,7 +13,7 @@
 
   type Entry = (typeof lobby.players)[number]
   /** In a crowd the names are smaller, and the back row wears them over its heads. */
-  let { entry, position, crowd, above }: { entry: Entry; position: [number, number, number]; crowd: boolean; above: boolean } = $props()
+  let { entry, position, crowd, above, low }: { entry: Entry; position: [number, number, number]; crowd: boolean; above: boolean; low: boolean } = $props()
   const away = $derived(phones.online[entry.id] === false)
 
   const group = new Group()
@@ -86,7 +86,7 @@
 {/if}
 
 <HTML position={above ? [position[0], 2.65, position[2]] : [position[0], 0, position[2] + 0.4]} center zIndexRange={[50, 10]}>
-  <div class="plate glass" data-ui style="--c:{entry.color}; --k:{Math.min(1, 9 / (entry.name.length || 1))}" class:crowd class:above class:ready={entry.ready} class:away>
+  <div class="plate glass" data-ui style="--c:{entry.color}; --k:{Math.min(1, 9 / (entry.name.length || 1))}" class:crowd class:above class:low class:ready={entry.ready} class:away>
     <!-- The colour bar turns into a tick once ready: no room to spare with sixteen names. -->
     <span class="state" title={away ? tx('away', 'absent') : entry.ready ? tx('ready', 'prêt') : tx('getting ready', 'se prépare')}>{#if away}{@html ico('📵')}{:else if entry.ready}{@html ico('✓')}{:else}<i class="bar"></i>{/if}</span>
     {entry.name || '…'}
@@ -108,6 +108,10 @@
   }
   .crowd {
     font-size: calc(var(--u) * 1.15 * var(--k));
+  }
+  /* From fourteen on, neighbours take turns on two lines. */
+  .low {
+    translate: 0 1.9em;
   }
   .above {
     translate: 0 -50%;

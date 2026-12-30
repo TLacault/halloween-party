@@ -74,7 +74,7 @@
   </div>
 </aside>
 
-<aside class="rail right">
+<aside class="rail right" class:away={ui.panel?.kind === 'poll'}>
   <div class="status glass">
     <b>{tx('Round', 'Tour')} {Math.min(game.round, game.rounds)}<small>/{game.rounds}</small></b>
     <span style="--c:{COLOR[game.mood]}">{@html ico(MOOD[game.mood].icon)}{@html ico(MOOD[game.mood].label)}</span>
@@ -121,7 +121,7 @@
   }
   .rail.away {
     opacity: 0;
-    transform: translateX(calc(var(--u) * -3));
+    transform: translateY(calc(var(--u) * -1));
   }
 
   .board {

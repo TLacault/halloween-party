@@ -57,7 +57,8 @@
     height: 58%;
   }
   .face {
-    width: calc(var(--row) * 0.96);
+    width: calc(var(--row) * 1.15);
+    margin-block: calc(var(--row) * -0.1);
   }
   .names {
     white-space: nowrap;
@@ -77,6 +78,9 @@
   .crew .faces {
     grid-column: 2 / 4;
     display: flex;
+  }
+  .crew .face {
+    margin-block: calc(var(--row) * -0.1) 0;
   }
   .crew .face:not(:first-child) {
     margin-left: calc(var(--row) * -0.35);

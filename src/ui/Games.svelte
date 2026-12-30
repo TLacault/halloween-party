@@ -284,6 +284,7 @@
   }
   .what small {
     display: block;
+    font-size: var(--fs-m);
     font-weight: 500;
   }
   .loss {

@@ -29,10 +29,10 @@
   const red = (s: string) => s === '♥' || s === '♦'
 </script>
 
-{#snippet name(id: string)}
+{#snippet name(id: string, stand = false)}
   {@const q = byId(id)}
-  <span class="who" class:stand={few} class:out={p.out.includes(id)} style="--c:{q.color}">
-    {#if few && portraits[q.avatar]}<img src={portraits[q.avatar]} alt="" />{/if}
+  <span class="who" class:stand class:out={p.out.includes(id)} style="--c:{q.color}">
+    {#if stand && portraits[q.avatar]}<img src={portraits[q.avatar]} alt="" />{/if}
     <span>{q.name}{#if p.points?.[id]}<em>{p.points[id]}</em>{/if}</span>
   </span>
 {/snippet}
@@ -80,7 +80,7 @@
         {#if !few}<div class="share"><i style="transform:scaleX({votes.length / playing})"></i></div>{/if}
         <div class="names">
           {#each votes as id (id)}
-            <div animate:flip={{ duration: 200 }} in:receive={{ key: id }} out:send={{ key: id }}>{@render name(id)}</div>
+            <div animate:flip={{ duration: 200 }} in:receive={{ key: id }} out:send={{ key: id }}>{@render name(id, few)}</div>
           {/each}
         </div>
       </section>
@@ -273,7 +273,7 @@
     justify-content: center;
   }
   .few section {
-    min-height: calc(var(--u) * 17);
+    min-height: calc(var(--u) * 15);
   }
 
   /* One option per player: the character leans over the top edge of its card. */
@@ -297,6 +297,13 @@
     width: calc(var(--u) * 4.4);
     margin: calc(var(--u) * -1.5) 0 0 calc(var(--u) * -0.4);
   }
+  .people.few .what img {
+    width: calc(var(--u) * 8);
+    margin-top: calc(var(--u) * -2.6);
+  }
+  .people.few .options {
+    margin-top: calc(var(--u) * 1.5);
+  }
   .people .n {
     font-size: var(--fs-l);
   }
@@ -316,9 +323,6 @@
     min-height: calc(var(--u) * 4);
     align-content: start;
     font: 600 var(--fs-m) / 1.25 var(--ui);
-  }
-  .few footer {
-    min-height: calc(var(--u) * 9);
   }
   .note {
     font-weight: 500;
