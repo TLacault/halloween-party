@@ -226,6 +226,7 @@
 
   {#if t < 0}
     <p class="rules">{@html md(q.text)}</p>
+    {#if q.game === 'compass'}<p class="how">{tx('Point your phone at the TV now', 'Pointe ton téléphone vers la télé, maintenant')}</p>{/if}
     {#if touch && now && locked()}<button class="btn main">{tx('Turn on the motion sensors', 'Active les capteurs')}</button>{/if}
     {#key Math.ceil(-t / 1000)}<div class="count">{Math.ceil(-t / 1000)}</div>{/key}
   {:else if over}
@@ -423,7 +424,7 @@
   .how {
     margin: 0;
     color: var(--bone-dim);
-    font-size: 15px;
+    font-size: 16px;
   }
   .timer {
     width: 100%;

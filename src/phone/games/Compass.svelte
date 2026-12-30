@@ -36,19 +36,19 @@
 <p>{@html md(q.text)}</p>
 <div class="rose" bind:this={node}>
   <svg viewBox="-120 -120 240 240">
-    <circle r="92" fill="var(--ink-2)" stroke="var(--bone-dim)" stroke-width="2" />
+    <circle r="80" fill="var(--ink-2)" stroke="var(--bone-dim)" stroke-width="2" />
     <g transform="rotate({room})">
-      {#each { length: 24 } as _, i}<line y1="-90" y2={i % 6 ? -84 : -78} stroke="var(--bone-dim)" stroke-width="2" transform="rotate({i * 15})" />{/each}
+      {#each { length: 24 } as _, i}<line y1="-78" y2={i % 6 ? -72 : -66} stroke="var(--bone-dim)" stroke-width="2" transform="rotate({i * 15})" />{/each}
       {#if q.ring}
         {#each q.ring as name, i}
           {@const a = (i * 360) / q.ring.length}
-          <g transform="rotate({a}) translate(0 -106) rotate({-a - room})"><text class:aim={i === aim}>{name.slice(0, 9)}</text></g>
+          <g transform="rotate({a}) translate(0 -98) rotate({-a - room})"><text class:aim={i === aim}>{name.slice(0, 9)}</text></g>
         {/each}
       {:else}
-        <g transform="translate(0 -106) rotate({-room})"><text class="aim">{tx('TV', 'Télé')}</text></g>
+        <g transform="translate(0 -98) rotate({-room})"><text class="aim">{tx('TV', 'Télé')}</text></g>
       {/if}
     </g>
-    <path d="M 0 -76 L 20 26 L 0 12 L -20 26 Z" fill="var(--candy)" transform="rotate({room + at})" />
+    <path d="M 0 -64 L 18 24 L 0 11 L -18 24 Z" fill="var(--candy)" transform="rotate({room + at})" />
   </svg>
 </div>
 {#if q.ring}<strong>{q.ring[aim]}</strong>{/if}

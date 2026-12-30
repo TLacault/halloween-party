@@ -11,8 +11,10 @@
   const P = palette()
   const events = troubles(q.seed, q.duration)
   /** Table radii per second²: how hard a full lean pushes. The knobs to turn if it feels too easy or too hard. */
-  const PUSH = 2.6, WIND = 0.95, KNOCK = 0.75, DRAG = 0.55
+  const PUSH = 2.6, WIND = 0.95, KNOCK = 0.75, DRAG = 0.55, SLOPE = 0.28
   const HUB = 0.32
+  /** What a fall costs: it lands you back in the middle, which pays. */
+  const FALL = 25
 
   const ball = { x: 0.02, y: 0, vx: 0, vy: 0, fell: 0, spin: 0 }
   let score = 0, jolt = 0, size = 1
@@ -33,7 +35,9 @@
     size += (tableSize(t / q.duration) - size) * Math.min(1, dt * 5)
     jolt = Math.max(0, jolt - dt * 2.5)
     const on = events.filter((e) => t >= e.at - e.warn && t < e.at + Math.max(e.ms, 200))
-    let ax = lean.x * PUSH, ay = lean.y * PUSH
+    // One leg is short: the table always leans a little, slowly changing its mind.
+    const leg = t / 2600 + q.seed * 6
+    let ax = lean.x * PUSH + Math.cos(leg) * SLOPE, ay = lean.y * PUSH + Math.sin(leg) * SLOPE
     for (const e of on) {
       if (t < e.at) continue
       if (e.kind === 'wind') (ax += Math.cos(e.a) * e.f * WIND), (ay += Math.sin(e.a) * e.f * WIND)
@@ -49,10 +53,10 @@
       ball.x += ball.vx * dt
       ball.y += ball.vy * dt
       const d = Math.hypot(ball.x, ball.y)
-      if (d > size) (ball.fell = t), buzz([120, 60, 120])
+      if (d > size) (ball.fell = t), (score = Math.max(0, score - FALL)), buzz([120, 60, 120])
       else (score += dt * (d < HUB ? 20 : 10)), progress(Math.round(score))
     }
-    note = on.length ? (on[0].kind === 'wind' ? tx('Wind!', 'Du vent !') : tx('Watch the elbow!', 'Attention au coude !')) : ''
+    note = ball.fell ? `−${FALL}` : on.length ? (on[0].kind === 'wind' ? tx('Wind!', 'Du vent !') : tx('Watch the elbow!', 'Attention au coude !')) : ''
 
     // The whole table leans with the phone.
     const R = Math.min(w * 0.46, h * 0.44)
@@ -90,7 +94,7 @@
 
     const drop = ball.fell ? Math.min(1, (t - ball.fell) / 450) : 0
     if (drop < 1) {
-      const x = (ball.x + ball.vx * drop * 0.4) * R, y = (ball.y + ball.vy * drop * 0.4) * R, r = R * 0.085 * (1 - drop)
+      const x = (ball.x + ball.vx * drop * 0.4) * R, y = (ball.y + ball.vy * drop * 0.4) * R, r = R * 0.11 * (1 - drop)
       disc(x + 5, y + 8, r, 'rgba(0,0,0,0.4)')
       disc(x, y, r, P.bone)
       disc(x + r * 0.12, y + r * 0.16, r * 0.86, '#fff')
