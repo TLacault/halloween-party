@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {
-  BOARD, LOOP, NEXT, PREV, QUESTS, QUEST_AT, WHEEL, ZONES, distances, moveStar, nextStar, offer, placeStars, starCount, questTiles, stealStar, useMap, walk,
+  BOARD, LOOP, NEXT, PREV, QUESTS, QUEST_AT, WHEEL, ZONES, distances, moveStar, nextStar, offer, placeStars, starCount, questTiles, useMap, walk,
   resolveDrink, tickRound, steal, ranking, scatterPiles,
   cardOutcome, d20Outcome, doubleOutcome, makeTeams, teamRanking, driverOf, type Game, type Player,
 } from './rules.ts'
@@ -109,14 +109,6 @@ assert.deepEqual(ranking([player('a', { gifts: 40 }), player('b', { stars: 1 }),
   }
   const [x, y] = offer()
   assert.notEqual(x, y)
-}
-{
-  const a = player('a', { stars: 1 })
-  const b = player('b')
-  assert.ok(stealStar(a, b) && b.stars === 1 && a.stars === 0)
-  assert.ok(!stealStar(a, b))
-  b.effects.push({ kind: 'shield', rounds: 9 })
-  assert.ok(!stealStar(b, a) && b.stars === 1)
 }
 {
   // Crews: as even as possible, never above the size, everyone placed once.

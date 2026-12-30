@@ -8,7 +8,7 @@ export type Drink = number | 'shot' | 'bottoms' | 'waterfall'
 /** The randomizers. Two random ones are offered each turn; the others are bought as items. */
 export type Rng = 'die' | 'double' | 'coin' | 'wheel' | 'card' | 'd20'
 export const RNGS: Rng[] = ['die', 'double', 'coin', 'wheel', 'card', 'd20']
-/** Bag items. A randomizer in the bag is a ticket: it can be rolled once, on top of the two offered. `velvet` steals a star. */
+/** Bag items. A randomizer in the bag is a ticket: it can be rolled once, on top of the two offered. */
 export type Item = 'glove' | 'bell' | 'compass' | 'stocking' | 'cracker' | 'key' | 'velvet' | Rng
 
 export interface Effect {
@@ -30,7 +30,7 @@ export interface Player {
   shots: number
   bottoms: number
   given: number
-  /** Gifts taken from other players, for the "Grinchiest" bonus star. */
+  /** Gifts taken from other players, for the titles at the end. */
   stolen: number
   /** Round minigames won. */
   wins: number
@@ -170,6 +170,10 @@ export const TILE_INFO: Record<TileKind, { icon: string; name: [string, string];
 
 export const LAP_BONUS = 5
 export const STAR_PRICE = 20
+/** The same star at the end of the VIP lane. */
+export const VIP_PRICE = 14
+/** The most a won double or nothing can pay. */
+export const ALLEY_MAX = 15
 /** Gifts for a group game, best first. Stars are never won, only bought. */
 export const GAME_PRIZE = [12, 8, 5]
 export const MAX_ITEMS = 3
@@ -393,16 +397,6 @@ export function nextStar(g: Game, from: number) {
   const d = distances(from)
   return [...g.stars].sort((a, b) => (d[a] || Infinity) - (d[b] || Infinity))[0]
 }
-/** Takes one star from a player for another. A stocking shield blocks it. */
-export function stealStar(from: Player, to: Player) {
-  const shield = from.effects.findIndex((e) => e.kind === 'shield')
-  if (shield >= 0) return from.effects.splice(shield, 1), false
-  if (from.stars <= 0) return false
-  from.stars--
-  to.stars++
-  return true
-}
-
 /** The two randomizers offered this turn. */
 export function offer(rnd = Math.random): [Rng, Rng] {
   const a = Math.floor(rnd() * RNGS.length)
