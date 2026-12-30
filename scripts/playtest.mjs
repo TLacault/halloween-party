@@ -1,7 +1,7 @@
 // Plays the game alone: its own dev server, headless Chrome on the real GPU, and fake phones that answer everything.
 // node scripts/playtest.mjs --out /tmp/run [--port 5199] [--players 4] [--theme disco] [--rounds 8]
 //   [--secs 40] [--every 10] [--speed 3] [--gfx medium] [--size 1920x1080] [--tutorial watch|skip] [--eval "js run once the game has started"] [--lobby] [--arena sumo,floor,…]
-//   [--force ladder,rps] [--event conga] [--tile jackpot] [--crew 2] (what comes first, and crews of 2)
+//   [--force ladder,rps] [--event raffle] [--tile jackpot] [--crew 2] (what comes first, and crews of 2)
 //   [--admin] (the first bot is on /admin.html) [--phone] (the last player is the real phone page, played by keyboard and random taps, shown at 390x844)
 // Screenshots land in --out; page errors and stalls are printed. window.mc = { game, ui, scene, … } in dev.
 import { mkdirSync } from 'node:fs'
