@@ -41,7 +41,8 @@
   <header>
     <div class="q">
       <h2>{@html ico(p.icon)} {@html ico(p.title)}</h2>
-      <p>{@html md(p.body)}</p>
+      <!-- The question, then the rule on its own line. -->
+      {#each p.body.split('\n') as line, i}<p class:rule={i > 0}>{@html md(line)}</p>{/each}
     </div>
     <b class="left" class:hurry={left < 3500 && !p.reveal}>{p.reveal ? '' : Math.ceil(left / 1000)}</b>
     <div class="time"><i style="transform:scaleX({p.reveal ? 0 : left / p.ms})"></i></div>
@@ -72,7 +73,7 @@
             {@const q = byId(o.pid)}
             {#if portraits[q.avatar]}<img src={portraits[q.avatar]} alt="" />{/if}
           {:else if o.icon}<span class="oi">{@html ico(o.icon)}</span>{/if}
-          <strong>{o.label}</strong>
+          <strong style="font-size:{people ? Math.min(1, 9 / o.label.length) : 1}em">{o.label}</strong>
           {#if p.reveal?.includes(k)}<span class="ok">{@html ico('✓')}</span>{/if}
           <b class="n">{votes.length}</b>
         </div>
@@ -140,6 +141,10 @@
   }
   p :global(strong) {
     font-weight: 700;
+  }
+  .rule {
+    margin-top: var(--s1);
+    font-size: calc(var(--u) * 1.6);
   }
   .left {
     min-width: 2ch;
@@ -211,7 +216,11 @@
     flex-wrap: wrap;
     align-items: end;
     gap: var(--s1) var(--s3);
-    font: 600 var(--fs-m) / 1.25 var(--ui);
+    font: 600 calc(var(--u) * 1.6) / 1.3 var(--ui);
+  }
+  .names > div,
+  footer > div {
+    display: flex;
   }
   em {
     margin-left: 0.4em;
@@ -222,8 +231,8 @@
   .out {
     opacity: 0.5;
   }
-  .no {
-    opacity: 0.42;
+  .no > * {
+    opacity: 0.4;
   }
   .right {
     --c: var(--slime);
@@ -239,7 +248,7 @@
     color: var(--slime);
     font-size: calc(var(--u) * 2.4);
   }
-  .crushed {
+  section.crushed {
     transform: scaleY(0.2);
   }
 

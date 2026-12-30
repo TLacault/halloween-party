@@ -44,7 +44,8 @@
 </script>
 
 {#snippet what(h: Hit)}
-  <b class="what {h.tone}">{@html ico(h.icon)} <span>{@html ico(h.text)}</span></b>
+  {@const [res, ...why] = h.text.split(' · ')}
+  <span class="what {h.tone}">{@html ico(h.icon)} <span><b>{@html ico(res)}</b>{#if why.length}<small>{@html ico(why.join(' · '))}</small>{/if}</span></span>
 {/snippet}
 
 {#if p.kind !== 'rng'}
@@ -185,6 +186,9 @@
     font: 400 calc(var(--u) * 3.4) / 1.1 var(--display);
     text-wrap: balance;
   }
+  h1 :global(svg:first-child) {
+    margin-right: 0.12em;
+  }
   .sub {
     margin: 0;
     font: 600 var(--fs-m) / 1.3 var(--ui);
@@ -209,7 +213,7 @@
   }
 
   .bomb h1 {
-    max-width: calc(var(--u) * 52);
+    max-width: calc(var(--u) * 44);
     font-size: calc(var(--u) * 4.6);
   }
   .hold {
@@ -276,6 +280,11 @@
   .what span {
     color: var(--bone);
     text-wrap: balance;
+    text-align: left;
+  }
+  .what small {
+    display: block;
+    font-weight: 500;
   }
   .loss {
     color: var(--blood);
@@ -324,7 +333,8 @@
     font: 600 var(--fs-l) / 1.2 var(--ui);
   }
   .hits.glass {
-    width: calc(var(--u) * 58);
+    width: calc(var(--u) * 50);
+    padding-inline: var(--s5);
     justify-items: start;
     text-align: left;
   }
@@ -346,7 +356,7 @@
     border-top: 1px solid rgba(255, 255, 255, 0.12);
   }
   .table .what {
-    max-width: calc(var(--u) * 22);
+    max-width: calc(var(--u) * 18);
   }
   .names {
     display: flex;

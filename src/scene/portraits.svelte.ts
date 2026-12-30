@@ -1,5 +1,5 @@
 // Small renders of each monster for the HUD and the turn banner. One throwaway WebGL context, five renders.
-import { AmbientLight, AnimationMixer, DirectionalLight, PerspectiveCamera, Scene, WebGLRenderer, SRGBColorSpace } from 'three'
+import { AmbientLight, AnimationMixer, Box3, DirectionalLight, PerspectiveCamera, Scene, Vector3, WebGLRenderer, SRGBColorSpace } from 'three'
 import { cloneModel } from './models'
 import { AVATARS, DISCO } from '../lib/theme'
 import { clubEnvironment, groove } from './disco/kit'
@@ -10,9 +10,9 @@ let started = false
 export async function renderPortraits() {
   if (started) return
   started = true
-  const size = 256
+  const px = 256
   const renderer = new WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true })
-  renderer.setSize(size, size)
+  renderer.setSize(px, px)
   renderer.outputColorSpace = SRGBColorSpace
   const scene = new Scene()
   scene.add(new AmbientLight('#b8a8ff', 1.6))
@@ -24,8 +24,6 @@ export async function renderPortraits() {
   scene.add(rim)
   if (DISCO) scene.environment = clubEnvironment(renderer)
   const cam = new PerspectiveCamera(30, 1, 0.1, 20)
-  cam.position.set(0.35, 0.9, 2.4)
-  cam.lookAt(0, 0.62, 0)
 
   for (const name of AVATARS) {
     const { object, animations } = await cloneModel(name)
@@ -38,6 +36,13 @@ export async function renderPortraits() {
       mixer.update(0.4)
     }
     scene.add(object)
+    // Each one fills the picture, hats and hair included: these are cut-outs, a cropped head shows.
+    object.updateMatrixWorld(true)
+    const box = new Box3().setFromObject(object, true)
+    const size = box.getSize(new Vector3()), mid = box.getCenter(new Vector3())
+    const far = (Math.max(size.x, size.y) / 2) * 3.85 + size.z / 2
+    cam.position.copy(mid).add(new Vector3(0.145, 0.115, 0.98).multiplyScalar(far))
+    cam.lookAt(mid)
     const dots = groove.dots.value // no mirror-ball spots on a portrait
     groove.dots.value = 0
     renderer.render(scene, cam)

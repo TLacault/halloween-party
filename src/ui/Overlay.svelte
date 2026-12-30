@@ -200,7 +200,7 @@
               {/each}
             </tbody>
           </table>
-          <p class="hint key">{#each DRINKS as [icon, , label]}<span>{@html ico(icon)} {tx(label[0], label[1])}</span>{/each}<span class="again"><kbd>{tx('Space', 'Espace')}</kbd> <kbd>{tx('Space', 'Espace')}</kbd> {tx('new game', 'nouvelle partie')}</span></p>
+          <p class="hint key">{#each DRINKS as [icon, , label]}<span>{@html ico(icon)} {tx(label[0], label[1])}</span>{/each}<span class="again"><kbd>{tx('Space', 'Espace')}</kbd> {tx('twice to play again', 'deux fois pour rejouer')}</span></p>
         </div>
       </div>
     {:else}
@@ -338,7 +338,7 @@
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(calc(var(--u) * 12), 1fr));
     gap: var(--s2) var(--s4);
-    font: 600 calc(var(--u) * 1.5) / 1.3 var(--ui);
+    font: 600 var(--fs-m) / 1.3 var(--ui);
   }
   .answers li {
     display: flex;
@@ -355,12 +355,12 @@
   }
   /* The character leans out of the panel. */
   .banner .face {
-    width: calc(var(--u) * 14);
-    margin-top: calc(var(--u) * -6);
+    width: calc(var(--u) * 11);
+    margin-top: calc(var(--u) * -4);
   }
   .banner h1 {
     display: flex;
-    font: 700 calc(var(--u) * 4) / 1.15 var(--ui);
+    font: 700 calc(var(--u) * 3.4) / 1.2 var(--ui);
   }
   .purse {
     display: grid;
@@ -423,9 +423,9 @@
   }
   .pick ul {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: var(--s1);
-    width: calc(var(--u) * 60);
+    width: calc(var(--u) * 46);
     margin-top: var(--s2);
     font: 600 calc(var(--u) * 1.6) / 1.3 var(--ui);
   }

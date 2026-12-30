@@ -4,7 +4,7 @@
   import { HTML } from '@threlte/extras'
   import { AnimationMixer, Group, LoopOnce, type AnimationAction, type Object3D } from 'three'
   import type { Player } from '../lib/rules'
-  import { game, scene, current } from '../lib/state.svelte'
+  import { game, scene, current, ui } from '../lib/state.svelte'
   import { cloneModel } from './models'
   import { settings } from '../lib/settings.svelte'
   import { DISCO } from '../lib/theme'
@@ -83,7 +83,7 @@
     <T.PointLight color={player.color} intensity={isTurn || highlighted ? 5 : 0} distance={2.5} position={[0, 1.4, 0.6]} />
   {/if}
   <HTML position.y={1.75} center pointerEvents="none" zIndexRange={[10, 0]}>
-    <div class="tag glass" class:on={isTurn} class:inv={isTurn} class:hl={highlighted} style="--c:{player.color}">
+    <div class="tag glass" hidden={ui.panel?.kind === 'final'} class:on={isTurn} class:inv={isTurn} class:hl={highlighted} style="--c:{player.color}">
       <span class="who">{player.name}</span>
       {#if player.effects.length}
         <span class="fx">{@html ico(player.effects.map((e) => e.label?.split(' ')[0] ?? '').join(''))}</span>
@@ -111,5 +111,8 @@
   .tag.on,
   .tag.hl {
     transform: scale(1.35);
+  }
+  .tag[hidden] {
+    display: none;
   }
 </style>

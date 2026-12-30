@@ -27,6 +27,8 @@
       : ranking(game.players).map((p) => ({ id: p.id, ps: [p], color: p.color, stars: p.stars, gifts: p.gifts })),
   )
   const pos = $derived(current() ? vehicle(current()).pos : 0)
+  // These panels need the whole screen.
+  const busy = $derived(['poll', 'live', 'guide'].includes(ui.panel?.kind ?? ''))
   const away = $derived(game.stars.length ? distances(pos)[nextStar(game, pos)] : 0)
 
   // A short announcement at the top that never stops the game: a new round, a new district.
@@ -60,7 +62,7 @@
 </script>
 
 <!-- Votes and phone games need the whole screen: the scoreboard steps aside. -->
-<aside class="rail left" class:away={ui.panel?.kind === 'poll' || ui.panel?.kind === 'live' || ui.panel?.kind === 'guide'}>
+<aside class="rail left" class:away={busy}>
   <div class="board glass" class:few={rows.length < 9}>
     <header>
       <span>{crews ? tx('Crews', 'Équipes') : tx('Players', 'Joueurs')}</span>
@@ -82,7 +84,7 @@
   </div>
 </aside>
 
-{#if moment}
+{#if moment && !busy}
   {#key moment}
     <div class="moment glass" style="--c:{moment.color}" in:scale={{ start: 0.94, duration: 280 }} out:fly={{ y: -24, duration: 200 }}>
       <span class="micon">{@html ico(moment.icon)}</span>
