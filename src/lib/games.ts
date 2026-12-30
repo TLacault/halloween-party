@@ -367,10 +367,11 @@ async function compass(ps: Player[]) {
     const turn = turns[n - 1]
     const lead = turn === 'chase' ? leads[0] : undefined
     const ring = turn === 'vote' ? C.shuffle(ps).slice(0, 6) : undefined
+    const from = lead && (/^[aeiouyhàâéèêëîïôû]/i.test(lead.name) ? `d'${lead.name}` : `de ${lead.name}`)
     const [title, body]: [string, string] = {
       same: [tx('All together', 'Tous pareil'), tx('Without talking, **all point the same way.** Nobody sees the others.', 'Sans parler, **pointez tous au même endroit.** Personne ne voit les autres.')],
       apart: [tx('Personal space', 'Chacun son coin'), tx('**Point where nobody else is pointing.**', '**Pointe là où personne d\'autre ne pointe.**')],
-      chase: [tx(`Opposite ${lead?.name}`, `À l'opposé de ${lead?.name}`), tx(`**Point away from ${lead?.name}**, who does everything to lose you.`, `**Pointe à l'opposé de ${lead?.name}**, qui fait tout pour vous semer.`)],
+      chase: [tx(`Opposite ${lead?.name}`, `À l'opposé ${from}`), tx(`**Point away from ${lead?.name}**, who does everything to lose you.`, `**Pointe à l'opposé ${from}**, qui fait tout pour vous semer.`)],
       vote: [tx('Point the finger', 'Balance'), `**${turn === 'vote' ? tr(nextVote()) : ''}**`],
     }[turn] as [string, string]
     const wait = n === 1 ? 7000 : 5500
@@ -392,9 +393,9 @@ async function compass(ps: Player[]) {
     if (turn === 'same') good = crowd(dirs, 50)
     else if (turn === 'apart') good = loners(dirs, elbow(here.length))
     else if (turn === 'chase') {
-      const from = dirs[lead!.id]
-      good = from === undefined ? ids(here) : ids(here.filter((p) => p !== lead && apart(dirs[p.id], from + 180) <= 40))
-      if (from !== undefined && good.length < (here.length - 1) / 2) score(pts, lead!, 2), good.push(lead!.id)
+      const away = dirs[lead!.id]
+      good = away === undefined ? ids(here) : ids(here.filter((p) => p !== lead && apart(dirs[p.id], away + 180) <= 40))
+      if (away !== undefined && good.length < (here.length - 1) / 2) score(pts, lead!, 2), good.push(lead!.id)
     } else {
       const votes = ring!.map((_, k) => here.filter((p) => slot(dirs[p.id], ring!.length) === k).length)
       const top = votes.flatMap((v, k) => (v && v === Math.max(...votes) ? [k] : []))

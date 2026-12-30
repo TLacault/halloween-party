@@ -72,7 +72,7 @@
     gap: calc(var(--u) * 5);
     align-items: center;
     padding: 0 calc(var(--u) * 7) 0 calc(var(--u) * 4);
-    background: color-mix(in oklab, var(--ink) 82%, transparent);
+    background: color-mix(in oklab, var(--ink) 90%, transparent);
     font: 600 var(--fs-m) / 1.35 var(--ui);
     pointer-events: none;
   }

@@ -43,7 +43,11 @@ function bot(i, colors) {
     const ok = (p.options ?? []).map((o, k) => (o.off ? -1 : k)).filter((k) => k >= 0)
     if (p.kind === 'poll') for (let n = 0; n < 3; n++) await sleep((400 + Math.random() * 900) / speed), say({ t: 'live', q: p.id, v: any(ok) })
     else if (p.kind === 'pad') pad = setInterval(() => say({ t: 'pad', q: p.id, x: Math.random() * 2 - 1, y: Math.random() * 2 - 1, a: Math.random() < 0.3 }), 150)
-    else {
+    else if (p.game === 'compass' || p.game === 'tug') {
+      // A needle that wanders, or a pull now and then; the host ends both.
+      let sum = Math.random() * 360
+      pad = setInterval(() => say({ t: 'live', q: p.id, v: p.game === 'tug' ? (sum += Math.random() * 100) : (sum = (sum + Math.random() * 24 + 348) % 360) }), (p.game === 'tug' ? 1400 : 200) / speed)
+    } else {
       await sleep((500 + Math.random() * 500) / speed)
       say({ t: 'answer', q: p.id, v: { ok: 1, choice: ok.find((k) => /^(l'acheter|buy)/i.test(p.options[k].label)) ?? any(ok), player: any(p.ids ?? [0]), number: p.min + Math.floor(Math.random() * (p.max - p.min + 1)) }[p.kind] ?? Math.round(Math.random() * 30) })
     }

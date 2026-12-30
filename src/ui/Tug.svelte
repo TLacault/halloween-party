@@ -27,7 +27,7 @@
     <i class="line a"></i><i class="mid"></i><i class="line b"></i>
     <div class="rope" style="translate:{pos.current * 15}vw 0"><span class="cord"></span><span class="knot"></span></div>
     {#each p.teams as team, k}
-      <div class="team" class:right={k === 1} class:lost={p.won === 1 - k} style="--c:{k ? 'var(--ecto)' : 'var(--blood)'}; translate:{pos.current * 15}vw 0">
+      <div class="team" class:right={k === 1} class:lost={p.won === 1 - k} style="--c:{k ? 'var(--ecto)' : 'var(--blood)'}; translate:{pos.current * 6}vw 0">
         {#if now - p.boost[k] < 800 && t > 0}<strong in:scale={{ start: 1.7, duration: 200, easing: backOut }}>{tx('Together! ×2', 'Ensemble ! ×2')}</strong>{/if}
         <h2>{names[k]}</h2>
         <ol>
@@ -50,7 +50,7 @@
     grid-template-rows: auto auto 1fr;
     justify-items: center;
     padding-top: 7vh;
-    background: color-mix(in oklab, var(--ink) 82%, transparent);
+    background: color-mix(in oklab, var(--ink) 90%, transparent);
     font: 600 var(--fs-m) / 1.35 var(--ui);
     text-align: center;
     pointer-events: none;
@@ -116,14 +116,14 @@
   }
   .team {
     position: absolute;
-    left: 2vw;
-    width: 29vw;
+    left: 7vw;
+    width: 27vw;
     top: 50%;
     transform: translateY(-50%);
   }
   .team.right {
     left: auto;
-    right: 2vw;
+    right: 7vw;
   }
   .team.lost {
     opacity: 0.4;
