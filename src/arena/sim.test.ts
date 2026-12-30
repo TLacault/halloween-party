@@ -40,7 +40,7 @@ function brain(w: World, p: Pawn, pad: { x: number; y: number; taps: number }) {
 }
 
 const verbose = process.argv.includes('-v')
-for (const g of ['sumo', 'floor', 'color', 'laser', 'grab', 'bomb', 'derby'] as GameId[]) for (const n of [2, 4, 10]) {
+for (const g of ['sumo', 'floor', 'color', 'laser', 'grab', 'bomb', 'derby'] as GameId[]) for (const n of [2, 4, 13]) {
   let time = 0, alone = 0
   for (let k = 0; k < 8; k++) {
     const w = makeWorld(g, Array.from({ length: n }, (_, i) => `p${i}`))
