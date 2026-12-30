@@ -248,7 +248,7 @@
   .tag {
     display: block;
     padding: 3px 12px;
-    border-radius: 999px;
+    border-radius: var(--r-s);
     background: color-mix(in oklab, var(--c) 72%, transparent);
     border: 1px solid color-mix(in oklab, var(--c) 60%, #fff);
     color: #fff;

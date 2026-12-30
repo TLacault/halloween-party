@@ -306,7 +306,7 @@ const bomb = (ps: Player[]) => {
     let holder = C.randInt(0, alive.length - 1)
     const fuse = 9000 + Math.random() * 11000
     const start = performance.now()
-    ui.panel = { kind: 'hotskull', title: tr(GAMES.bomb.title), category, holder: alive[holder].id, start, fuse, boom: false }
+    ui.panel = { kind: 'hotskull', title: tr(GAMES.word.title), category, holder: alive[holder].id, start, fuse, boom: false }
     const panel = ui.panel as Extract<Panel, { kind: 'hotskull' }>
     let tickT = 0
     const tick = setInterval(() => {
@@ -467,7 +467,7 @@ export const GAMES: Record<string, GroupGame> = {
   likely: { icon: '🗳️', title: ['Who\'s Most Likely To…', 'Qui serait capable de…'], text: ['Vote for a player. **A point if you think like the crowd.** The chosen one drinks 2.', 'Vote pour quelqu\'un. **Un point si tu penses comme la majorité.** Qui est désigné boit 2.'], min: 3, run: likely },
   toast: { icon: '🥂', title: ['Cheers!', 'Tchin !'], text: ['Find someone to clink with. **You both have to pick each other.**', 'Trouve avec qui trinquer. **Il faut vous choisir tous les deux.**'], min: 3, run: toast },
   never: { icon: '🙊', title: ['Never Have I Ever', 'Je n\'ai jamais'], text: ['Three confessions. **If you\'ve done it, drink 2.**', 'Trois confessions. **Si tu l\'as fait, tu bois 2.**'], run: never },
-  bomb: { icon: '💣', title: ['The Trapped Bauble', 'La boule piégée'], text: ['When it lands on your phone, **say a word from the category and tap Pass.** Holding it when it blows: 4 sips and you\'re out.', 'Quand elle arrive sur ton téléphone, **dis un mot de la catégorie et tape Passe.** Si elle explose chez toi : 4 gorgées et tu sors.'], run: bomb },
+  word: { icon: '💣', title: ['The Trapped Bauble', 'La boule piégée'], text: ['When it lands on your phone, **say a word from the category and tap Pass.** Holding it when it blows: 4 sips and you\'re out.', 'Quand elle arrive sur ton téléphone, **dis un mot de la catégorie et tape Passe.** Si elle explose chez toi : 4 gorgées et tu sors.'], run: bomb },
   compass: { icon: '🧭', title: ['The Compass', 'La boussole'], text: ['Your phone is a needle. **Point it at the TV to start**, then do what the screen says, without talking.', 'Ton téléphone, c\'est l\'aiguille. **Pointe-le vers la télé au départ**, puis suis la consigne, sans parler.'], min: 3, run: compass },
   tug: { icon: '🪢', title: ['Tug of War', 'Tir à la corde'], text: ['Hold to gather strength, **let go when it\'s full.** Half the team at the same moment pulls twice as hard.', 'Reste appuyé pour prendre de l\'élan, **lâche quand c\'est plein.** La moitié de l\'équipe en même temps, ça tire deux fois plus fort.'], min: 4, run: tug },
   count: { icon: '🦌', title: ['Count the Reindeer', 'Compte les rennes'], text: ['They cross the screen fast. **Count them**, then type your number.', 'Ils traversent l\'écran à toute vitesse. **Comptez-les**, puis tapez votre nombre.'], run: count },
@@ -476,7 +476,7 @@ export const GAMES: Record<string, GroupGame> = {
 const ARCADE: GroupGame[] = ARENAS.map((a) => ({ icon: a.icon, title: a.title, text: a.text, run: async (ps) => (await a.play(ids(ps))).map(byId) }))
 const ZONE_GAMES: Record<ZoneId, string[]> = {
   disco: ['dots', 'freeze', 'sides', 'bells', 'minority', 'trivia', 'compass'],
-  bar: ['toast', 'likely', 'never', 'bomb', 'slice', 'rps', 'tug'],
+  bar: ['toast', 'likely', 'never', 'word', 'slice', 'rps', 'tug'],
   arcade: ['snowball', 'axe', 'bells', 'dots', 'rps', 'count'],
   casino: ['ladder', 'wheel', 'seven', 'auction', 'guess', 'safe'],
   roller: ['tilt', 'freeze', 'mash', 'snowball', 'dots', 'tug'],

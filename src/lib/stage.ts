@@ -133,9 +133,8 @@ export function gifts(who: Player | Player[], n: number) {
   }
 }
 
-/** A star won, not bought: two in the last round. */
+/** One more star, always paid for: never doubled, not even in the last round. */
 export function star(p: Player, n = 1) {
-  if (game.mood === 'fever') n *= 2
   p.stars += n
   scene.celebrate++
   queue(p, '⭐', `+${n}`, 'gain')

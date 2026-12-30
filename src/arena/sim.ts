@@ -35,6 +35,8 @@ export interface World {
   rnd: () => number
 }
 
+/** floor: seconds before a fallen tile comes back (below 0 = the wait). A crowd would eat the whole floor in 5 s. */
+const BACK = 3.5
 const DUR: Record<GameId, number> = { sumo: 45, floor: 45, color: 60, laser: 50, grab: 35, bomb: 60, derby: 50 }
 export const JUMPS = (g: GameId) => g !== 'sumo' && g !== 'bomb'
 const SPEED: Record<GameId, number> = { sumo: 5.2, floor: 5, color: 5.6, laser: 4.6, grab: 5.6, bomb: 5, derby: 4.8 }
@@ -213,8 +215,8 @@ function rules(w: World, dt: number, live: boolean, up: Pawn[]) {
     for (let i = 0; i < N * N; i++) {
       if (w.tiles[i] > 0 && w.tiles[i] < 1) {
         w.tiles[i] = Math.max(0, w.tiles[i] - dt / 0.9)
-        if (!w.tiles[i]) w.fx.push({ kind: 'fall', x: tileXZ(i)[0], z: tileXZ(i)[1] })
-      }
+        if (!w.tiles[i]) (w.tiles[i] = -BACK), w.fx.push({ kind: 'fall', x: tileXZ(i)[0], z: tileXZ(i)[1] })
+      } else if (w.tiles[i] < 0 && T < 25 && (w.tiles[i] += dt) >= 0) w.tiles[i] = 1
     }
   } else if (w.game === 'color') {
     // call >= 0 and clock running: run to that colour. Then the rest drops, comes back, and a new colour is called.
