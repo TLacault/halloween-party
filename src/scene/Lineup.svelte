@@ -6,6 +6,7 @@
   import Model from './Model.svelte'
   import { DISCO, HW } from '../lib/theme'
   import { lobby } from '../lib/state.svelte'
+  import { MAX_PLAYERS } from '../lib/protocol'
   import { Kit } from './disco/kit'
 
   const CENTER: [number, number] = [0, 2.4]
@@ -25,14 +26,14 @@
   spot?.torus(0.75, 0.03, '#ff5ab4', 0, 2.1, 0, { r: [Math.PI / 2, 0, 0], glow: 1.2 })
   const next = spot?.mesh()
 
-  const slots = $derived(lobby.players.length + (lobby.players.length < 10 ? 1 : 0))
+  const slots = $derived(lobby.players.length + (lobby.players.length < MAX_PLAYERS ? 1 : 0))
 </script>
 
 {#each lobby.players as entry, i (entry.key)}
   <LobbyPawn {entry} position={slot(i, slots)} />
 {/each}
 
-{#if lobby.players.length < 10}
+{#if lobby.players.length < MAX_PLAYERS}
   {@const g = slot(lobby.players.length, slots)}
   {#if HW}
     <Model name="grave" position={[g[0], 0, g[2]]} rotation={Math.PI} scale={1.6} />

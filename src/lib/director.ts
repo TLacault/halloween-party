@@ -12,13 +12,14 @@ import { nextButton } from './input'
 import { ask } from './phones.svelte'
 import type { Opt } from './protocol'
 import { I } from './theme'
-import { sfx, setMood as audioMood } from './audio'
-import { playMood } from './spotify.svelte'
+import { sfx } from './audio'
 import { tr, tx, type Tx } from './settings.svelte'
 import * as C from './content'
 import type { Ctx, Card } from './content'
+import { admin } from './admin.svelte'
+import { catalog } from './phones.svelte'
 import { G, announce, choose, coin, confirm, d20, drink, face, flush, gifts, give, menu, nat, pick, pickFrom, play, queue, scare, segText, showRng, sleep, star, steal, throwDice, tileName, timer } from './stage'
-import { GAMES, force, groupGame, pickGame, poll, reveal } from './games'
+import { GAMES, force, gameById, gameIds, groupGame, pickGame, poll, reveal } from './games'
 import { activePairs, partnersOf } from './secret.svelte'
 
 const nextPunch = C.deck(C.PUNCH)
@@ -277,12 +278,12 @@ const MOOD_TITLE: Record<Mood, [string, string]> = {
   rush: ['RUSH HOUR', 'HEURE DE POINTE'], night: ['Night', 'Nuit'],
 }
 
+const MOOD_ICON: Record<Mood, string> = { mulled: '🍷', blizzard: '🌨️', aurora: '🌌', fever: '🔥', evil: '😈', blackout: '🔦', rush: '⚡', night: '🌙' }
+
 async function mood(m: Mood, rounds: number) {
   game.mood = m
   game.moodRounds = rounds
-  audioMood(m)
-  playMood(m)
-  const icon = { mulled: '🍷', blizzard: '🌨️', aurora: '🌌', fever: '🔥', evil: '😈', blackout: '🔦', rush: '⚡', night: '🌙' }[m]
+  const icon = MOOD_ICON[m]
   if (m === 'blizzard') {
     await sleep(1600)
     scare()
@@ -735,6 +736,10 @@ async function roundEvent() {
   let id = force.events.shift() ?? nextEvent()
   // Another mood would cancel the last round's "everything pays double".
   while (id === game.lastEvent || (game.mood === 'fever' && id in MOOD_TITLE)) id = nextEvent()
+  return playEvent(id)
+}
+
+async function playEvent(id: string) {
   game.lastEvent = id
   const e = EVENTS[id]
   sfx.gong()
@@ -750,7 +755,6 @@ async function endRound() {
   await groupGame(pickGame(), undefined, tx('End of the round', 'Fin du tour'))
   await flush()
   tickRound(game)
-  if (before !== 'night' && game.mood === 'night') audioMood('night'), playMood('night')
   game.round++
   scatterPiles(game)
   if (game.round > game.rounds) return void (game.over = true)
@@ -778,6 +782,28 @@ async function bonusStars() {
     await announce({ title: a.title, body: `**${winners.map((w) => w.name).join(', ')}** ${a.text}. **+1 ⭐**`, icon: a.icon, tone: 'good' })
     for (const w of winners) w.stars++
     scene.celebrate++
+  }
+}
+
+/** Events run by a function have no card to read a name from. */
+const EVENT_NAME: Record<string, { icon: string; title: Tx }> = { shower: { icon: '🍾', title: ['Champagne Shower', 'Douche de champagne'] }, naughty: { icon: '😈', title: ['Cursed Presents', 'Cadeaux maudits'] } }
+catalog.list = () => ({
+  games: gameIds().map((id) => ({ id, g: gameById(id)! })).filter(({ g }) => game.players.length >= (g.min ?? 2)).map(({ id, g }) => ({ id, icon: tr(g.icon), name: tr(g.title) })),
+  events: Object.entries(EVENTS).map(([id, e]) => {
+    const { icon, title } = typeof e === 'function' ? (EVENT_NAME[id] ?? { icon: MOOD_ICON[id as Mood] ?? '🎉', title: MOOD_TITLE[id as Mood] ?? id }) : e
+    return { id, icon: tr(icon), name: tr(title) }
+  }),
+})
+
+/** What the admin queued from their phone, played between two turns. */
+async function launched() {
+  for (let q; (q = admin.queue.shift()); ) {
+    if (q.kind === 'event' && EVENTS[q.id]) await playEvent(q.id)
+    else {
+      const g = q.kind === 'game' && gameById(q.id)
+      if (g) await groupGame(g, undefined, tx('Bonus game', 'Jeu bonus'))
+    }
+    await flush()
   }
 }
 
@@ -811,8 +837,6 @@ async function finale() {
 }
 
 export async function runGame() {
-  audioMood(game.mood)
-  playMood(game.mood)
   if (game.round === 1 && game.turn === 0 && !game.piles.some((v) => v !== 0)) {
     placeStars(game)
     scatterPiles(game)
@@ -834,6 +858,7 @@ export async function runGame() {
       game.turn = 0
       await endRound()
     }
+    if (!game.over) await launched()
   }
   await finale()
 }

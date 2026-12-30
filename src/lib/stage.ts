@@ -4,6 +4,7 @@ import { MAX_ITEMS, TILE_INFO, drinkLabel, resolveDrink, steal as stealRule, typ
 import { game, ui, scene, byId, current, vehicle, rollDice, toss, dice, rng3d, type Tone, type LiveRow, type Hit } from './state.svelte'
 import { nextButtonOr, type Btn } from './input'
 import { ask } from './phones.svelte'
+import { adminPlayer } from './admin.svelte'
 import type { Opt } from './protocol'
 import { sfx, setTension } from './audio'
 import { settings, tr, tx } from './settings.svelte'
@@ -45,10 +46,10 @@ export async function flush(title?: string, icon?: string) {
 
 export type Say = { title: string; body: string; icon: string; tone?: Tone; sub?: string; who?: Player }
 
-/** A card on screen; `who` (the driver by default) taps on to move on. */
+/** A card on screen; `who` (the admin by default, or the driver when there is none) taps on to move on. */
 export async function announce(o: Say) {
   await flush()
-  const who = o.who ?? current()
+  const who = o.who ?? adminPlayer() ?? current()
   ui.panel = { kind: 'card', title: o.title, body: o.body, icon: tr(o.icon), tone: o.tone ?? 'neutral', sub: o.sub, flip: Math.random(), hint: phoneHint(who, ['taps to continue', 'continue sur son téléphone']) }
   SOUND[o.tone ?? 'neutral']()
   await tapOn(who, o.title, tr(o.icon))
@@ -158,7 +159,7 @@ export function give(p: Player, item: Item) {
 }
 
 /** Tension back to what the mood wants. */
-export const calm = () => setTension(game.mood === 'blizzard' || game.mood === 'fever' || game.mood === 'evil')
+export const calm = () => setTension(false)
 
 export function scare() {
   scene.scare++

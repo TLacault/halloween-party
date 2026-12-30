@@ -1,6 +1,6 @@
 // The phone relay: a dumb post office inside the Vite server. The game (the "host" tab on the
 // laptop) is the only brain; phones send it what they tap and it sends each phone what to show.
-// Phones connect to /ws?id=<their id>, the host to /ws with no id.
+// Phones connect to /ws?id=<their id> (&admin=1 from /admin.html), the host to /ws with no id.
 import type { Plugin } from 'vite'
 import type { Server } from 'node:http'
 import { networkInterfaces } from 'node:os'
@@ -39,6 +39,7 @@ function attach(http: Server | null, use: (path: string, fn: (req: any, res: any
   const wss = new WebSocketServer({ noServer: true })
   let host: WebSocket | null = null
   const phones = new Map<string, WebSocket>()
+  const admins = new Set<string>() // phones on /admin.html
   const toHost = (o: object) => host?.readyState === 1 && host.send(JSON.stringify(o))
 
   // A locked phone vanishes without a word: drop the silent ones so the game knows they are gone.
@@ -54,11 +55,12 @@ function attach(http: Server | null, use: (path: string, fn: (req: any, res: any
     wss.handleUpgrade(req, socket, head, (ws) => {
       wss.emit('connection', ws, req)
       const id = url.searchParams.get('id')?.slice(0, 64)
+      const admin = url.searchParams.has('admin')
       if (!id) {
         // One game per server: a second screen can't take over a running game (it waits and retries).
         if (host?.readyState === 1) return ws.close(4000, 'busy')
         host = ws
-        for (const pid of phones.keys()) toHost({ from: pid, t: 'hello' })
+        for (const pid of phones.keys()) toHost({ from: pid, t: 'hello', admin: admins.has(pid) })
         ws.on('message', (raw) => {
           try {
             const msg = JSON.parse(String(raw))
@@ -70,7 +72,8 @@ function attach(http: Server | null, use: (path: string, fn: (req: any, res: any
       }
       phones.get(id)?.close(4001, 'elsewhere') // the same player on a newer page: the old one must not fight back
       phones.set(id, ws)
-      toHost({ from: id, t: 'hello' })
+      admin ? admins.add(id) : admins.delete(id)
+      toHost({ from: id, t: 'hello', admin })
       ws.on('message', (raw) => {
         try {
           toHost({ ...JSON.parse(String(raw)), from: id })

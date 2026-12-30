@@ -32,6 +32,9 @@ const save = (k: string, v: string) => {
   } catch {}
 }
 
+/** /admin.html is this same page, for whoever runs the evening. */
+export const ADMIN = location.pathname.endsWith('/admin.html')
+
 // ?as=2 gives a tab its own identity, to play several "phones" from one browser while testing.
 const slot = new URLSearchParams(location.search).get('as') ?? ''
 const ID = `midnight-phone-id${slot}`
@@ -69,7 +72,7 @@ export function send(msg: FromPhone) {
 function connect() {
   clearTimeout(retry)
   const old = ws
-  const me = (ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?id=${encodeURIComponent(id)}`))
+  const me = (ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?id=${encodeURIComponent(id)}${ADMIN ? '&admin=1' : ''}`))
   old?.close()
   let fresh = true
   // iOS can leave a socket "connecting" for a minute while it asks for the local network permission.

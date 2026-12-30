@@ -3,7 +3,8 @@
 // The director asks questions with ask()/askAll() and awaits the answers.
 import { game, lobby, byId, current, crews, AVATARS, COLORS } from './state.svelte'
 import { crew, ranking, teamOf, teamRanking, teamScore } from './rules'
-import type { Ask, Face, FromPhone, Prompt, ToPhone, View } from './protocol'
+import { MAX_PLAYERS, type Ask, type Face, type FromPhone, type Launch, type Prompt, type ToPhone, type View } from './protocol'
+import { admin, onAdmin } from './admin.svelte'
 import { settings, tr } from './settings.svelte'
 import { I, THEME } from './theme'
 import { ITEMS } from './content'
@@ -17,6 +18,14 @@ export const phones = $state({ online: {} as Record<string, boolean>, url: '' })
 export const waitingOn = $state<Record<string, number>>({})
 /** The question each phone shows, by player id. */
 export const prompts: Record<string, Prompt> = $state({})
+
+/** What the admin can launch. The director fills it in (it knows the games; this file must not import them). */
+export const catalog = { list: (): { games: Launch[]; events: Launch[] } => ({ games: [], events: [] }) }
+function adminView(): View['admin'] {
+  const { games, events } = catalog.list()
+  const name = (q: { kind: string; id: string }) => (q.kind === 'game' ? games : events).find((l) => l.id === q.id)?.name ?? ''
+  return { canStart: admin.canStart, rounds: admin.rounds, games, events, queue: admin.queue.map(name) }
+}
 
 let ws: WebSocket | null = null
 const send = (to: string, msg: ToPhone) => ws?.readyState === 1 && ws.send(JSON.stringify({ ...msg, to }))
@@ -106,7 +115,7 @@ function fallback(a: Ask): Answer | undefined {
 const face = (p: { id: string; name: string; color: string; avatar: string }): Face => ({ id: p.id, name: p.name, color: p.color, avatar: p.avatar })
 
 function viewFor(pid: string): View {
-  const base = { lang: settings.lang, theme: THEME, icons: { gift: I.gift, star: I.star, ride: I.ride } } as const
+  const base = { lang: settings.lang, theme: THEME, icons: { gift: I.gift, star: I.star, ride: I.ride }, admin: admin.online[pid] ? adminView() : undefined } as const
   if (!game.started) {
     const me = lobby.players.find((e) => e.id === pid)
     return {
@@ -116,7 +125,9 @@ function viewFor(pid: string): View {
         me: me && { ...face(me), ready: me.ready },
         avatars: AVATARS,
         colors: COLORS,
-        taken: lobby.players.filter((e) => e.id !== pid).map((e) => e.color),
+        taken: lobby.players.filter((e) => e.id !== pid).map(({ color, name, avatar }) => ({ color, name, avatar })),
+        clash: clashes[pid],
+        full: !me && lobby.players.length >= MAX_PLAYERS,
         count: lobby.players.filter((e) => e.ready).length,
       },
     }
@@ -147,24 +158,40 @@ function viewFor(pid: string): View {
   }
 }
 
+/** Phones whose last name + character pair was refused because someone has it. */
+const clashes: Record<string, boolean> = $state({})
+const same = (a: string, b: string) => a.localeCompare(b, 'fr', { sensitivity: 'base' }) === 0
+
 function onMessage(m: FromPhone & { from: string }) {
   const id = m.from
   if (m.t === 'hello') {
     // A (re)connected phone has lost everything: send it all now, whatever the cache says.
     phones.online[id] = true
+    if (m.admin) admin.online[id] = true
+    else if (m.admin === false) delete admin.online[id] // only the relay says which page it is
     if (Object.keys(portraits).length) send(id, { t: 'portraits', map: { ...portraits } })
     sent[id] = JSON.stringify(viewFor(id))
     send(id, { t: 'view', view: JSON.parse(sent[id]) })
-  } else if (m.t === 'bye') phones.online[id] = false
+  } else if (m.t === 'bye') {
+    phones.online[id] = false
+    if (id in admin.online) admin.online[id] = false
+  } else if (m.t === 'admin') {
+    if (admin.online[id]) onAdmin(m)
+  }
   else if (m.t === 'join') {
     if (game.started) return
     const name = String(m.name ?? '').replace(/\s+/g, ' ').trim().slice(0, 14)
     const avatar = AVATARS.includes(m.avatar) ? m.avatar : AVATARS[0]
     const taken = new Set(lobby.players.filter((e) => e.id !== id).map((e) => e.color))
-    const color = COLORS.includes(m.color) && !taken.has(m.color) ? m.color : (COLORS.find((c) => !taken.has(c)) ?? COLORS[0])
+    // Any colour goes: the presets or the phone's own picker.
+    const wanted = String(m.color).toLowerCase()
+    const color = /^#[0-9a-f]{6}$/.test(wanted) && !taken.has(wanted) ? wanted : (COLORS.find((c) => !taken.has(c)) ?? COLORS[0])
     const e = lobby.players.find((x) => x.id === id)
+    // Two players can share a name or a character, not both.
+    clashes[id] = !!name && lobby.players.some((x) => x.id !== id && x.avatar === avatar && same(x.name.trim(), name))
+    if (clashes[id]) return void (e && (e.ready = false))
     if (e) Object.assign(e, { name, avatar, color }, name ? {} : { ready: false })
-    else if (lobby.players.length < 10) {
+    else if (lobby.players.length < MAX_PLAYERS) {
       lobby.players.push({ key: seq++, id, name, avatar, color, born: performance.now(), ready: false })
       HW ? sfx.thunder() : sfx.good()
     }

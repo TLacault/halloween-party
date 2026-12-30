@@ -3,19 +3,20 @@
   import { I, HW, DISCO, THEME, THEMES, setTheme } from '../lib/theme'
   import { game, lobby, loadSave, clearSave, scene } from '../lib/state.svelte'
   import { startAudio, sfx } from '../lib/audio'
-  import { spotify } from '../lib/spotify.svelte'
   import { settings, menu, tx } from '../lib/settings.svelte'
   import { runGame } from '../lib/director'
   import { runTutorial } from '../lib/tutorial'
   import { onButton } from '../lib/input'
-  import { ranking, BOARD, makeTeams, placeStars, scatterPiles } from '../lib/rules'
+  import { ranking, BOARD, LOOP, makeTeams, placeStars, scatterPiles } from '../lib/rules'
+  import { admin } from '../lib/admin.svelte'
   import { phones } from '../lib/phones.svelte'
   import { renderSVG } from 'uqr'
   import { portraits } from '../scene/portraits.svelte'
   import { scale } from 'svelte/transition'
   import { onMount } from 'svelte'
 
-  let rounds = $state(8)
+  // Until somebody picks a length: as many rounds as fit in about an hour and a half.
+  const rounds = $derived(admin.rounds || [12, 10, 8, 6, 5].find((r) => minutes(r) <= 95) || 4)
   const saved = loadSave()
   let opening = $state(false)
   let resumeAsk = $state(!!saved)
@@ -33,6 +34,7 @@
   const vehicles = $derived(Math.ceil(Math.max(2, named) / lobby.crew))
   // ~75 s per vehicle turn, plus a ~45 s minigame everyone plays at once each round.
   const minutes = (r: number) => Math.round((r * (vehicles * 75 + 45)) / 60)
+  $effect(() => void (admin.canStart = canStart && !opening))
   let bigQr = $state(false)
   const qr = $derived(phones.url ? renderSVG(phones.url, { border: 0, blackColor: '#08101f', whiteColor: '#f6f1e4' }) : '')
   // host + path, so the address wraps between the two on the card
@@ -42,7 +44,7 @@
   async function begin(resume: boolean) {
     if (opening) return
     opening = true
-    await startAudio()
+    void startAudio()
     if (resume && saved) Object.assign(game, saved)
     else {
       clearSave()
@@ -52,7 +54,7 @@
         gifts: 10, stars: 0, items: [], sips: 0, shots: 0, bottoms: 0, given: 0, stolen: 0, wins: 0, effects: [],
       }))
       Object.assign(game, {
-        players, teams: makeTeams(players, lobby.crew),
+        players, teams: makeTeams(players, lobby.crew).map((t) => ({ ...t, pos: Math.floor(Math.random() * LOOP) })), // everyone starts somewhere else
         turn: 0, round: 1, rounds, mood: 'night', moodRounds: 0, lastEvent: '', over: false,
         stars: [], piles: Array(BOARD.length).fill(0),
       })
@@ -131,8 +133,8 @@
     <section>
       <h2>{tx('Rounds', 'Nombre de tours')}</h2>
       <div class="opts rounds">
-        {#each [6, 8, 10, 12, 15] as n}
-          <button class="btn" class:lit={rounds === n} aria-pressed={rounds === n} onclick={() => (rounds = n)}>{n}<small>{fmt(minutes(n))}</small></button>
+        {#each [4, 5, 6, 8, 10, 12] as n}
+          <button class="btn" class:lit={rounds === n} aria-pressed={rounds === n} onclick={() => (admin.rounds = n)}>{n}<small>{fmt(minutes(n))}</small></button>
         {/each}
       </div>
     </section>
@@ -140,7 +142,6 @@
       <span><b>{tx('Tutorial', 'Tutoriel')}</b><span class="dim">{tx('The rules in under 3 minutes', 'Les règles en moins de 3 minutes')}</span></span>
       <span class="track pill" class:lit={settings.tutorial}><i></i></span>
     </button>
-    <p class="dim song" title={spotify.error}>{@html ico('♪')} {spotify.track || tx('No music yet: open Spotify', 'Pas de musique : ouvre Spotify')}</p>
     <div class="two">
       <button class="btn" onclick={() => (menu.open = true)}>{@html ico('⚙')} {tx('Settings', 'Réglages')} <kbd>{tx('Esc', 'Échap')}</kbd></button>
       <button class="btn" onclick={() => (settings.lang = settings.lang === 'fr' ? 'en' : 'fr')}>{settings.lang === 'fr' ? 'English' : 'Français'}</button>
@@ -324,11 +325,6 @@
   }
   .track.lit i {
     transform: translateX(calc(var(--u) * 1.95));
-  }
-  .song {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
   .two {
     display: grid;

@@ -42,7 +42,7 @@
   $effect(() => {
     if (v.phase !== 'lobby' || me) return
     const p = profile()
-    const free = v.lobby!.colors.filter((c) => !v.lobby!.taken.includes(c))
+    const free = v.lobby!.colors.filter((c) => !v.lobby!.taken.some((t) => t.color === c))
     const avatar = (p && v.lobby!.avatars.includes(p.avatar) ? p.avatar : v.lobby!.avatars[Math.floor(Math.random() * v.lobby!.avatars.length)])
     const color = (p && free.includes(p.color) ? p.color : free[0])
     join({ avatar, color })
@@ -184,7 +184,7 @@
             <span class="lab">{tx('Colour', 'Couleur')}</span>
             <div class="colors">
               {#each l.colors as c}
-                <button type="button" class="color" class:on={me?.color === c} disabled={l.taken.includes(c)} style="--sw:{c}" onclick={() => (join({ color: c }), buzz(8))} aria-label={c} aria-pressed={me?.color === c}>
+                <button type="button" class="color" class:on={me?.color === c} disabled={l.taken.some((t) => t.color === c)} style="--sw:{c}" onclick={() => (join({ color: c }), buzz(8))} aria-label={c} aria-pressed={me?.color === c}>
                   {#if me?.color === c}<Check size={20} strokeWidth={3.5} />{/if}
                 </button>
               {/each}

@@ -2,7 +2,7 @@
 // node scripts/playtest.mjs --out /tmp/run [--port 5199] [--players 4] [--theme disco] [--rounds 8]
 //   [--secs 40] [--every 10] [--speed 3] [--gfx medium] [--size 1920x1080] [--tutorial watch|skip] [--eval "js run once the game has started"] [--lobby] [--arena sumo,floor,…]
 //   [--force ladder,rps] [--event conga] [--tile jackpot] [--crew 2] (what comes first, and crews of 2)
-//   [--phone] (the last player is the real phone page, played by keyboard and random taps, shown at 390x844)
+//   [--admin] (the first bot is on /admin.html) [--phone] (the last player is the real phone page, played by keyboard and random taps, shown at 390x844)
 // Screenshots land in --out; page errors and stalls are printed. window.mc = { game, ui, scene, … } in dev.
 import { mkdirSync } from 'node:fs'
 import { createServer } from 'vite'
@@ -21,7 +21,7 @@ await server.listen()
 
 const seen = {}, tutorial = arg('tutorial', '') // watch: no phone touches the tutorial · skip: the first phone skips it
 function bot(i, colors) {
-  const ws = new WebSocket(`ws://localhost:${port}/ws?id=bot${i}`)
+  const ws = new WebSocket(`ws://localhost:${port}/ws?id=bot${i}${arg('admin', false) && !i ? '&admin=1' : ''}`)
   const say = (o) => ws.readyState === 1 && ws.send(JSON.stringify(o))
   let last = 0, pad
   ws.on('open', () => say({ t: 'hello' }))
@@ -29,7 +29,7 @@ function bot(i, colors) {
     const { view: v } = JSON.parse(raw)
     if (!v) return
     if (v.phase === 'lobby' && !v.lobby.me) {
-      say({ t: 'join', name: ['Alix', 'Sam', 'Lou', 'Noa', 'Max', 'Jo', 'Eden', 'Kim', 'Ange', 'Cleo'][i], avatar: v.lobby.avatars[i % v.lobby.avatars.length], color: v.lobby.colors[i] })
+      say({ t: 'join', name: ['Alix', 'Sam', 'Lou', 'Noa', 'Max', 'Jo', 'Eden', 'Kim', 'Ange', 'Cleo', 'Maximilienne', 'Tim', 'Mateo', 'Inès', 'Zoé', 'Hugo'][i], avatar: v.lobby.avatars[i % v.lobby.avatars.length], color: v.lobby.colors[i] })
       await sleep(200)
       say({ t: 'ready', on: true })
     }

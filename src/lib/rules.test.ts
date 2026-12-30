@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {
-  BOARD, LOOP, NEXT, PREV, QUESTS, QUEST_AT, STAR_COUNT, WHEEL, ZONES, distances, moveStar, nextStar, offer, placeStars, questTiles, stealStar, useMap, walk,
+  BOARD, LOOP, NEXT, PREV, QUESTS, QUEST_AT, WHEEL, ZONES, distances, moveStar, nextStar, offer, placeStars, starCount, questTiles, stealStar, useMap, walk,
   resolveDrink, tickRound, steal, ranking, scatterPiles,
   cardOutcome, d20Outcome, doubleOutcome, makeTeams, teamRanking, driverOf, type Game, type Player,
 } from './rules.ts'
@@ -101,7 +101,7 @@ assert.deepEqual(ranking([player('a', { gifts: 40 }), player('b', { stars: 1 }),
   assert.equal(g.piles[0], 0)
   placeStars(g)
   for (let i = 0; i < 50; i++) {
-    assert.equal(new Set(g.stars).size, STAR_COUNT)
+    assert.equal(new Set(g.stars).size, starCount(g))
     for (const s of g.stars) assert.ok(s !== 0 && g.piles[s] === 0 && distances(5)[s] >= 3)
     const old = nextStar(g, 5)
     moveStar(g, old)

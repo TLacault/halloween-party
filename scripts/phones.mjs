@@ -31,7 +31,7 @@ let qid = 0
 const q = (o) => ({ prompt: { id: ++qid, ...o } })
 const three = [{ icon: '🍺', label: 'Bière' }, { icon: '🍷', label: 'Vin' }, { icon: '🥤', label: 'Sans alcool', sub: 'Et tu assumes' }]
 const SHOTS = {
-  lobby: () => ({ ...base, phase: 'lobby', lobby: { avatars: AV, colors: COLORS, taken: COLORS.slice(3, 6), count: 3, me: { ...face('me', 0), name: 'Alix', ready: false } } }),
+  lobby: () => ({ ...base, phase: 'lobby', lobby: { avatars: AV, colors: COLORS, taken: COLORS.slice(3, 6).map((color, i) => ({ color, name: ['Lou', 'Sam', 'Noa'][i], avatar: AV[i] })), count: 3, me: { ...face('me', 0), name: 'Alix', ready: false } } }),
   ready: () => ({ ...base, phase: 'lobby', lobby: { avatars: AV, colors: COLORS, taken: [], count: 3, me: { ...face('me', 0), ready: true } } }),
   full: (me) => ({ ...base, phase: 'full', players: all(me).slice(1, 4) }),
   pocket: (me) => game(me),

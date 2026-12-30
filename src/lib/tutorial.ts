@@ -4,7 +4,7 @@ import { game, scene, ui, crews } from './state.svelte'
 import { ask, cancel, phones } from './phones.svelte'
 import { onButton, type Btn } from './input'
 import { tr, tx, type Tx } from './settings.svelte'
-import { BOARD, QUESTS, STAR_COUNT, STAR_PRICE, MAX_ITEMS, questTiles, type TileKind } from './rules'
+import { BOARD, QUESTS, starCount, STAR_PRICE, MAX_ITEMS, questTiles, type TileKind } from './rules'
 import { tiles, ALTAR } from './layout'
 
 export const STEP_MS = 13_000 // 12 steps: under 3 minutes when nobody touches anything
@@ -38,7 +38,7 @@ function steps(): Step[] {
     },
     {
       title: ['Stars', 'Les étoiles'], at: on(game.stars[0] ?? 0), dist: 18,
-      body: [`There are always **${STAR_COUNT} on the road**. Reach one and buy it for **${STAR_PRICE} gifts**. It then moves somewhere else.`, `Il y en a toujours **${STAR_COUNT} sur la route**. Quand tu en croises une, achète-la **${STAR_PRICE} cadeaux**. Elle réapparaît ensuite ailleurs.`],
+      body: [`There are always **${starCount(game)} on the road**. Reach one and buy it for **${STAR_PRICE} gifts**. It then moves somewhere else.`, `Il y en a toujours **${starCount(game)} sur la route**. Quand tu en croises une, achète-la **${STAR_PRICE} cadeaux**. Elle réapparaît ensuite ailleurs.`],
     },
     {
       title: ['More stars', 'Encore des étoiles'], at: on(game.stars[1] ?? 0), dist: 18,

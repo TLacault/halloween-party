@@ -10,9 +10,7 @@ const defaults = {
   theme: 'disco' as Theme, // fixed for the page's life: changing it reloads (see theme.ts)
   master: 0.8,
   sfx: 0.8,
-  ambient: 0.6,
   tutorial: true, // the guided tour before the first round
-  moods: true, // events switch the Spotify playlist
   gfx: 'medium' as Gfx,
   edition: 2,
   fps: 30, // 0 = uncapped. 30 is plenty for a board game and keeps laptops cool

@@ -6,7 +6,6 @@
   import { ranking, teamRanking, teamScore, crew, distances, nextStar, ZONES, ZONE_INFO } from '../lib/rules'
   import { I, DISCO } from '../lib/theme'
   import Tomb from './Tomb.svelte'
-  import { spotify } from '../lib/spotify.svelte'
   import { tx, tr } from '../lib/settings.svelte'
 
   const ranked = $derived(ranking(game.players))
@@ -84,15 +83,6 @@
     <div class="chip pill" style="--c:#ffd23f">{@html ico(I.star)} {away === 1 ? tx('one tile ahead', 'à une case') : tx(`${away} tiles ahead`, `à ${away} cases`)}</div>
   {/if}
 
-  {#if spotify.track}
-    <div class="music pill">
-      {#if spotify.art}<img src={spotify.art} alt="" />{/if}
-      <div>
-        <span class="track">{spotify.track}</span>
-        <span class="artist">{spotify.artist}</span>
-      </div>
-    </div>
-  {/if}
 </aside>
 
 {#if moment}
@@ -173,36 +163,8 @@
     font-size: var(--fs-m);
     font-variant-numeric: tabular-nums;
   }
-  .music {
-    margin-top: auto;
-    display: flex;
-    gap: 0.8em;
-    align-items: center;
-    max-width: calc(var(--u) * 20);
-    padding: 0.4em 1.4em 0.4em 0.4em;
-    font-size: var(--fs-s);
-  }
-  .music img {
-    width: calc(var(--u) * 3);
-    aspect-ratio: 1;
-    border-radius: 50%;
-  }
-  .music div {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-  }
-  .track,
-  .artist {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
   .track {
     font-weight: 800;
-  }
-  .artist {
-    color: var(--bone-dim);
   }
   .moment {
     position: fixed;

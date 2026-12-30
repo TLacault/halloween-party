@@ -16,6 +16,9 @@
   --label: 'Unbounded', 'Bricolage Grotesque', sans-serif;
   /* TV sizes. One unit that follows the smaller side, so 1366×768, 1080p and ultrawide share one layout. */
   --u: min(1vw, 1.7778vh);
+  --r-s: 8px;
+  --r-m: 10px;
+  --r-l: 14px;
   --fs-s: max(14px, calc(var(--u) * 1.05));
   --fs-m: calc(var(--u) * 1.4);
   --fs-l: calc(var(--u) * 2.1);
@@ -48,7 +51,8 @@
   --display: 'Shrikhand', 'Bricolage Grotesque', serif;
 }
 
-/* ─── Frosted glass: the one surface of the whole game (TV and phones), taken from the scoreboard rows. ───
+/* ─── Frosted glass: the one surface of the whole game (TV and phones). Flat fill, hairline edge, small radii, no glow:
+   a tool's interface, the show is the 3D behind it. Radii: --r-s chips and rows, --r-m buttons and fields, --r-l panels. ───
    `--c` tints it (player colour, action colour); without it the glass is neutral.
    .glass = panel or card · .pill = row, chip, tag · .btn = button (.main = the one to press) · .lit = selected / whose turn it is. */
 .glass,
@@ -56,27 +60,27 @@
 .btn {
   --c: #d9ccff;
   --fill: 16%;
-  --fade: 2.6;
   /* How much of the dark ground shows: enough for white text over snow. */
   --dim: 52%;
   color: var(--bone);
-  background: linear-gradient(120deg, color-mix(in oklab, var(--c) var(--fill), transparent), color-mix(in oklab, var(--c) calc(var(--fill) / var(--fade)), transparent)), color-mix(in oklab, var(--ink) var(--dim), transparent);
-  -webkit-backdrop-filter: blur(16px) saturate(1.5);
-  backdrop-filter: blur(16px) saturate(1.5);
-  border: 1px solid color-mix(in oklab, var(--c) 40%, rgba(255, 255, 255, 0.16));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 10px 30px rgba(0, 0, 0, 0.28);
+  background: linear-gradient(color-mix(in oklab, var(--c) var(--fill), transparent) 0 0), color-mix(in oklab, var(--ink) var(--dim), transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+  backdrop-filter: blur(20px) saturate(1.4);
+  border: 1px solid color-mix(in oklab, var(--c) 22%, rgba(255, 255, 255, 0.12));
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.22);
 }
 .glass {
-  border-radius: 28px;
+  border-radius: var(--r-l);
 }
 .pill,
 .btn {
   --fill: 30%;
-  border-radius: 999px;
+  border-radius: var(--r-s);
 }
 .btn {
-  font: 700 1rem var(--label);
-  padding: 0.8em 1.5em;
+  border-radius: var(--r-m);
+  font: 600 1rem var(--ui);
+  padding: 0.75em 1.2em;
   cursor: pointer;
   transition: transform 0.16s cubic-bezier(0.23, 1, 0.32, 1), filter 0.16s;
 }
@@ -90,13 +94,12 @@
 .lit,
 .btn.main {
   --fill: 56%;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 0 32px color-mix(in oklab, var(--c) 50%, transparent);
+  border-color: color-mix(in oklab, var(--c) 75%, white);
 }
 /* The one to press: nearly solid, dark letters. */
 .btn.main {
   --c: var(--candy);
   --fill: 92%;
-  --fade: 1.15;
   color: var(--ink);
 }
 @media (hover: hover) {
@@ -104,24 +107,21 @@
     filter: brightness(1.12);
   }
 }
-/* A player's portrait in their colour. */
+/* A player's character, cut out: no frame, no backdrop. */
 .face {
   flex: none;
   display: block;
   aspect-ratio: 1;
-  border-radius: 50%;
-  overflow: hidden;
-  background: color-mix(in oklab, var(--c) 50%, var(--ink));
 }
 .face img {
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
 }
 kbd {
   padding: 0.15em 0.55em;
-  border-radius: 0.5em;
+  border-radius: 4px;
   background: color-mix(in srgb, currentColor 16%, transparent);
   font: 600 0.8em var(--ui);
 }

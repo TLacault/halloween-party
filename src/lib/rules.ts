@@ -123,13 +123,13 @@ export let PREV: number[] = []
 export let ZONES: (ZoneId | null)[] = []
 /** Side quest each tile belongs to. */
 export let QUEST_AT: (Quest | null)[] = []
-export let STAR_COUNT = 1
+let MAP_STARS = 1
 
 export function useMap(id: 'classic' | 'disco') {
   const m = MAPS[id]
   LOOP = m.loop.length
   QUESTS = m.quests
-  STAR_COUNT = m.stars
+  MAP_STARS = m.stars
   BOARD = [...m.loop].map((c) => LETTERS[c])
   NEXT = BOARD.map((_, i) => [(i + 1) % LOOP])
   PREV = BOARD.map((_, i) => (i - 1 + LOOP) % LOOP)
@@ -169,7 +169,9 @@ export const TILE_INFO: Record<TileKind, { icon: string; name: [string, string];
 }
 
 export const LAP_BONUS = 5
-export const STAR_PRICE = 30
+export const STAR_PRICE = 20
+/** Gifts for a group game, best first. Stars are never won, only bought. */
+export const GAME_PRIZE = [12, 8, 5]
 export const MAX_ITEMS = 3
 
 /** Positions visited moving `steps` (negative = backwards), plus whether the start was passed forwards.
@@ -367,9 +369,12 @@ export function scatterPiles(g: Game, gifts = Math.round(BOARD.length / 4), coal
   }
 }
 
-/** Tops the board up to STAR_COUNT stars: each a few steps ahead of every vehicle and away from the others, never on the start. */
+/** Stars for sale at once: enough that a full table isn't fighting over two of them. */
+export const starCount = (g: Game) => Math.max(MAP_STARS, Math.ceil(g.teams.length * 0.6))
+
+/** Tops the board up to `starCount` stars: each a few steps ahead of every vehicle and away from the others, never on the start. */
 export function placeStars(g: Game, rnd = Math.random, not = -1) {
-  while (g.stars.length < STAR_COUNT) {
+  while (g.stars.length < starCount(g)) {
     const from = [...g.teams.map((t) => distances(t.pos)), ...g.stars.map(distances)]
     let ok: number[] = []
     for (let d = 9; !ok.length && d >= 0; d--) ok = BOARD.map((_, i) => i).filter((i) => i !== 0 && i !== not && !g.stars.includes(i) && from.every((x) => x[i] >= d))

@@ -30,13 +30,25 @@ export type Me = Face & {
   rank: number
 }
 
+/** What the admin's phone may ask for (see admin.svelte.ts). `launch` plays between two turns. */
+export type AdminDo =
+  | { do: 'start' }
+  | { do: 'next' }
+  | { do: 'cancel' }
+  | { do: 'rounds'; v: number }
+  | { do: 'launch'; kind: 'game' | 'event'; id: string }
+export type Launch = { id: string; icon: string; name: string }
+
+/** At most this many players in a game. */
+export const MAX_PLAYERS = 16
+
 export type View = {
   lang: 'fr' | 'en'
   theme: 'disco' | 'xmas' | 'halloween'
   icons: { gift: string; star: string; ride: string }
   /** lobby: joining · game: playing · full: a game is running without this phone */
   phase: 'lobby' | 'game' | 'full'
-  lobby?: { me?: Face & { ready: boolean }; avatars: string[]; colors: string[]; taken: string[]; count: number }
+  lobby?: { me?: Face & { ready: boolean }; avatars: string[]; colors: string[]; /** Colours other players have, and who has them. */ taken: { color: string; name: string; avatar: string }[]; /** The name and character asked for already belong to someone. */ clash?: boolean; full: boolean; count: number }
   me?: Me
   crew?: { name: string; members: Face[]; stars: number; gifts: number; rank: number; teams: number }
   players?: Face[]
@@ -44,13 +56,16 @@ export type View = {
   round?: number
   rounds?: number
   prompt?: Prompt
+  /** Only on /admin.html. */
+  admin?: { canStart: boolean; rounds: number; games: Launch[]; events: Launch[]; /** Names of what is about to be played. */ queue: string[] }
   /** Live answers of the poll on screen: option index by player id, and who is already out. */
   poll?: { picks: Record<string, number>; out: string[] }
 }
 
 /** Phone → game. `from` is added by the relay. */
 export type FromPhone =
-  | { t: 'hello' }
+  | { t: 'hello'; admin?: boolean }
+  | ({ t: 'admin' } & AdminDo)
   | { t: 'bye' }
   | { t: 'join'; name: string; avatar: string; color: string }
   | { t: 'ready'; on: boolean }

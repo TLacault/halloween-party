@@ -14,15 +14,16 @@
   import { settings } from './lib/settings.svelte'
   import { game, ui, scene, installAutosave, rng3d, rollDice, toss, lobby } from './lib/state.svelte'
   import { installInput } from './lib/input'
+  import { startAudio } from './lib/audio'
   import { installPhones } from './lib/phones.svelte'
   import { sfx } from './lib/audio'
-  import { startSpotify } from './lib/spotify.svelte'
   import { renderPortraits } from './scene/portraits.svelte'
 
   installInput()
   installAutosave()
   installPhones()
-  startSpotify()
+  // The admin starts the game from a phone, but a browser stays silent until someone taps its own screen.
+  for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => void startAudio(), { once: true })
   renderPortraits()
   /** Pixel ratio, with a pixel budget per preset: a wide or 4K screen at full res melts a laptop GPU. */
   function dpr() {

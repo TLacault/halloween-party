@@ -82,7 +82,7 @@
           for (var i = 0; i < tips.length; i++) html += '<li>' + tips[i] + '</li>'
           el('boot-list').innerHTML = html
           text('boot-retry', fr ? 'Réessayer' : 'Try again')
-          text('boot-url', (fr ? 'Adresse à taper : ' : 'Address to type: ') + location.protocol + '//' + location.host + '/phone.html')
+          text('boot-url', (fr ? 'Adresse à taper : ' : 'Address to type: ') + location.protocol + '//' + location.host + location.pathname)
           text('boot-error', last)
         }
         function oops(why) {

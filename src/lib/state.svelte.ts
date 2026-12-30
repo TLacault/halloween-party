@@ -71,7 +71,7 @@ export const scene = $state({
 })
 
 export { AVATARS } from './theme'
-export const COLORS = ['#ff3b5c', '#ffb000', '#3dff8a', '#00e5ff', '#a35cff', '#ff4fd8', '#ff7a1a', '#c6ff3d', '#5c7cff', '#f2ead6']
+export const COLORS = ['#ff3b5c', '#ffb000', '#3dff8a', '#00e5ff', '#a35cff', '#ff4fd8', '#ff7a1a', '#c6ff3d', '#5c7cff', '#f2ead6', '#c0262d', '#0f9d76', '#2747d9', '#b08968', '#8fa3b8', '#ffc9de']
 
 /**
  * The setup lineup, filled by phones joining. `id` is the phone's id (it becomes the player id),

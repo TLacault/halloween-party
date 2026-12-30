@@ -1,7 +1,7 @@
 // The group games: everyone plays at once, on the TV and on their phone. Most are polls: answers show live and can
 // change until the countdown ends, then the reveal. A phone that says nothing gets a random answer, so nobody blocks.
 // Every game returns its ranking, best first (null = no winner). `groupGame` announces it and pays the winner a star.
-import { SUITS, WHEEL, cardLabel, type Player, type ZoneId } from './rules'
+import { GAME_PRIZE, SUITS, WHEEL, cardLabel, type Player, type ZoneId } from './rules'
 import { ui, scene, byId, game, type Panel, type PollStage } from './state.svelte'
 import { ask, askPoll, polls } from './phones.svelte'
 import { ARENAS } from '../arena'
@@ -374,6 +374,9 @@ const ZONE_GAMES: Record<ZoneId, string[]> = {
   roller: ['alt', 'freeze', 'mash', 'snowball', 'beat'],
   rooftop: ['blind', 'auction', 'toast', 'sides', 'count', 'trivia'],
 }
+/** A game by its id: a group game, a phone one or a 3D one. */
+export const gameById = (id: string): GroupGame | undefined => GAMES[id] ?? ARCADE[ARENAS.findIndex((a) => a.id === id)]
+export const gameIds = () => [...Object.keys(GAMES), ...ARENAS.map((a) => a.id)]
 let recent: GroupGame[] = []
 /** What the playtest forces next: game ids, an event, a tile. Empty in a real game. */
 export const force = { games: [] as string[], events: [] as string[], tile: '' }
@@ -381,7 +384,7 @@ export const force = { games: [] as string[], events: [] as string[], tile: '' }
 /** A game of the district (3D ones in the arcade once they exist), or any of them; not one of the last few played. */
 export function pickGame(zone?: ZoneId | null): GroupGame {
   const forced = force.games.shift()
-  if (forced) return GAMES[forced] ?? ARCADE[ARENAS.findIndex((a) => a.id === forced)]
+  if (forced) return gameById(forced)!
   const list = zone === 'arcade' && ARCADE.length ? ARCADE : (zone ? ZONE_GAMES[zone] : Object.keys(GAMES)).map((k) => GAMES[k]).concat(zone ? [] : ARCADE)
   const ok = list.filter((g) => game.players.length >= (g.min ?? 2))
   const fresh = ok.filter((g) => !recent.includes(g))
@@ -390,11 +393,12 @@ export function pickGame(zone?: ZoneId | null): GroupGame {
   return g
 }
 
-/** Announces a game, plays it with everyone and pays: a star (or more, twice that in the last round) for the winner,
- *  3 gifts for the second, the last drinks 3. Returns the winner. */
-export async function groupGame(g: GroupGame, who?: Player, sub = tileName('game'), stars = 1) {
+/** Announces a game, plays it with everyone and pays: gifts for the first three (GAME_PRIZE, doubled by `gifts()` in the last
+ *  round), the last drinks 3. Returns the winner. */
+export async function groupGame(g: GroupGame, who?: Player, sub = tileName('game'), times = 1) {
   scene.focus = null
-  const prize = g === GAMES.never ? '' : `\n${tx('Winner:', 'Pour qui gagne :')} **+${game.mood === 'fever' ? stars * 2 : stars} ⭐**`
+  const pay = GAME_PRIZE.map((n) => n * times)
+  const prize = g === GAMES.never ? '' : `\n${tx('Winner:', 'Pour qui gagne :')} **+${game.mood === 'fever' ? pay[0] * 2 : pay[0]} 🎁**`
   await announce({ title: tr(g.title), body: tr(g.text) + prize, icon: g.icon, tone: 'party', sub, who })
   const order = await g.run(C.shuffle([...game.players]))
   ui.panel = null
@@ -402,8 +406,8 @@ export async function groupGame(g: GroupGame, who?: Player, sub = tileName('game
   if (!order) return
   const [first] = order
   first.wins++
-  star(first, stars)
-  if (order.length > 2) gifts(order[1], 3)
+  // The last one drinks instead of being paid.
+  order.slice(0, Math.max(1, order.length - 1)).forEach((p, i) => pay[i] && gifts(p, pay[i]))
   if (order.length > 1) drink(order.at(-1)!, 3)
   scene.focus = first.id
   await flush(tx(`${first.name} wins!`, `${first.name} gagne !`), '🏆')

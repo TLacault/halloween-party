@@ -4,12 +4,11 @@
   import { backOut } from 'svelte/easing'
   import { settings, menu, persist, tx, type Gfx } from '../lib/settings.svelte'
   import { applyVolumes, startAudio } from '../lib/audio'
-  import { spotify, ensureMusic, skip, previous, toggle, setMusicVolume } from '../lib/spotify.svelte'
   import { learnKey, learnedKeys } from '../lib/input'
   import { game, clearSave } from '../lib/state.svelte'
   import Catalog from './Catalog.svelte'
 
-  let tab = $state<'general' | 'audio' | 'music' | 'gfx' | 'cards'>('general')
+  let tab = $state<'general' | 'audio' | 'gfx' | 'cards'>('general')
   let keys = $state({ ...learnedKeys() })
   let learning = $state<'' | 'A' | 'B'>('')
   let quitting = $state(false)
@@ -38,7 +37,6 @@
   const TABS = $derived([
     ['general', tx('General', 'Général')],
     ['audio', tx('Sound', 'Son')],
-    ['music', tx('Music', 'Musique')],
     ['gfx', tx('Graphics', 'Graphismes')],
     ['cards', tx('All cards', 'Toutes les cartes')],
   ] as const)
@@ -108,7 +106,7 @@
           </div>
         {/if}
       {:else if tab === 'audio'}
-        {#each [['master', tx('Master', 'Général')], ['sfx', tx('Sound effects', 'Effets sonores')], ['ambient', tx('Ambience', 'Ambiance')]] as [k, label]}
+        {#each [['master', tx('Master', 'Général')], ['sfx', tx('Sound effects', 'Effets sonores')]] as [k, label]}
           <label class="row">
             <span class="label">{@html ico(label)}</span>
             <input type="range" min="0" max="1" step="0.05" bind:value={settings[k as 'master']} />
@@ -117,32 +115,6 @@
         {/each}
       {:else if tab === 'cards'}
         <Catalog />
-      {:else if tab === 'music'}
-        <div class="music">
-          {#if spotify.art}<img src={spotify.art} alt="" />{:else}<div class="noart">{@html ico('♪')}</div>{/if}
-          <div class="col">
-            <strong>{spotify.track || tx('Nothing playing', 'Rien en lecture')}</strong>
-            <span class="note" title={spotify.error}>{spotify.artist || tx('Open Spotify on this computer', 'Ouvre Spotify sur cet ordinateur')}</span>
-            <div class="seg">
-              <button class="btn" onclick={previous} aria-label="Previous">{@html ico('⏮')}</button>
-              <button class="btn" onclick={toggle} aria-label="Play/pause">{@html ico(spotify.playing ? '⏸' : '▶')}</button>
-              <button class="btn" onclick={skip} aria-label="Next">{@html ico('⏭')}</button>
-            </div>
-          </div>
-        </div>
-        <label class="row">
-          <span class="label">{tx('Music volume', 'Volume musique')}</span>
-          <input type="range" min="0" max="100" step="1" value={spotify.volume} oninput={(e) => setMusicVolume(+(e.target as HTMLInputElement).value)} />
-          <span class="val">{spotify.volume}</span>
-        </label>
-        <div class="row">
-          <span class="label">{tx('Playlist', 'Playlist')}</span>
-          <button class="btn" onclick={ensureMusic}>{tx('Play a party playlist', 'Lancer une playlist de fête')}</button>
-        </div>
-        <label class="row">
-          <span class="label">{tx('Events change the music', 'Les événements changent la musique')}</span>
-          <input type="checkbox" bind:checked={settings.moods} />
-        </label>
       {:else}
         <div class="gfx">
           {#each GFX as g}
@@ -264,25 +236,6 @@
     display: flex;
     gap: calc(var(--u) * 0.5);
     flex-wrap: wrap;
-  }
-  .music {
-    display: flex;
-    gap: calc(var(--u) * 1.4);
-    align-items: center;
-    padding-bottom: calc(var(--u) * 0.9);
-  }
-  .music img,
-  .noart {
-    width: calc(var(--u) * 9);
-    aspect-ratio: 1;
-    border-radius: 18px;
-    flex-shrink: 0;
-  }
-  .noart {
-    display: grid;
-    place-items: center;
-    font-size: var(--fs-xl);
-    background: color-mix(in srgb, currentColor 8%, transparent);
   }
   .gfx {
     display: grid;
