@@ -1,6 +1,6 @@
 # 🎃 MIDNIGHT CRYPT: a race against the clock
 
-> Pitch, 2026-10-16. Not approved yet.
+> The first pitch, 2026-10-16, kept for the record. The game has moved on since: 2 to 16 players on their own phones, an admin phone on `/admin.html`, no music. The README describes the game as it is.
 
 **One line:** up to 10 players race their pawns around a 3D haunted island toward a mansion while a giant clock ticks toward midnight. When it strikes 12, the player holding the most **Souls** wins. Drinks are the penalty currency, so you can lose and still have a great night.
 
@@ -34,7 +34,7 @@
 
 At the end of each round the clock moves forward and an event can fire:
 
-- **Blood Moon**: the whole scene turns red, sips are doubled and the music changes.
+- **Blood Moon**: the whole scene turns red, sips are doubled.
 - **Blackout**: the lights die, you only see your pawn's lantern, and a jumpscare can happen.
 - **Ghost Train**: everyone gets shuffled to new positions.
 - **Graveyard Rave**: candy colors and strobe lights, and everyone gets Souls.
@@ -56,10 +56,9 @@ The game runs on a timer (about 60–90 min) instead of a finish line, so it end
 ## The atmosphere
 
 - **Narrator "The Undertaker"**: a deep voice made in the browser (kokoro-js, an open TTS model, pitched down with reverb). It announces turns and teases players with lines that have their names filled in, at no cost.
-- **Spotify** plays in the browser itself (Web Playback SDK). The current track shows on a 3D gramophone, the music gets quieter whenever the narrator talks, and events switch playlists.
-- **Sound effects and a low spooky hum** play under everything (Tone.js), so it still feels spooky if Spotify drops.
+- **Sound effects and a low spooky hum** play under everything (Tone.js).
 - **Video**: short clips play on a haunted mirror in the scene for jumpscares and events. Drop your own mp4s in a folder.
-- **Wide screen layout**: the board is in the center, the Souls and sips leaderboard is on a rail on the left, and the clock and current track are on the right.
+- **Wide screen layout**: the board is in the center, the Souls and sips leaderboard is on a rail on the left, and the clock is on the right.
 
 ## The stack (avoiding the usual Nuxt/TresJS/GSAP)
 
@@ -72,17 +71,14 @@ The game runs on a timer (about 60–90 min) instead of a finish line, so it end
 
 ## What's needed from Tim
 
-- **Spotify Premium** and a Client ID from developer.spotify.com, with redirect `http://127.0.0.1:5173/callback`. Since the February 2026 rules, test apps only work if the owner has Premium and are capped at 5 users, which is fine for one host. The app behind the `spotify-control` skill can be reused if it exists.
 - The **remote model** isn't needed; the game learns its keys when it starts.
 
 ## Tonight: what's realistic
 
-- **Core** (about 3–4 h): board, dice, all 7 tiles, about 30 cards, curses, 4 events, 4 mini-games, narrator, Spotify, leaderboard, save/reload.
+- **Core** (about 3–4 h): board, dice, all 7 tiles, about 30 cards, curses, 4 events, 4 mini-games, narrator, leaderboard, save/reload.
 - **If time allows**: the other 2 mini-games, mirror videos, more polish.
 
 ## Sources
 
-- [Spotify Feb 2026 Dev Mode migration guide](https://developer.spotify.com/documentation/web-api/tutorials/february-2026-migration-guide)
-- [TechCrunch: Spotify dev mode requires Premium, limits test users](https://techcrunch.com/2026/02/06/spotify-changes-developer-mode-api-to-require-premium-accounts-limits-test-users/embed/)
 - [Kenney Graveyard Kit](https://kenney.nl/assets/graveyard-kit)
 - [kokoro-js](https://www.npmjs.com/package/kokoro-js)

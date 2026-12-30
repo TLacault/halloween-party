@@ -271,7 +271,7 @@ async function mood(m: Mood, rounds: number, say = true) {
   const title = tr(MOOD_TITLE[m])
   if (m === 'blizzard') return scare(), groupGame(GAMES.snowball, undefined, title)
   if (say) await announce({ title, body: tr(C.EVENT_INTRO[m]), icon: MOOD_ICON[m], tone: m === 'aurora' ? 'party' : 'scary' })
-  if (m === 'aurora') gifts(game.players, 3), drink(game.players, 2)
+  if (m === 'aurora') gifts(game.players, 3), await flush(), drink(game.players, 2) // two short lists: 26 lines don't fit
 }
 
 /** Everyone votes for someone (never for themselves). Resolves with the most voted; ties are drawn. */
@@ -678,7 +678,7 @@ const EVENTS: Record<string, Event | (() => Promise<unknown>)> = {
   },
   round: {
     icon: '🍻', title: ['On the House', 'Tournée générale'], text: ['**2 sips and 3 gifts for everyone.** The player in first place pours.', '**2 gorgées et 3 cadeaux pour tout le monde.** La personne en tête sert.'],
-    run: () => (drink(game.players, 2), gifts(game.players, 3)),
+    run: async () => (drink(game.players, 2), await flush(), gifts(game.players, 3)),
   },
 }
 const nextEvent = C.deck(Object.keys(EVENTS))
