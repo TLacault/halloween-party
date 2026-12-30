@@ -160,7 +160,7 @@
         {/each}
       </div>
     {:else if q.kind === 'number'}
-      <div class="num" class:empty={!num} aria-live="polite">{num || `${q.min} – ${q.max}`}</div>
+      <div class="num" class:empty={!num} aria-live="polite">{num || tx(`From ${q.min} to ${q.max}`, `Entre ${q.min} et ${q.max}`)}</div>
       <div class="keypad" class:few>
         {#each few ? Array.from({ length: q.max - q.min + 1 }, (_, k) => String(q.kind === 'number' ? q.min + k : k)) : ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '<'] as d}
           {#if d === '<'}<button class="glass opt" aria-label={tx('Delete', 'Effacer')} onclick={() => (num = num.slice(0, -1))}><Delete size={24} /></button>
@@ -353,6 +353,10 @@
   .poll .opt {
     min-height: 74px;
   }
+  /* Out of the game, still watching the votes. */
+  .poll .opt:disabled {
+    opacity: 0.8;
+  }
   .duo .opt {
     min-height: 104px;
   }
@@ -398,8 +402,7 @@
     font-variant-numeric: tabular-nums;
   }
   .num.empty {
-    font-size: 26px;
-    line-height: 60px;
+    font: 600 20px/60px var(--ui);
     color: var(--bone-dim);
   }
   .keypad {
@@ -448,7 +451,7 @@
     .cards .opt {
       min-height: 124px;
     }
-    .num {
+    .num:not(.empty) {
       font-size: 48px;
     }
     .keypad .opt {

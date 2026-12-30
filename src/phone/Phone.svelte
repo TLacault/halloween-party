@@ -188,7 +188,7 @@
         {#if v.admin}<section class="glass board"><Admin a={v.admin} lobby /></section>{/if}
       </main>
     {:else}
-      <main class="join" style="--mine:{color || 'var(--candy)'}">
+      <main class="join" class:tools={ADMIN} style="--mine:{color || 'var(--candy)'}">
         <form onsubmit={(e) => (e.preventDefault(), wide.current ? ready(true) : (document.activeElement as HTMLElement | null)?.blur())}>
           <h1>{tx('Who are you?', "T'es qui ce soir ?")}</h1>
           <label>
@@ -205,7 +205,7 @@
                 </button>
               {/each}
             </div>
-            {#if clash}<p class="warn" role="status">{tx(`There's already a ${clash.name} with this character. Change one or the other.`, `Il y a déjà ${clash.name} avec ce perso. Change de prénom ou de perso.`)}</p>{/if}
+            {#if clash}<p class="warn" role="status">{tx(`There's already a ${clash.name} with this character. Change one or the other.`, `${clash.name} a déjà ce perso. Change de prénom ou de perso.`)}</p>{/if}
           </div>
           <div>
             <span class="lab">{tx('Your colour', 'Ta couleur')}</span>
@@ -462,7 +462,10 @@
     margin: 0 auto;
   }
   form h1 {
-    padding: 8px 96px 0 0;
+    padding-top: 8px;
+  }
+  .tools form h1 {
+    padding-right: 104px;
   }
   .lab {
     display: block;
@@ -492,6 +495,7 @@
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 10px 2px;
+    padding-top: 12px; /* the picked one is taller */
   }
   .avatar {
     position: relative;
@@ -534,7 +538,7 @@
     transform: scale(1.18);
   }
   .avatar.dup img {
-    opacity: 0.3;
+    opacity: 0.4;
   }
   .avatar small {
     position: absolute;
@@ -816,6 +820,8 @@
     font-size: 14px;
   }
   footer {
+    position: sticky;
+    bottom: 0;
     flex: none;
     display: flex;
     align-items: center;
@@ -884,6 +890,9 @@
     border-radius: var(--r-l) var(--r-l) 0 0;
     background: #1b1026;
   }
+  .tools.in .hero {
+    width: min(150px, 18vh);
+  }
   .board {
     width: 100%;
     max-width: 440px;
@@ -901,9 +910,6 @@
     }
     .me {
       gap: 9px;
-    }
-    .tools.in .hero {
-      width: 96px;
     }
   }
 

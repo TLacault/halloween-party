@@ -52,6 +52,13 @@
       </section>
     {:else}
       <section>
+        <button class="btn main big" disabled={!a.canStart} onclick={() => ask({ do: 'start' })}>{tx('Start the game', 'Lancer la partie')}</button>
+        {#if !a.canStart}
+          <p>{ready < 2 ? tx('At least 2 players have to be ready.', 'Il faut au moins 2 personnes prêtes.') : tx(`Waiting for ${late} more to be ready.`, late > 1 ? `${late} personnes ne sont pas encore prêtes.` : "Une personne n'est pas encore prête.")}</p>
+          {#if ready >= 2 && late}<button class="btn" onclick={() => ask({ do: 'start', force: true })}>{tx('Start without them', late > 1 ? 'Lancer sans elles' : 'Lancer sans elle')}</button>{/if}
+        {/if}
+      </section>
+      <section>
         <h3>{tx('Rounds', 'Nombre de tours')} <small>{tx('about', 'environ')} {time(a.minutes)}</small></h3>
         <div class="seg">
           {#each [4, 5, 6, 8, 10, 12] as n}<button class:on={a.rounds === n} aria-pressed={a.rounds === n} onclick={() => ask({ do: 'rounds', v: n })}>{n}</button>{/each}
@@ -64,13 +71,6 @@
             <li class:wait={!p.ready} class:gone={!p.on} style="--c:{p.color}"><i></i>{p.name || tx('No name yet', 'Sans prénom')}{#if p.ready}<Check size={14} strokeWidth={3} />{/if}</li>
           {/each}
         </ul>
-      </section>
-      <section>
-        <button class="btn main big" disabled={!a.canStart} onclick={() => ask({ do: 'start' })}>{tx('Start the game', 'Lancer la partie')}</button>
-        {#if !a.canStart}
-          <p>{ready < 2 ? tx('At least 2 players have to be ready.', 'Il faut au moins 2 personnes prêtes.') : tx(`Waiting for ${late} more to be ready.`, late > 1 ? `${late} personnes ne sont pas encore prêtes.` : "Une personne n'est pas encore prête.")}</p>
-          {#if ready >= 2 && late}<button class="btn" onclick={() => ask({ do: 'start', force: true })}>{tx('Start without them', late > 1 ? 'Lancer sans elles' : 'Lancer sans elle')}</button>{/if}
-        {/if}
       </section>
     {/if}
   {:else}

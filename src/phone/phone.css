@@ -121,6 +121,13 @@ img {
   color: var(--ink);
 }
 
+@media (max-height: 700px) {
+  .people:not(.few) .person img,
+  .people:not(.few) .person i {
+    width: 66px;
+  }
+}
+
 /* Time left: runs on its own, no script per frame. */
 .bar {
   flex: none;
