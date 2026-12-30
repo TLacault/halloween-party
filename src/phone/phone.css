@@ -1,5 +1,5 @@
 /* The phone: a native-feeling remote. app.css gives the colours, fonts and glass; this undoes the big screen's
-   page locks and adds the touch basics. */
+   page locks, adds the touch basics and what several phone screens share. */
 html {
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
@@ -13,7 +13,7 @@ body {
   touch-action: manipulation; /* no double-tap zoom; pinch still works */
 }
 input {
-  font-size: 16px;
+  font-size: 16px; /* below that, iOS zooms in on focus */
   user-select: text;
   -webkit-user-select: text;
 }
@@ -26,9 +26,10 @@ button {
   -webkit-touch-callout: none;
   cursor: pointer;
 }
-button:focus-visible {
-  outline: 3px solid var(--bone);
-  outline-offset: 3px;
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--bone);
+  outline-offset: 2px;
 }
 img {
   -webkit-user-drag: none;
@@ -39,19 +40,105 @@ img {
 .lucide {
   flex: none;
 }
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+}
+.btn.main:disabled {
+  opacity: 1;
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: var(--bone-dim);
+}
+
+/* ── Players to tap: the character stands on its name plate. `.few`: up to four, bigger. ── */
+.people {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px 8px;
+}
+.people.few {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 12px;
+}
+.person {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  transition: transform 0.14s var(--out);
+}
+.person:active:not(:disabled) {
+  transform: scale(0.95);
+}
+.person:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.person img,
+.person i {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 72px;
+  max-width: 100%;
+  aspect-ratio: 1;
+  margin-bottom: -7px;
+  object-fit: contain;
+  object-position: bottom;
+}
+.few .person img {
+  width: 112px;
+}
+.person b {
+  display: block;
+  width: 100%;
+  padding: 11px 5px 7px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-bottom: 3px solid var(--c);
+  border-radius: var(--r-s);
+  background: rgba(20, 12, 32, 0.72);
+  font: 600 13px/1.2 var(--ui);
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.few .person b {
+  padding: 13px 8px 10px;
+  font-size: 16px;
+}
+.person.lit b {
+  border-color: var(--c);
+  background: var(--c);
+  color: var(--ink);
+}
+
+@media (max-height: 700px) {
+  .people:not(.few) .person img,
+  .people:not(.few) .person i {
+    width: 66px;
+  }
+}
 
 /* Time left: runs on its own, no script per frame. */
 .bar {
   flex: none;
-  height: 12px;
-  border-radius: 99px;
-  background: rgba(0, 0, 0, 0.35);
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.16);
   overflow: hidden;
 }
 .bar i {
   display: block;
   height: 100%;
-  border-radius: 99px;
   background: var(--candy);
   transform-origin: left;
   animation: drain linear both;
@@ -77,45 +164,21 @@ img {
 /* Key hints: only on the wide layout, and not on a tablet. */
 kbd {
   display: none;
-  min-width: 1.9em;
-  padding: 0.25em 0.55em;
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  border-bottom-width: 3px;
-  border-radius: 8px;
-  background: rgba(0, 0, 0, 0.35);
-  color: var(--bone);
-  font: 700 13px/1.3 var(--label);
   text-align: center;
 }
-@media (min-width: 820px) and (min-height: 500px) {
+@media (min-width: 820px) and (min-height: 500px) and (pointer: fine) {
   kbd {
     display: inline-block;
   }
 }
 
-@media (pointer: coarse) {
-  kbd {
-    display: none;
-  }
-}
-
-/* The one button to press: solid enough to find without looking. */
-.btn.main {
-  background: linear-gradient(180deg, color-mix(in oklab, var(--c) 82%, #fff), color-mix(in oklab, var(--c) 88%, transparent));
-  color: var(--ink);
-}
-.btn.main kbd {
-  color: var(--bone);
-  background: rgba(0, 0, 0, 0.55);
-}
-
-/* iOS 15 knows neither color-mix() nor its glass: plain tinted panels, still readable. */
+/* iOS 15 has no color-mix(): plain dark panels, still readable. */
 @supports not (color: color-mix(in oklab, red, blue)) {
   .glass,
   .pill,
   .btn {
-    background: rgba(40, 24, 62, 0.92);
-    border-color: rgba(255, 255, 255, 0.25);
+    background: rgba(40, 24, 62, 0.88);
+    border-color: rgba(255, 255, 255, 0.2);
   }
   .lit,
   .btn.main {

@@ -1,10 +1,10 @@
 // The game's side of the phones. Every phone gets a "view" (who it is, its stats, and the one
 // question it must answer right now, if any), rebuilt from the game state whenever it changes.
 // The director asks questions with ask()/askAll() and awaits the answers.
-import { game, lobby, byId, current, crews, AVATARS, COLORS } from './state.svelte'
+import { game, lobby, byId, current, crews, loadSave, AVATARS, COLORS } from './state.svelte'
 import { crew, ranking, teamOf, teamRanking, teamScore } from './rules'
-import { MAX_PLAYERS, type Ask, type Face, type FromPhone, type Launch, type Prompt, type ToPhone, type View } from './protocol'
-import { admin, onAdmin } from './admin.svelte'
+import { MAX_PLAYERS, sameName, tooClose, type Ask, type Face, type FromPhone, type Launch, type Prompt, type ToPhone, type View } from './protocol'
+import { admin, minutes, onAdmin, rounds } from './admin.svelte'
 import { settings, tr } from './settings.svelte'
 import { I, THEME } from './theme'
 import { ITEMS } from './content'
@@ -22,9 +22,19 @@ export const prompts: Record<string, Prompt> = $state({})
 /** What the admin can launch. The director fills it in (it knows the games; this file must not import them). */
 export const catalog = { list: (): { games: Launch[]; events: Launch[] } => ({ games: [], events: [] }) }
 function adminView(): View['admin'] {
-  const { games, events } = catalog.list()
-  const name = (q: { kind: string; id: string }) => (q.kind === 'game' ? games : events).find((l) => l.id === q.id)?.name ?? ''
-  return { canStart: admin.canStart, rounds: admin.rounds, games, events, queue: admin.queue.map(name) }
+  const { games, events } = game.started && !game.over ? catalog.list() : { games: [], events: [] }
+  const r = game.started ? game.rounds : rounds()
+  return {
+    canStart: admin.canStart,
+    rounds: r,
+    minutes: minutes(r),
+    who: game.started ? undefined : lobby.players.map(({ id, name, color, ready }) => ({ name, color, ready, on: phones.online[id] !== false })),
+    saved: game.started ? undefined : loadSave()?.round,
+    waiting: game.players.filter((p) => waitingOn[p.id]).map((p) => p.name),
+    games,
+    events,
+    queue: admin.queue.map((q) => (q.kind === 'game' ? games : events).find((l) => l.id === q.id)).filter((l) => !!l),
+  }
 }
 
 let ws: WebSocket | null = null
@@ -125,8 +135,7 @@ function viewFor(pid: string): View {
         me: me && { ...face(me), ready: me.ready },
         avatars: AVATARS,
         colors: COLORS,
-        taken: lobby.players.filter((e) => e.id !== pid).map(({ color, name, avatar }) => ({ color, name, avatar })),
-        clash: clashes[pid],
+        taken: lobby.players.filter((e) => e.id !== pid).map(({ id, color, name, avatar }) => ({ color, name, avatar, off: phones.online[id] === false || undefined })),
         full: !me && lobby.players.length >= MAX_PLAYERS,
         count: lobby.players.filter((e) => e.ready).length,
       },
@@ -158,9 +167,8 @@ function viewFor(pid: string): View {
   }
 }
 
-/** Phones whose last name + character pair was refused because someone has it. */
-const clashes: Record<string, boolean> = $state({})
-const same = (a: string, b: string) => a.localeCompare(b, 'fr', { sensitivity: 'base' }) === 0
+/** Phones whose last name + character pair was refused because someone has it (they see it coming from `lobby.taken`). */
+const clashes: Record<string, boolean> = {}
 
 function onMessage(m: FromPhone & { from: string }) {
   const id = m.from
@@ -182,14 +190,17 @@ function onMessage(m: FromPhone & { from: string }) {
     if (game.started) return
     const name = String(m.name ?? '').replace(/\s+/g, ' ').trim().slice(0, 14)
     const avatar = AVATARS.includes(m.avatar) ? m.avatar : AVATARS[0]
-    const taken = new Set(lobby.players.filter((e) => e.id !== id).map((e) => e.color))
-    // Any colour goes: the presets or the phone's own picker.
-    const wanted = String(m.color).toLowerCase()
-    const color = /^#[0-9a-f]{6}$/.test(wanted) && !taken.has(wanted) ? wanted : (COLORS.find((c) => !taken.has(c)) ?? COLORS[0])
+    // Two players can share a name or a character, not both. A twin whose phone is gone is most likely the same person
+    // on a new page (the camera app's browser, then Safari): the new one takes the place.
+    const twin = name ? lobby.players.find((x) => x.id !== id && x.avatar === avatar && sameName(x.name, name)) : undefined
     const e = lobby.players.find((x) => x.id === id)
-    // Two players can share a name or a character, not both.
-    clashes[id] = !!name && lobby.players.some((x) => x.id !== id && x.avatar === avatar && same(x.name.trim(), name))
+    clashes[id] = !!twin && phones.online[twin.id] !== false
     if (clashes[id]) return void (e && (e.ready = false))
+    if (twin) lobby.players = lobby.players.filter((x) => x !== twin)
+    // Any colour goes, the presets or the phone's own picker, if you can tell it from everybody else's.
+    const free = (c: string) => !lobby.players.some((x) => x.id !== id && tooClose(x.color, c))
+    const wanted = String(m.color).toLowerCase()
+    const color = /^#[0-9a-f]{6}$/.test(wanted) && free(wanted) ? wanted : (e?.color ?? COLORS.find(free) ?? COLORS[0])
     if (e) Object.assign(e, { name, avatar, color }, name ? {} : { ready: false })
     else if (lobby.players.length < MAX_PLAYERS) {
       lobby.players.push({ key: seq++, id, name, avatar, color, born: performance.now(), ready: false })
@@ -197,7 +208,7 @@ function onMessage(m: FromPhone & { from: string }) {
     }
   } else if (m.t === 'ready') {
     const e = lobby.players.find((x) => x.id === id)
-    if (e && !game.started) (e.ready = !!m.on && !!e.name), e.ready && sfx.bell()
+    if (e && !game.started) (e.ready = !!m.on && !!e.name && !clashes[id]), e.ready && sfx.bell()
   } else if (m.t === 'answer') {
     const w = waiting.get(m.q)
     if (!w || w.pid !== id) return

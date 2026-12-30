@@ -108,10 +108,11 @@
 <svelte:document onvisibilitychange={() => document.hidden && reset()} />
 
 <div class="pad" class:solo={q.stick === 'none' || !q.a}>
+  <div class="bar"><i style="animation-duration:{q.ms}ms"></i></div>
   <div class="head">
     <h1><span class="ti">{@html ico(q.icon)}</span> {@html ico(q.title)}</h1>
     <p>{@html md(q.text)}</p>
-    <p class="tv"><Tv size={16} /> {tx('Eyes on the screen', "Les yeux sur l'écran")}</p>
+    <p class="tv"><Tv size={16} /> {tx('Eyes on the big screen', "Regarde l'écran, pas ton téléphone")}</p>
   </div>
   <div class="controls">
     {#if q.stick !== 'none'}
@@ -139,7 +140,6 @@
       </button>
     {/if}
   </div>
-  <div class="bar"><i style="animation-duration:{q.ms}ms"></i></div>
 </div>
 
 <style>
@@ -160,9 +160,11 @@
   }
   h1 {
     margin: 0 0 8px;
-    font: 800 24px/1.15 var(--label);
+    font: 800 23px/1.18 var(--label);
+    letter-spacing: -0.02em;
   }
   .ti {
+    margin-right: 4px;
     color: var(--candy);
   }
   p {
@@ -204,9 +206,8 @@
     height: 156px;
     margin: -78px 0 0 -78px;
     border-radius: 50%;
-    border: 2px solid color-mix(in oklab, var(--mine) 55%, transparent);
-    background: radial-gradient(closest-side, rgba(0, 0, 0, 0.42), rgba(0, 0, 0, 0.14));
-    opacity: 0.8;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    background: rgba(0, 0, 0, 0.28);
     pointer-events: none;
   }
   .x .base {
@@ -215,7 +216,6 @@
     border-radius: 48px;
   }
   .base.held {
-    opacity: 1;
     border-color: var(--mine);
   }
   .knob {
@@ -225,8 +225,8 @@
     height: 72px;
     margin: -36px 0 0 -36px;
     border-radius: 50%;
-    background: radial-gradient(circle at 35% 28%, #fff, var(--mine) 46%, color-mix(in oklab, var(--mine) 55%, #000));
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5), 0 0 26px color-mix(in oklab, var(--mine) 50%, transparent);
+    background: var(--mine);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
   }
   .ar {
     position: absolute;
@@ -257,17 +257,15 @@
     gap: 8px;
     min-width: 0;
     padding: 10px;
-    border: 2px solid rgba(255, 255, 255, 0.35);
-    border-radius: 28px;
-    background: radial-gradient(circle at 50% 22%, color-mix(in oklab, var(--blood) 62%, #fff), var(--blood) 52%, color-mix(in oklab, var(--blood) 62%, #000));
-    box-shadow: inset 0 -8px 0 rgba(0, 0, 0, 0.22), 0 14px 40px color-mix(in oklab, var(--blood) 45%, transparent);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    border-radius: var(--r-l);
+    background: var(--blood);
     color: #fff;
     touch-action: none;
   }
   .act b {
     font: 800 clamp(18px, 6vw, 30px)/1.05 var(--label);
     overflow-wrap: anywhere;
-    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
   }
   .act.down {
     transform: scale(0.96);
