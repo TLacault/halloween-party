@@ -397,12 +397,14 @@ export const EVENT_INTRO: Record<string, [string, string]> = {
 }
 
 // ─── Round minigames: everyone plays at once, each on their own phone ───
-export type Minigame = 'beat' | 'freeze' | 'mash' | 'alt' | 'blind' | 'axe' | 'snowball' | 'bells' | 'guess'
+export type Minigame = 'dots' | 'tilt' | 'safe' | 'slice' | 'freeze' | 'mash' | 'blind' | 'axe' | 'snowball' | 'bells' | 'guess'
 export const MINIGAMES: Record<Minigame, { icon: string; title: Tx; text: Tx }> = {
   mash: { icon: '🎁', title: ['Express Wrapping', 'Emballage express'], text: ['**Tap the present** as fast as you can to wrap it. 5 seconds. Most wraps wins.', '**Tape sur le cadeau** le plus vite possible pour l\'emballer. 5 secondes. Le plus d\'emballages gagne.'] },
-  alt: { icon: '🦌', title: ['Reindeer Sprint', 'Sprint de rennes'], text: ['**Left, right, left, right…** with both thumbs for 6 seconds. The wrong side makes the reindeer trip.', '**Gauche, droite, gauche, droite…** avec les deux pouces pendant 6 secondes. Le mauvais côté fait trébucher le renne.'] },
+  dots: { icon: '🎯', title: ['In Order', 'Dans l\'ordre'], text: ['**Tap the dots in order**, right when the ring touches them. Leave the red ones alone.', '**Tape les ronds dans l\'ordre**, pile quand l\'anneau les touche. Les rouges, tu laisses.'] },
+  tilt: { icon: '🎱', title: ['Wobbly Table', 'La table bancale'], text: ['Lean your phone to **keep the marble on the table**. The middle counts double. Watch out for the wind.', 'Penche ton téléphone pour **garder la bille sur la table**. Au milieu, ça compte double. Méfie-toi du vent.'] },
+  safe: { icon: '🔐', title: ['Crack the Safe', 'Le coffre'], text: ['Lay your phone flat and turn it like a dial. **It trembles when you\'re close:** hold still and the number gives.', 'Pose ton téléphone à plat et fais-le tourner. **Quand ça tremble, tu chauffes :** bouge plus et le cran saute.'] },
+  slice: { icon: '🍋', title: ['Citrus Cut', 'Coupe les citrons'], text: ['**Slice the fruit** with your finger. Three in one swipe: 3 bonus points. A glass costs you 3.', '**Tranche les agrumes** avec ton doigt. Trois d\'un coup : 3 points en plus. Un verre : 3 en moins.'] },
   blind: { icon: '🕛', title: ['Midnight Sharp', 'Minuit pile'], text: ['Your phone counts **down from 10**, then goes dark. **Tap at exactly zero.** Closest wins.', 'Ton téléphone compte **à rebours depuis 10**, puis s\'éteint. **Tape à zéro pile.** Le plus proche gagne.'] },
-  beat: { icon: '🎵', title: ['On the Beat', 'Dans le rythme'], text: ['A ring closes on every beat. **Tap when it touches.** Halfway through, it vanishes: keep the beat.', 'Un anneau se referme à chaque temps. **Tape quand il touche.** À la moitié, il disparaît : garde le rythme.'] },
   freeze: { icon: '🧊', title: ['Freeze!', 'On ne bouge plus !'], text: ['**Tap to dance** while the light is green. On red, freeze: **every tap costs you 3.**', '**Tape pour danser** tant que c\'est vert. Au rouge, plus un geste : **chaque tape te coûte 3.**'] },
   axe: { icon: '🪓', title: ['Chop the Tree', 'Abats le sapin'], text: ['The axe swings on your phone. **Tap to stop it dead centre.**', 'La hache balance sur ton téléphone. **Tape pour l\'arrêter pile au centre.**'] },
   snowball: { icon: '☃️', title: ['Snowball Quick Draw', 'Dégaine la boule de neige'], text: ['When the snowman appears on your phone, **tap as fast as you can.** Too early = penalty.', 'Quand le bonhomme de neige apparaît sur ton téléphone, **tape le plus vite possible.** Trop tôt = pénalité.'] },

@@ -42,6 +42,10 @@ export type Panel =
   | { kind: 'hotskull'; title: string; category: string; holder: string; start: number; fuse: number; boom: boolean }
   | { kind: 'bats'; title: string; count: number; start: number; duration: number; reveal: boolean; seed: number }
   | { kind: 'live'; title: string; icon: string; text: string; start: number; rows: LiveRow[]; done: boolean }
+  /** Everybody's phone is a needle. `hidden` until the end of a round without looking; `good` once it is judged. `ring`: who is around it. */
+  | { kind: 'compass'; title: string; body: string; icon: string; start: number; ms: number; dirs: Record<string, number>; hidden: boolean; good: string[] | null; lead?: string; ring?: string[]; points: Record<string, number> }
+  /** Tug of war. `pos` goes from -1 (first team wins) to 1. `pulls`: when each player last pulled. */
+  | { kind: 'tug'; title: string; text: string; icon: string; start: number; ms: number; pos: number; teams: [string[], string[]]; pulls: Record<string, number>; boost: [number, number]; won: 0 | 1 | null }
   /** A fork in the road: main road or side quest (`scene.fork` lights both on the board). */
   | { kind: 'fork'; title: string; who: string; options: { icon: string; label: string; sub: string }[]; index: number }
   /** A question everyone answers live (answers in `polls`, phones.svelte.ts). `stage` is what the middle of the screen shows. */

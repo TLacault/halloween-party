@@ -39,7 +39,7 @@ export async function flush(title?: string, icon?: string) {
   if (items.some((h) => h.tone === 'drink')) sfx.bad()
   else if (items.some((h) => h.tone === 'gain' || h.tone === 'item')) sfx.good()
   await sleep(350)
-  await nextButtonOr(1600 + items.length * 650)
+  await nextButtonOr(Math.min(4500, 1600 + items.length * 650))
   ui.panel = null
   await sleep(150)
 }
@@ -225,14 +225,18 @@ export async function throwDice(n: number) {
 }
 
 // ─── Mini-games: everyone at once, each on their own phone ────────────────
-const GAME_MS: Record<Minigame, number> = { beat: 12000, freeze: 12000, mash: 5000, alt: 6000, blind: 20000, axe: 15000, snowball: 9000, bells: 25000, guess: 30000 }
-const COUNTDOWN = 3000
+const GAME_MS: Record<Minigame, number> = { dots: 28500, tilt: 24000, safe: 28000, slice: 20000, freeze: 12000, mash: 5000, blind: 20000, axe: 15000, snowball: 9000, bells: 25000, guess: 30000 }
+/** Time to read, and to find the button that turns the sensors on. */
+const countdown = (g: Minigame) => (g === 'mash' || g === 'snowball' ? 3000 : 5000)
 
 /** How a phone's raw result ranks (higher is better) and reads on screen. */
 function scoreOf(g: Minigame, v: number | null): { score: number; label: string } {
   if (v === null) return { score: -1e9, label: '📵' }
   if (g === 'blind') return { score: -Math.abs(v - 10000), label: `${v < 10000 ? '−' : '+'}${(Math.abs(v - 10000) / 1000).toFixed(2)} s` }
   if (g === 'snowball') return v >= 9999 ? { score: -v, label: tx('too early', 'trop tôt') } : { score: -v, label: `${v} ms` }
+  if (g === 'axe') return { score: v, label: `${v}/100` }
+  // Numbers cracked, then the time left when the last one gave.
+  if (g === 'safe') return { score: v, label: v >= 4e5 ? `${((GAME_MS.safe - (v % 1e5)) / 1000).toFixed(1)} s` : `${Math.floor(v / 1e5)}/4` }
   return { score: v, label: String(v) }
 }
 
@@ -244,18 +248,19 @@ export async function play(players: Player[], g: Minigame, title = tr(C.MINIGAME
   await flush()
   const info = C.MINIGAMES[g]
   const duration = GAME_MS[g]
+  const wait = countdown(g)
   ui.panel = {
-    kind: 'live', title, icon: tr(info.icon), text: tr(info.text), start: performance.now() + COUNTDOWN, done: false,
+    kind: 'live', title, icon: tr(info.icon), text: tr(info.text), start: performance.now() + wait, done: false,
     rows: players.map((p): LiveRow => ({ pid: p.id, progress: 0, label: '', done: false })),
   }
   const panel = ui.panel as Extract<NonNullable<typeof ui.panel>, { kind: 'live' }>
   const row = (pid: string) => panel.rows.find((r) => r.pid === pid)!
   setTension(true, 120)
-  const ticker = setTimeout(() => sfx.gong(), COUNTDOWN)
+  const ticker = setTimeout(() => sfx.gong(), wait)
   const seed = Math.random()
   const answers = await Promise.all(
     players.map((p) =>
-      ask(p.id, { kind: 'game', game: g, title, text: tr(info.text), icon: tr(info.icon), duration, seed }, COUNTDOWN + duration + 6000, (v, label) => {
+      ask(p.id, { kind: 'game', game: g, title, text: tr(info.text), icon: tr(info.icon), duration, seed, wait }, wait + duration + 6000, (v, label) => {
         const r = row(p.id)
         r.progress = v
         r.label = label ?? String(v)
