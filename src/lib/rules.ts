@@ -168,6 +168,8 @@ export const TILE_INFO: Record<TileKind, { icon: string; name: [string, string];
   trap: { icon: '💣', name: ['Trap', 'Piège'], color: '#ff5a36' },
 }
 
+/** What everyone starts with (Setup.svelte). */
+export const START_GIFTS = 10
 export const LAP_BONUS = 5
 export const STAR_PRICE = 20
 /** The same star at the end of the VIP lane. */
@@ -175,7 +177,7 @@ export const VIP_PRICE = 14
 /** The most a won double or nothing can pay. */
 export const ALLEY_MAX = 15
 /** Gifts for a group game, best first. Stars are never won, only bought. */
-export const GAME_PRIZE = [12, 8, 5]
+export const GAME_PRIZE = [10, 8, 6, 4, 3]
 export const MAX_ITEMS = 3
 
 /** Positions visited moving `steps` (negative = backwards), plus whether the start was passed forwards.
@@ -355,8 +357,10 @@ export function makeTeams(players: Player[], size: number, rnd = Math.random): T
   }))
 }
 
+/** Piles on the road: more vehicles, more to pick up. */
+export const pileCount = (g: Game) => Math.round(BOARD.length / 5 + g.teams.length)
 /** Tops up the road: gift piles and coal on empty tiles, never on the start or under a star. */
-export function scatterPiles(g: Game, gifts = Math.round(BOARD.length / 4), coal = 0, rnd = Math.random) {
+export function scatterPiles(g: Game, gifts = pileCount(g), coal = 0, rnd = Math.random) {
   const free = () => {
     const ids = g.piles.map((v, i) => (v === 0 && i !== 0 && !g.stars.includes(i) && !g.teams.some((t) => t.pos === i) ? i : -1)).filter((i) => i >= 0)
     return ids[Math.floor(rnd() * ids.length)]
@@ -376,12 +380,16 @@ export function scatterPiles(g: Game, gifts = Math.round(BOARD.length / 4), coal
 /** Stars for sale at once: enough that a full table isn't fighting over two of them. */
 export const starCount = (g: Game) => Math.max(MAP_STARS, Math.ceil(g.teams.length * 0.6))
 
-/** Tops the board up to `starCount` stars: each a few steps ahead of every vehicle and away from the others, never on the start. */
+/** Tops the board up to `starCount` stars: each a few steps ahead of every vehicle and away from the others, never on the start.
+ *  Half of them land within two or three turns of the crew that comes last, so few end the night with none. */
 export function placeStars(g: Game, rnd = Math.random, not = -1) {
   while (g.stars.length < starCount(g)) {
     const from = [...g.teams.map((t) => distances(t.pos)), ...g.stars.map(distances)]
     let ok: number[] = []
-    for (let d = 9; !ok.length && d >= 0; d--) ok = BOARD.map((_, i) => i).filter((i) => i !== 0 && i !== not && !g.stars.includes(i) && from.every((x) => x[i] >= d))
+    for (let d = 5; !ok.length && d >= 0; d--) ok = BOARD.map((_, i) => i).filter((i) => i !== 0 && i !== not && !g.stars.includes(i) && from.every((x) => x[i] >= d))
+    const last = distances(teamRanking(g).at(-1)!.pos)
+    const near = rnd() < 0.5 ? ok.filter((i) => last[i] <= 15) : []
+    if (near.length) ok = near
     const i = ok[Math.floor(rnd() * ok.length)]
     g.stars.push(i)
     g.piles[i] = 0

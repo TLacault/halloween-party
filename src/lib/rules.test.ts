@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {
   BOARD, LOOP, NEXT, PREV, QUESTS, QUEST_AT, WHEEL, ZONES, distances, moveStar, nextStar, offer, placeStars, starCount, questTiles, useMap, walk,
   resolveDrink, tickRound, steal, ranking, scatterPiles,
-  cardOutcome, d20Outcome, doubleOutcome, makeTeams, teamRanking, driverOf, type Game, type Player,
+  cardOutcome, coinOutcome, d20Outcome, doubleOutcome, ALLEY_MAX, GAME_PRIZE, LAP_BONUS, STAR_PRICE, START_GIFTS, VIP_PRICE, type Rng, makeTeams, teamRanking, driverOf, type Game, type Player,
 } from './rules.ts'
 
 const player = (id: string, extra: Partial<Player> = {}): Player => ({
@@ -131,5 +131,81 @@ assert.deepEqual(ranking([player('a', { gifts: 40 }), player('b', { stars: 1 }),
   t.drives++
   assert.equal(driverOf(g).id, first)
 }
+
+// ─── The economy: whole games on the real board, with the director's payouts, and one seed so it never flickers ───
+function economy(n: number, rounds: number, size = 1, games = 60) {
+  let seed = n * 1000 + rounds * 10 + size
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646
+  const int = (a: number, b: number) => a + Math.floor(rnd() * (b - a + 1))
+  const ROLL: Record<Rng, () => { steps: number; gifts?: number }> = {
+    die: () => ({ steps: int(1, 6) }), double: () => doubleOutcome(int(1, 6), int(1, 6)), coin: () => coinOutcome(rnd() < 0.5),
+    wheel: () => WHEEL[int(0, 11)], card: () => cardOutcome(int(1, 13), (['♥', '♦', '♣', '♠'] as const)[int(0, 3)]), d20: () => d20Outcome(int(1, 20)),
+  }
+  const stars: number[][] = []
+  let stops = 0, broke = 0
+  for (let k = 0; k < games; k++) {
+    const g = game(Array.from({ length: n }, (_, i) => player(`p${i}`, { gifts: START_GIFTS })), { rounds })
+    g.teams = makeTeams(g.players, size, rnd)
+    for (const t of g.teams) t.pos = int(0, LOOP - 1)
+    placeStars(g, rnd)
+    scatterPiles(g, undefined, 0, rnd)
+    const pay = (p: Player, x: number) => (p.gifts = Math.max(0, p.gifts + (x > 0 && g.mood === 'fever' ? 2 * x : x)))
+    const party = () => {
+      const o = [...g.players].sort(() => rnd() - 0.5)
+      GAME_PRIZE.slice(0, Math.max(1, n - 1)).forEach((x, i) => o[i] && pay(o[i], x))
+    }
+    for (g.round = 1; g.round <= rounds; g.round++) {
+      if (g.round === rounds) g.mood = 'fever'
+      for (g.turn = 0; g.turn < g.teams.length; g.turn++) {
+        const t = g.teams[g.turn]
+        const p = driverOf(g)
+        const seg = ROLL[offer(rnd)[0]]()
+        pay(p, seg.gifts ?? 0)
+        for (let i = 0; i < seg.steps; i++) {
+          const q = QUEST_AT[t.pos]
+          // With money in hand the driver takes the road to the nearest star, otherwise any.
+          const roads = NEXT[t.pos]
+          t.pos = roads[p.gifts >= STAR_PRICE ? (roads.length > 1 && Math.min(...g.stars.map((s) => distances(roads[1])[s])) < Math.min(...g.stars.map((s) => distances(roads[0])[s])) ? 1 : 0) : int(0, roads.length - 1)]
+          if (q && !QUEST_AT[t.pos]) {
+            if (q.id === 'vip') p.gifts >= VIP_PRICE ? (pay(p, -VIP_PRICE), p.stars++) : pay(p, 5)
+            else if (q.id === 'alley') pay(p, rnd() < 0.5 ? Math.min(ALLEY_MAX, p.gifts) : -Math.ceil(p.gifts / 2))
+            else pay(p, q.id === 'secret' && rnd() < 0.5 ? 10 : q.id === 'express' ? 6 : 0)
+          }
+          if (t.pos === 0) pay(p, LAP_BONUS)
+          if (g.piles[t.pos] > 0) pay(p, g.piles[t.pos]), (g.piles[t.pos] = 0)
+          if (g.stars.includes(t.pos)) {
+            stops++
+            if (p.gifts >= STAR_PRICE) pay(p, -STAR_PRICE), p.stars++, moveStar(g, t.pos, rnd)
+            else broke++
+          }
+        }
+        const kind = BOARD[t.pos]
+        if (kind === 'gift') pay(p, rnd() < 0.75 ? int(3, 6) : rnd() < 0.5 ? 6 : 0)
+        else if (kind === 'jackpot') pay(p, int(2, 12))
+        else if (kind === 'duel') pay(rnd() < 0.5 ? p : g.players[int(0, n - 1)], 5)
+        else if (kind === 'naughty') pay(p, rnd() < 0.5 ? 3 : -3)
+        else if (kind === 'shop') p.gifts >= 6 && rnd() < 0.5 && pay(p, -4)
+        else if (kind === 'game') party()
+        else if (kind === 'punch' || kind === 'krampus') pay(p, rnd() < 0.2 ? 5 : rnd() < 0.15 ? -4 : 0)
+      }
+      party()
+      scatterPiles(g, undefined, 0, rnd)
+      if (g.round < rounds - 1 && rnd() < 0.6) for (const p of g.players) rnd() < 0.3 && pay(p, 5)
+    }
+    // Per vehicle: crews add their stars up.
+    stars.push(g.teams.map((t) => t.members.reduce((a, id) => a + g.players.find((p) => p.id === id)!.stars, 0)).sort((a, b) => b - a))
+  }
+  const avg = (f: (s: number[]) => number) => stars.reduce((a, s) => a + f(s), 0) / games
+  return { mean: avg((s) => s.reduce((a, b) => a + b, 0) / s.length), first: avg((s) => s[0]), none: avg((s) => s.filter((x) => !x).length / s.length), broke: broke / stops }
+}
+// A typical player buys one or two stars, the leader about three, and few end with none.
+for (const n of [4, 13]) {
+  const e = economy(n, 5)
+  assert.ok(e.mean >= 1.1 && e.mean <= 2 && e.first >= 2 && e.first <= 4 && e.none <= 0.25 && e.broke <= 0.35, `${n} players: ${JSON.stringify(e)}`)
+}
+// `node --experimental-strip-types src/lib/rules.test.ts --economy` prints every table size.
+if (process.argv.includes('--economy'))
+  for (const [n, r, size] of [[2, 5], [4, 4], [4, 5], [4, 8], [8, 5], [13, 4], [13, 5], [13, 8], [13, 12], [16, 5], [16, 12], [13, 5, 2], [12, 5, 4]])
+    console.log(`${n} players, ${r} rounds, ${size ?? 1} per ride`, Object.entries(economy(n, r, size)).map(([k, v]) => `${k} ${v.toFixed(2)}`).join('  '))
 
 console.log('rules ok')
