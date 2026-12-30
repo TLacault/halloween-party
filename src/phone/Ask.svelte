@@ -17,7 +17,8 @@
 
   const face = (id: string) => v.players?.find((p) => p.id === id)
   const TINTS = ['--ecto', '--blood', '--candy', '--hex', '--slime']
-  const tint = (i: number) => `--c:var(${TINTS[i % TINTS.length]})`
+  // Card colours stay true: a teal "Red" would be a trap.
+  const tint = (i: number, icon?: string) => `--c:${icon === '♥' ? '#e5233f' : icon === '♠' ? '#8b90a0' : `var(${TINTS[i % TINTS.length]})`}`
 
   // A finger still mashing from the last game must not answer the next question.
   const born = performance.now()
@@ -122,7 +123,7 @@
           {#if g.head}<h2>{g.head}</h2>{/if}
           <div class="options" class:grid={q.grid && (cards || !g.items.some((x) => x.o.sub))} class:cards class:many={q.grid && g.items.length > 6}>
             {#each g.items as { o, i }}
-              <button class="glass opt" style={tint(i)} disabled={o.off} data-opt onclick={() => say(i)}>
+              <button class="glass opt" style={tint(i, o.icon)} disabled={o.off} data-opt onclick={() => say(i)}>
                 {#if o.icon}<span class="oi">{@html ico(o.icon)}</span>{/if}
                 <span class="ol"><b>{@html ico(o.label)}</b>{#if o.sub}<small>{@html ico(o.sub)}</small>{/if}</span>
                 {@render hint(i)}
@@ -150,7 +151,7 @@
       <div class="options poll" class:grid={q.options.length > 5} class:duo={q.options.length < 3}>
         {#each q.options as o, i}
           {@const n = voters(i).length}
-          <button class="glass opt" class:lit={mine === i} style={tint(i)} disabled={o.off || out} data-opt aria-pressed={mine === i} onclick={() => vote(i)}>
+          <button class="glass opt" class:lit={mine === i} style={tint(i, o.icon)} disabled={o.off || out} data-opt aria-pressed={mine === i} onclick={() => vote(i)}>
             <i class="share" style="transform:scaleX({n / total})"></i>
             {#if o.icon}<span class="oi">{@html ico(o.icon)}</span>{/if}
             <span class="ol"><b>{@html ico(o.label)}</b>{#if o.sub}<small>{@html ico(o.sub)}</small>{/if}{#if q.options.length <= 5}<small class="voters">{names(i)}</small>{/if}</span>
