@@ -12,7 +12,9 @@
   import { DISCO } from '../lib/theme'
 
   type Entry = (typeof lobby.players)[number]
-  let { entry, position }: { entry: Entry; position: [number, number, number] } = $props()
+  /** In a crowd the names are smaller, and the back row wears them over its heads. */
+  let { entry, position, crowd, above }: { entry: Entry; position: [number, number, number]; crowd: boolean; above: boolean } = $props()
+  const away = $derived(phones.online[entry.id] === false)
 
   const group = new Group()
   let model = $state<Object3D>()
@@ -83,10 +85,11 @@
   {/each}
 {/if}
 
-<HTML position={[position[0], 0, position[2] + 0.4]} center zIndexRange={[50, 10]}>
-  <div class="plate pill" data-ui style="--c:{entry.color}" class:ready={entry.ready} class:away={phones.online[entry.id] === false}>
-    <span class="name">{entry.name || '…'}</span>
-    <span class="state">{@html ico(phones.online[entry.id] === false ? `📵 ${tx('away', 'absent')}` : entry.ready ? `✓ ${tx('ready', 'prêt')}` : tx('getting ready…', 'se prépare…'))}</span>
+<HTML position={above ? [position[0], 2.65, position[2]] : [position[0], 0, position[2] + 0.4]} center zIndexRange={[50, 10]}>
+  <div class="plate glass" data-ui style="--c:{entry.color}; --k:{Math.min(1, 10 / (entry.name.length || 1))}" class:crowd class:above class:ready={entry.ready} class:away>
+    <!-- The colour bar turns into a tick once ready: no room to spare with sixteen names. -->
+    <span class="state" title={away ? tx('away', 'absent') : entry.ready ? tx('ready', 'prêt') : tx('getting ready', 'se prépare')}>{#if away}{@html ico('📵')}{:else if entry.ready}{@html ico('✓')}{:else}<i class="bar"></i>{/if}</span>
+    {entry.name || '…'}
     <button class="x" onclick={remove} aria-label={tx('Remove', 'Retirer')}>{@html ico('✕')}</button>
   </div>
 </HTML>
@@ -94,42 +97,48 @@
 <style>
   .plate {
     position: relative;
-    translate: 0 45%;
-    max-width: calc(var(--u) * 9.5);
-    padding: 0.45em 1.2em;
-    text-align: center;
-  }
-  .name,
-  .state {
-    display: block;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    translate: 0 70%;
+    display: flex;
+    align-items: center;
+    gap: 0.35em;
+    padding: 0.3em 0.6em;
+    border-radius: var(--r-s);
+    font: 600 calc(var(--u) * 1.5) / 1.25 var(--ui);
     white-space: nowrap;
   }
-  .name {
-    font: 700 var(--fs-m) / 1.25 var(--label);
+  .crowd {
+    font-size: calc(var(--u) * 1.15 * var(--k));
+  }
+  .above {
+    translate: 0 -50%;
   }
   .state {
-    font: 600 var(--fs-s) / 1.25 var(--ui);
-    color: var(--bone-dim);
+    display: grid;
+    color: color-mix(in oklab, var(--c) 86%, white);
+    stroke-width: 3;
   }
-  .ready .state {
-    color: var(--slime);
-  }
+  .plate:not(.ready),
   .away {
-    opacity: 0.5;
+    opacity: 0.6;
   }
+  /* Only when the mouse is on the name: nobody removes anyone from the couch. */
   .x {
     position: absolute;
-    top: -10px;
-    right: -6px;
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
-    border: 1px solid rgba(242, 234, 214, 0.3);
+    top: -12px;
+    right: -12px;
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
     background: var(--ink);
     color: var(--bone);
-    font-size: 11px;
+    font-size: 12px;
     cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+  .plate:hover .x,
+  .x:focus-visible {
+    opacity: 1;
   }
 </style>
