@@ -42,7 +42,7 @@
 <style>
   h3 {
     margin: 1.4em 0 0.6em;
-    font: 700 1.1em var(--label);
+    font: 700 1.1em var(--ui);
   }
   h3:first-child {
     margin-top: 0;
@@ -77,7 +77,7 @@
   }
   summary {
     cursor: pointer;
-    font: 700 1em var(--label);
+    font: 600 1em var(--ui);
   }
   ul {
     margin: 0.6em 0 0;

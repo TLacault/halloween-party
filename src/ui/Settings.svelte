@@ -1,7 +1,7 @@
 <script lang="ts">
   import { ico } from '../lib/icons'
   import { fade, scale } from 'svelte/transition'
-  import { backOut } from 'svelte/easing'
+  import { cubicOut } from 'svelte/easing'
   import { settings, menu, persist, tx, type Gfx } from '../lib/settings.svelte'
   import { applyVolumes, startAudio } from '../lib/audio'
   import { learnKey, learnedKeys } from '../lib/input'
@@ -29,9 +29,9 @@
   }
 
   const GFX: { id: Gfx; en: string; fr: string; den: string; dfr: string }[] = [
-    { id: 'low', en: 'Low', fr: 'Bas', den: 'No post effects, no shadows, half the props, lower resolution. For laptops.', dfr: 'Sans effets, sans ombres, moitié moins de décor, résolution réduite. Pour les portables.' },
-    { id: 'medium', en: 'Medium', fr: 'Moyen', den: 'Glow only, simple shadows, full scene.', dfr: 'Lueurs uniquement, ombres simples, décor complet.' },
-    { id: 'high', en: 'High', fr: 'Élevé', den: 'Everything: glow, film grain, chromatic aberration, soft shadows.', dfr: 'Tout : lueurs, grain, aberration chromatique, ombres douces.' },
+    { id: 'low', en: 'Low', fr: 'Bas', den: 'No effects, no shadows, less scenery. For a laptop that struggles.', dfr: 'Sans effets ni ombres, décor allégé. Pour un PC portable qui rame.' },
+    { id: 'medium', en: 'Medium', fr: 'Moyen', den: 'Full scenery, simple lights and shadows.', dfr: 'Tout le décor, lumières et ombres simples.' },
+    { id: 'high', en: 'High', fr: 'Haut', den: 'All the effects and soft shadows. For a good graphics card.', dfr: 'Tous les effets, ombres douces. Pour une bonne carte graphique.' },
   ]
 
   const TABS = $derived([
@@ -51,7 +51,7 @@
 
 {#if menu.open}
   <div class="backdrop" transition:fade={{ duration: 150 }} data-ui></div>
-  <div class="panel glass" role="dialog" aria-label="Settings" data-ui in:scale={{ start: 0.94, duration: 260, easing: backOut }} out:fade={{ duration: 120 }}>
+  <div class="panel glass" role="dialog" aria-label="Settings" data-ui in:scale={{ start: 0.96, duration: 200, easing: cubicOut }} out:fade={{ duration: 120 }}>
     <header>
       <h1>{tx('Settings', 'Réglages')}</h1>
       <button class="btn main" onclick={() => (menu.open = false)}>{tx('Resume', 'Reprendre')} <kbd>Esc</kbd></button>
@@ -59,7 +59,7 @@
 
     <nav>
       {#each TABS as [id, label]}
-        <button class="btn" class:lit={tab === id} onclick={() => (tab = id)}>{@html ico(label)}</button>
+        <button class="btn" class:inv={tab === id} onclick={() => (tab = id)}>{@html ico(label)}</button>
       {/each}
     </nav>
 
@@ -68,45 +68,45 @@
         <div class="row">
           <span class="label">{tx('Language', 'Langue')}</span>
           <div class="seg">
-            <button class="btn" class:lit={settings.lang === 'fr'} onclick={() => (settings.lang = 'fr')}>Français</button>
-            <button class="btn" class:lit={settings.lang === 'en'} onclick={() => (settings.lang = 'en')}>English</button>
+            <button class="btn" class:inv={settings.lang === 'fr'} onclick={() => (settings.lang = 'fr')}>Français</button>
+            <button class="btn" class:inv={settings.lang === 'en'} onclick={() => (settings.lang = 'en')}>English</button>
           </div>
         </div>
         <label class="row">
-          <span class="label">{tx('Tutorial before a game', 'Tutoriel avant la partie')}</span>
+          <span class="label">{tx('Rules before the game', 'Règles avant la partie')}</span>
           <input type="checkbox" bind:checked={settings.tutorial} />
         </label>
         <div class="row">
           <span class="label">{tx('Remote', 'Télécommande')}</span>
           <div class="col">
             <button class="btn" onclick={teach} disabled={!!learning}>
-              {learning ? tx(`Press button ${learning} on the remote…`, `Appuie sur le bouton ${learning} de la télécommande…`) : tx('Teach my remote', 'Apprendre ma télécommande')}
+              {learning ? tx(`Press the ${learning === 'A' ? 'OK' : 'Back'} button…`, `Appuie sur le bouton ${learning === 'A' ? 'Valider' : 'Retour'}…`) : tx('Set up my remote', 'Configurer ma télécommande')}
             </button>
             <p class="note">
-              {tx('Arrows, space, page up/down and mouse clicks always work.', 'Les flèches, espace, page haut/bas et les clics marchent toujours.')}
-              {#if keys.A}A = <code>{keys.A}</code>, B = <code>{keys.B ?? '…'}</code>{/if}
+              {tx('The keyboard and mouse always work too.', 'Le clavier et la souris marchent aussi.')}
+              {#if keys.A}{tx('OK', 'Valider')} : <code>{keys.A}</code> · {tx('Back', 'Retour')} : <code>{keys.B ?? '…'}</code>{/if}
             </p>
           </div>
         </div>
         <div class="row">
           <span class="label">{tx('Screen', 'Écran')}</span>
-          <button class="btn" onclick={fullscreen}>{tx('Toggle fullscreen', 'Plein écran')}</button>
+          <button class="btn" onclick={fullscreen}>{tx('Full screen', 'Plein écran')}</button>
         </div>
         {#if game.started}
           <div class="row">
             <span class="label">{tx('Game', 'Partie')}</span>
             {#if quitting}
               <div class="seg">
-                <button class="btn main" onclick={quit}>{tx('Yes, end it', 'Oui, terminer')}</button>
+                <button class="btn main" onclick={quit}>{tx('Yes, end it', 'Oui, on arrête')}</button>
                 <button class="btn" onclick={() => (quitting = false)}>{tx('Cancel', 'Annuler')}</button>
               </div>
             {:else}
-              <button class="btn" onclick={() => (quitting = true)}>{tx('End game and go back to setup', 'Terminer la partie et revenir au menu')}</button>
+              <button class="btn" onclick={() => (quitting = true)}>{tx('End the game', 'Arrêter la partie')}</button>
             {/if}
           </div>
         {/if}
       {:else if tab === 'audio'}
-        {#each [['master', tx('Master', 'Général')], ['sfx', tx('Sound effects', 'Effets sonores')]] as [k, label]}
+        {#each [['master', tx('Overall', 'Volume général')], ['sfx', tx('Sound effects', 'Bruitages')]] as [k, label]}
           <label class="row">
             <span class="label">{@html ico(label)}</span>
             <input type="range" min="0" max="1" step="0.05" bind:value={settings[k as 'master']} />
@@ -118,21 +118,21 @@
       {:else}
         <div class="gfx">
           {#each GFX as g}
-            <button class="btn" class:lit={settings.gfx === g.id} onclick={() => (settings.gfx = g.id)}>
+            <button class="btn" class:inv={settings.gfx === g.id} onclick={() => (settings.gfx = g.id)}>
               <strong>{tx(g.en, g.fr)}</strong>
               <span>{tx(g.den, g.dfr)}</span>
             </button>
           {/each}
         </div>
         <div class="row">
-          <span class="label">{tx('Frame rate cap', 'Limite d\'images/s')}</span>
+          <span class="label">{tx('Frames per second', 'Images par seconde')}</span>
           <div class="seg">
-            {#each [[30, '30'], [60, '60'], [0, tx('Unlimited', 'Illimité')]] as [v, l]}
-              <button class="btn" class:lit={settings.fps === v} onclick={() => (settings.fps = v as number)}>{l}</button>
+            {#each [[30, '30'], [60, '60'], [0, tx('Unlimited', 'Sans limite')]] as [v, l]}
+              <button class="btn" class:inv={settings.fps === v} onclick={() => (settings.fps = v as number)}>{l}</button>
             {/each}
           </div>
         </div>
-        <p class="note">{tx('If the laptop heats up or stutters: Low + 30 fps.', 'Si le portable chauffe ou rame : Bas + 30 images/s.')}</p>
+        <p class="note">{tx('Laptop heating up or stuttering? Pick Low and 30.', 'Ça chauffe ou ça rame ? Mets Bas et 30 images.')}</p>
       {/if}
     </section>
   </div>
@@ -146,7 +146,7 @@
     background: color-mix(in oklab, var(--ink) 50%, transparent);
   }
   .panel {
-    --dim: 72%;
+    --dim: 88%;
     position: fixed;
     z-index: 201;
     left: 50%;
@@ -159,12 +159,6 @@
     max-height: 92vh;
     padding: calc(var(--u) * 2.2) calc(var(--u) * 2.4);
     font-size: max(16px, var(--fs-m));
-  }
-  /* The panel already blurs what is behind it. */
-  .panel :global(:is(.btn, .pill)) {
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-    box-shadow: none;
   }
   .btn {
     font-size: max(14px, calc(var(--u) * 1.15));
@@ -249,10 +243,10 @@
     gap: 0.4em;
     text-align: left;
     padding: 1.1em 1.2em;
-    border-radius: 18px;
     font: 400 max(14px, calc(var(--u) * 1.15)) / 1.4 var(--ui);
   }
   .gfx strong {
-    font: 700 1.2em var(--label);
+    font: 700 1.2em var(--ui);
+    color: inherit;
   }
 </style>

@@ -250,7 +250,7 @@
   .opts {
     display: grid;
     grid-auto-flow: column;
-    grid-auto-columns: 1fr;
+    grid-auto-columns: minmax(0, 1fr);
     gap: var(--s1);
   }
   .opts .btn,

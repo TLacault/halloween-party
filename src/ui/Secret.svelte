@@ -51,7 +51,7 @@
     bottom: 12px;
     z-index: 300;
     padding: 8px 10px;
-    border-radius: 14px;
+    border-radius: var(--r-l);
     font: 500 10px ui-monospace, monospace;
     color: rgba(255, 255, 255, 0.4);
     max-width: 240px;
@@ -87,7 +87,7 @@
     align-items: center;
     gap: 2px;
     padding: 3px 5px;
-    border-radius: 6px;
+    border-radius: var(--r-s);
     border: 1px solid rgba(255, 255, 255, 0.08);
     background: none;
     color: rgba(255, 255, 255, 0.3);

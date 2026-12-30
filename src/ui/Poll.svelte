@@ -33,7 +33,7 @@
   {@const q = byId(id)}
   <span class="who" class:stand={few} class:out={p.out.includes(id)} style="--c:{q.color}">
     {#if few && portraits[q.avatar]}<img src={portraits[q.avatar]} alt="" />{/if}
-    <span>{q.name}{#if p.points}<em>{p.points[id] ?? 0}</em>{/if}</span>
+    <span>{q.name}{#if p.points?.[id]}<em>{p.points[id]}</em>{/if}</span>
   </span>
 {/snippet}
 

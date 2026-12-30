@@ -86,7 +86,7 @@
 {/if}
 
 <HTML position={above ? [position[0], 2.65, position[2]] : [position[0], 0, position[2] + 0.4]} center zIndexRange={[50, 10]}>
-  <div class="plate glass" data-ui style="--c:{entry.color}; --k:{Math.min(1, 10 / (entry.name.length || 1))}" class:crowd class:above class:ready={entry.ready} class:away>
+  <div class="plate glass" data-ui style="--c:{entry.color}; --k:{Math.min(1, 9 / (entry.name.length || 1))}" class:crowd class:above class:ready={entry.ready} class:away>
     <!-- The colour bar turns into a tick once ready: no room to spare with sixteen names. -->
     <span class="state" title={away ? tx('away', 'absent') : entry.ready ? tx('ready', 'prêt') : tx('getting ready', 'se prépare')}>{#if away}{@html ico('📵')}{:else if entry.ready}{@html ico('✓')}{:else}<i class="bar"></i>{/if}</span>
     {entry.name || '…'}
