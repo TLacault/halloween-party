@@ -1,9 +1,10 @@
 // The group games: everyone plays at once, on the TV and on their phone. Most are polls: answers show live and can
 // change until the countdown ends, then the reveal. A phone that says nothing gets a random answer, so nobody blocks.
-// Every game returns its ranking, best first (null = no winner). `groupGame` announces it and pays the winner a star.
+// Every game returns its ranking, best first (null = no winner). `groupGame` announces it and pays the first three in gifts.
 import { GAME_PRIZE, SUITS, WHEEL, cardLabel, type Player, type ZoneId } from './rules'
 import { ui, scene, byId, game, type Panel, type PollStage } from './state.svelte'
-import { ask, askPoll, polls } from './phones.svelte'
+import { ask, askPoll, cancel, polls } from './phones.svelte'
+import { apart, crowd, elbow, loners, slot, tug as rope } from '../phone/games/logic'
 import { ARENAS } from '../arena'
 import { sfx, setTension } from './audio'
 import { tr, tx, type Tx } from './settings.svelte'
@@ -101,7 +102,7 @@ const score = (pts: Picks, p: Player, n = 1) => ((pts[p.id] += n), (ui.panel as 
 function ladder(ps: Player[]) {
   let row: { rank: number; suit: (typeof SUITS)[number]; up: boolean }[] = []
   const red = (s: string) => s === '♥' || s === '♦'
-  return knockout(ps, 8, async (alive, out) => {
+  return knockout(ps, 5, async (alive, out) => {
     if (row.length === 4) row = [row[3]]
     const step = row.length
     const [a, b] = row
@@ -137,7 +138,7 @@ async function behind<T>(f: () => Promise<T>) {
 }
 
 const seven = (ps: Player[]) =>
-  knockout(ps, 7, async (alive, out) => {
+  knockout(ps, 4, async (alive, out) => {
     const picks = await poll({
       title: tr(GAMES.seven.title), body: tx('**Two dice.** Under seven, seven, or over?', '**Deux dés.** Moins de sept, sept, ou plus ?'), icon: '🎲',
       options: [{ icon: '⬇️', label: tx('Under 7', 'Moins de 7') }, { icon: '🎯', label: tx('Exactly 7', 'Pile 7') }, { icon: '⬆️', label: tx('Over 7', 'Plus de 7') }],
@@ -164,9 +165,15 @@ const wheel = (ps: Player[]) =>
     await reveal([right])
   })
 
-/** Sealed by nobody: every bid is on screen. The highest bid nobody else made takes the star, and only that one pays. */
+/** Sealed by nobody: every bid is on screen. The highest bid nobody else made buys the star, and only that one pays. No prize on top: it returns no ranking. */
 async function auction(ps: Player[]) {
-  const bids = [0, 1, 2, 3, 5, 8]
+  // Around STAR_PRICE, the price in the street: half of it at best.
+  const bids = [0, 10, 15, 20, 25, 30]
+  if (!ps.some((p) => p.gifts >= bids[1])) {
+    drink(ps, 1)
+    await flush(tx('Everybody is broke: no sale', 'Tout le monde est à sec : pas de vente'), '🔨')
+    return null
+  }
   for (let n = 1; n <= 2; n++) {
     const picks = await poll({
       title: tr(GAMES.auction.title), icon: '🔨', ms: 14000,
@@ -180,19 +187,21 @@ async function auction(ps: Player[]) {
       await reveal([picks[w.id]])
       ui.panel = null
       gifts(w, -bid(w))
-      return [w, ...ps.filter((p) => p !== w).sort((a, b) => bid(b) - bid(a))]
+      star(w)
+      await flush(tx(`${w.name} buys the star!`, `${w.name} s'offre l'étoile !`), '⭐')
+      return null
     }
     await reveal([])
     ui.panel = null
     drink(ps, 1)
-    await flush(tx('No single highest bid: nobody gets it', 'Aucune mise seule en tête : personne ne l\'a'), '🔨')
+    await flush(tx('No bid stands alone: no sale', 'Que des mises en double : pas de vente'), '🔨')
   }
-  return tieBreak(ps)
+  return null
 }
 
 // ─── Sides ────────────────────────────────────────────────────────────────
 const sides = (ps: Player[]) =>
-  knockout(ps, 7, async (alive, out) => {
+  knockout(ps, 5, async (alive, out) => {
     const options = nextPair().map(([icon, en, fr]) => ({ icon, label: tx(en, fr) }))
     const picks = await poll({ title: tr(GAMES.sides.title), body: tx('**Pick a side.** One of the two gets flattened.', '**Choisis ton côté.** L\'un des deux se fait aplatir.'), icon: '🪩', options, stage: { type: 'sides', crushed: null } }, alive, out)
     const crushed = C.randInt(0, 1)
@@ -205,7 +214,7 @@ const sides = (ps: Player[]) =>
 
 /** Two left can't be a minority: they settle it with a quick draw. */
 const minority = (ps: Player[]) =>
-  knockout(ps, 6, async (alive, out, n) => {
+  knockout(ps, 5, async (alive, out, n) => {
     if (alive.length === 2) return [(await race(alive, 'snowball', tx('Final duel', 'Duel final')))[1]]
     const few = n % 2 === 1
     const options = nextPair().map(([icon, en, fr]) => ({ icon, label: tx(en, fr) }))
@@ -223,7 +232,7 @@ const HANDS = [['🪨', 'Rock', 'Pierre'], ['📄', 'Paper', 'Feuille'], ['✂�
 const beats = (a: number, b: number) => (a - b + 3) % 3 === 1
 /** Everyone against the house; the last two play each other. */
 const rps = (ps: Player[]) =>
-  knockout(ps, 9, async (alive, out) => {
+  knockout(ps, 6, async (alive, out) => {
     const duel = alive.length === 2
     const body = duel ? `**${alive[0].name}** vs **${alive[1].name}**` : tx('Everyone against the house. **Lose to it and you\'re out.**', 'Tout le monde contre la maison. **Si elle te bat, tu sors.**')
     const picks = await poll({ title: tr(GAMES.rps.title), body, icon: '✂️', options: HANDS.map(([icon, en, fr]) => ({ icon, label: tx(en, fr) })), ms: 7000, stage: duel ? { type: 'none' } : { type: 'rps', host: null } }, alive, out)
@@ -297,7 +306,7 @@ const bomb = (ps: Player[]) => {
     let holder = C.randInt(0, alive.length - 1)
     const fuse = 9000 + Math.random() * 11000
     const start = performance.now()
-    ui.panel = { kind: 'hotskull', title: tr(GAMES.bomb.title), category, holder: alive[holder].id, start, fuse, boom: false }
+    ui.panel = { kind: 'hotskull', title: tr(GAMES.word.title), category, holder: alive[holder].id, start, fuse, boom: false }
     const panel = ui.panel as Extract<Panel, { kind: 'hotskull' }>
     let tickT = 0
     const tick = setInterval(() => {
@@ -347,6 +356,103 @@ async function count(ps: Player[]) {
   return [...(await tieBreak(off.filter((o) => o.d === off[0].d).map((o) => o.p))), ...off.filter((o) => o.d > off[0].d).map((o) => o.p)]
 }
 
+// ─── Phones as compasses, phones as a rope ────────────────────────────────
+const COMPASS_MS = 8000
+/** Three rounds out of four. Directions count from the TV, where every phone points when a round starts, so no real north is needed. */
+async function compass(ps: Player[]) {
+  type Turn = 'same' | 'apart' | 'chase' | 'vote'
+  const turns = C.shuffle<Turn>(['same', 'apart', 'chase', 'vote']).slice(0, 3)
+  const leads = C.shuffle(ps)
+  return points(ps, turns.length, async (pts, n) => {
+    const turn = turns[n - 1]
+    const lead = turn === 'chase' ? leads[0] : undefined
+    const ring = turn === 'vote' ? C.shuffle(ps).slice(0, 6) : undefined
+    const from = lead && (/^[aeiouyhàâéèêëîïôû]/i.test(lead.name) ? `d'${lead.name}` : `de ${lead.name}`)
+    const [title, body]: [string, string] = {
+      same: [tx('All together', 'Tous pareil'), tx('Without talking, **all point the same way.** Nobody sees the others.', 'Sans parler, **pointez tous au même endroit.** Personne ne voit les autres.')],
+      apart: [tx('Personal space', 'Chacun son coin'), tx('**Point where nobody else is pointing.**', '**Pointe là où personne d\'autre ne pointe.**')],
+      chase: [tx(`Opposite ${lead?.name}`, `À l'opposé ${from}`), tx(`**Point away from ${lead?.name}**, who does everything to lose you.`, `**Pointe à l'opposé ${from}**, qui fait tout pour vous semer.`)],
+      vote: [tx('Point the finger', 'Balance'), `**${turn === 'vote' ? tr(nextVote()) : ''}**`],
+    }[turn] as [string, string]
+    const wait = n === 1 ? 7000 : 5500
+    await flush()
+    scene.focus = null
+    ui.panel = { kind: 'compass', title: `${title} ${n}/${turns.length}`, body, icon: '🧭', start: performance.now() + wait, ms: COMPASS_MS, dirs: {}, hidden: turn === 'same', good: null, lead: lead?.id, ring: ring && ids(ring), points: { ...pts } }
+    const panel = ui.panel as Extract<Panel, { kind: 'compass' }>
+    setTension(true, 120)
+    const cues = [setTimeout(() => sfx.gong(), wait), ...[3000, 2000, 1000].map((left) => setTimeout(() => sfx.tick(true), wait + COMPASS_MS - left))]
+    const all = Promise.all(ps.map((p) => ask(p.id, { kind: 'game', game: 'compass', title, text: p === lead ? tx('**Lose them:** everyone has to point away from you.', '**Sème-les :** tout le monde doit pointer à l\'opposé de toi.') : body, icon: '🧭', duration: COMPASS_MS, seed: 0, wait, ring: ring?.map((r) => r.name) }, 0, (v) => (panel.dirs[p.id] = v))))
+    await Promise.race([all, sleep(wait + COMPASS_MS + 700)])
+    ps.forEach((p) => cancel(p.id))
+    cues.forEach(clearTimeout)
+    calm()
+    // A phone that never moved a needle is not judged.
+    const dirs = { ...panel.dirs }
+    const here = ps.filter((p) => dirs[p.id] !== undefined)
+    let good: string[] = []
+    if (turn === 'same') good = crowd(dirs, 50)
+    else if (turn === 'apart') good = loners(dirs, elbow(here.length))
+    else if (turn === 'chase') {
+      const away = dirs[lead!.id]
+      good = away === undefined ? ids(here) : ids(here.filter((p) => p !== lead && apart(dirs[p.id], away + 180) <= 40))
+      if (away !== undefined && good.length < (here.length - 1) / 2) score(pts, lead!, 2), good.push(lead!.id)
+    } else {
+      const votes = ring!.map((_, k) => here.filter((p) => slot(dirs[p.id], ring!.length) === k).length)
+      const top = votes.flatMap((v, k) => (v && v === Math.max(...votes) ? [k] : []))
+      good = ids(here.filter((p) => top.includes(slot(dirs[p.id], ring!.length))))
+      drink(top.map((k) => ring![k]), 2, '🗳️')
+    }
+    for (const p of here) if (good.includes(p.id)) p !== lead && score(pts, p)
+      else if (turn !== 'vote') drink(p, 1)
+    panel.hidden = false
+    panel.good = good
+    panel.points = { ...pts }
+    good.length ? sfx.good() : sfx.bad()
+    await sleep(4500)
+  })
+}
+
+const TUG_MS = 28000
+/** Two halves of the room on a rope. A pull is worth double when half the team pulls at the same moment. */
+async function tug(ps: Player[]) {
+  const half = Math.floor(ps.length / 2)
+  const sides = [ps.slice(0, half), ps.slice(half)] as const
+  const wait = 6000
+  const names = [tx('Left', 'Gauche'), tx('Right', 'Droite')]
+  ui.panel = { kind: 'tug', title: tr(GAMES.tug.title), text: tr(GAMES.tug.text), icon: '🪢', start: performance.now() + wait, ms: TUG_MS, pos: 0, teams: [ids(sides[0]), ids(sides[1])], pulls: {}, boost: [0, 0], won: null }
+  const panel = ui.panel as Extract<Panel, { kind: 'tug' }>
+  setTension(true, 120)
+  const gong = setTimeout(() => sfx.gong(), wait)
+  const force: Picks = Object.fromEntries(ps.map((p) => [p.id, 0]))
+  let win = () => {}
+  const won = new Promise<void>((r) => (win = r))
+  const pull = (p: Player, sum: number) => {
+    const now = performance.now()
+    const team = sides[0].includes(p) ? 0 : 1
+    const by = Math.max(0, Math.min(100, sum - force[p.id])) / 100
+    force[p.id] = Math.max(force[p.id], sum)
+    if (!by || panel.won !== null || now - (panel.pulls[p.id] ?? 0) < 300) return
+    if (by > 0.5) panel.pulls[p.id] = now
+    const together = sides[team].filter((q) => now - (panel.pulls[q.id] ?? -1e4) < 600).length >= Math.max(2, sides[team].length / 2)
+    if (together && now - panel.boost[team] > 900) (panel.boost[team] = now), sfx.whoosh()
+    panel.pos += (team ? 1 : -1) * rope(by, sides[team].length, together, Math.max(0, now - panel.start) / TUG_MS)
+    if (Math.abs(panel.pos) >= 1) win()
+  }
+  const all = Promise.all(ps.map((p) => ask(p.id, { kind: 'game', game: 'tug', title: `${tr(GAMES.tug.title)} · ${names[+sides[1].includes(p)]}`, text: tr(GAMES.tug.text), icon: '🪢', duration: TUG_MS, seed: 0, wait, team: sides[0].includes(p) ? 0 : 1 }, 0, (v) => pull(p, v))))
+  await Promise.race([won, all, sleep(wait + TUG_MS + 700)])
+  clearTimeout(gong)
+  const w = (panel.won = panel.pos > 0 ? 1 : panel.pos < 0 ? 0 : (C.randInt(0, 1) as 0 | 1))
+  ps.forEach((p) => cancel(p.id))
+  calm()
+  sfx.boom()
+  scene.shake++
+  await sleep(3000)
+  ui.panel = null
+  const strong = (l: readonly Player[]) => [...l].sort((a, b) => force[b.id] - force[a.id])
+  drink([...sides[1 - w]], 2)
+  return [...strong(sides[w]), ...strong(sides[1 - w])]
+}
+
 // ─── The list, and who plays what where ───────────────────────────────────
 export const GAMES: Record<string, GroupGame> = {
   ...(Object.fromEntries((Object.keys(C.MINIGAMES) as Minigame[]).map((k) => [k, { get icon() { return C.MINIGAMES[k].icon }, get title() { return C.MINIGAMES[k].title }, get text() { return C.MINIGAMES[k].text }, min: 1, run: (ps: Player[]) => race(ps, k) }])) as Record<Minigame, GroupGame>),
@@ -361,18 +467,20 @@ export const GAMES: Record<string, GroupGame> = {
   likely: { icon: '🗳️', title: ['Who\'s Most Likely To…', 'Qui serait capable de…'], text: ['Vote for a player. **A point if you think like the crowd.** The chosen one drinks 2.', 'Vote pour quelqu\'un. **Un point si tu penses comme la majorité.** Qui est désigné boit 2.'], min: 3, run: likely },
   toast: { icon: '🥂', title: ['Cheers!', 'Tchin !'], text: ['Find someone to clink with. **You both have to pick each other.**', 'Trouve avec qui trinquer. **Il faut vous choisir tous les deux.**'], min: 3, run: toast },
   never: { icon: '🙊', title: ['Never Have I Ever', 'Je n\'ai jamais'], text: ['Three confessions. **If you\'ve done it, drink 2.**', 'Trois confessions. **Si tu l\'as fait, tu bois 2.**'], run: never },
-  bomb: { icon: '💣', title: ['The Trapped Bauble', 'La boule piégée'], text: ['When it lands on your phone, **say a word from the category and tap Pass.** Holding it when it blows: 4 sips and you\'re out.', 'Quand elle arrive sur ton téléphone, **dis un mot de la catégorie et tape Passe.** Si elle explose chez toi : 4 gorgées et tu sors.'], run: bomb },
+  word: { icon: '💣', title: ['The Trapped Bauble', 'La boule piégée'], text: ['When it lands on your phone, **say a word from the category and tap Pass.** Holding it when it blows: 4 sips and you\'re out.', 'Quand elle arrive sur ton téléphone, **dis un mot de la catégorie et tape Passe.** Si elle explose chez toi : 4 gorgées et tu sors.'], run: bomb },
+  compass: { icon: '🧭', title: ['The Compass', 'La boussole'], text: ['Your phone is a needle. **Point it at the TV to start**, then do what the screen says, without talking.', 'Ton téléphone, c\'est l\'aiguille. **Pointe-le vers la télé au départ**, puis suis la consigne, sans parler.'], min: 3, run: compass },
+  tug: { icon: '🪢', title: ['Tug of War', 'Tir à la corde'], text: ['Hold to gather strength, **let go when it\'s full.** Half the team at the same moment pulls twice as hard.', 'Reste appuyé pour prendre de l\'élan, **lâche quand c\'est plein.** La moitié de l\'équipe en même temps, ça tire deux fois plus fort.'], min: 4, run: tug },
   count: { icon: '🦌', title: ['Count the Reindeer', 'Compte les rennes'], text: ['They cross the screen fast. **Count them**, then type your number.', 'Ils traversent l\'écran à toute vitesse. **Comptez-les**, puis tapez votre nombre.'], run: count },
 }
 
 const ARCADE: GroupGame[] = ARENAS.map((a) => ({ icon: a.icon, title: a.title, text: a.text, run: async (ps) => (await a.play(ids(ps))).map(byId) }))
 const ZONE_GAMES: Record<ZoneId, string[]> = {
-  disco: ['beat', 'freeze', 'sides', 'bells', 'minority', 'trivia'],
-  bar: ['toast', 'likely', 'never', 'bomb', 'mash', 'rps'],
-  arcade: ['snowball', 'axe', 'bells', 'mash', 'rps', 'count'],
-  casino: ['ladder', 'wheel', 'seven', 'auction', 'guess'],
-  roller: ['alt', 'freeze', 'mash', 'snowball', 'beat'],
-  rooftop: ['blind', 'auction', 'toast', 'sides', 'count', 'trivia'],
+  disco: ['dots', 'freeze', 'sides', 'bells', 'minority', 'trivia', 'compass'],
+  bar: ['toast', 'likely', 'never', 'word', 'slice', 'rps', 'tug'],
+  arcade: ['snowball', 'axe', 'bells', 'dots', 'rps', 'count'],
+  casino: ['ladder', 'wheel', 'seven', 'auction', 'guess', 'safe'],
+  roller: ['tilt', 'freeze', 'mash', 'snowball', 'dots', 'tug'],
+  rooftop: ['blind', 'auction', 'toast', 'sides', 'count', 'trivia', 'compass', 'tilt'],
 }
 /** A game by its id: a group game, a phone one or a 3D one. */
 export const gameById = (id: string): GroupGame | undefined => GAMES[id] ?? ARCADE[ARENAS.findIndex((a) => a.id === id)]
@@ -398,7 +506,7 @@ export function pickGame(zone?: ZoneId | null): GroupGame {
 export async function groupGame(g: GroupGame, who?: Player, sub = tileName('game'), times = 1) {
   scene.focus = null
   const pay = GAME_PRIZE.map((n) => n * times)
-  const prize = g === GAMES.never ? '' : `\n${tx('Winner:', 'Pour qui gagne :')} **+${game.mood === 'fever' ? pay[0] * 2 : pay[0]} 🎁**`
+  const prize = g === GAMES.never || g === GAMES.auction ? '' : `\n${tx('Winner:', 'Pour qui gagne :')} **+${game.mood === 'fever' ? pay[0] * 2 : pay[0]} 🎁**`
   await announce({ title: tr(g.title), body: tr(g.text) + prize, icon: g.icon, tone: 'party', sub, who })
   const order = await g.run(C.shuffle([...game.players]))
   ui.panel = null

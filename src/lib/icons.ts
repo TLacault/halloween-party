@@ -85,7 +85,7 @@ const MAP: Record<string, string> = {
   '⬅': 'arrow-left', '➡': 'arrow-right', '↔': 'arrow-left-right', '🔨': 'hammer', '🌈': 'rainbow', '🏁': 'flag',
   '🤖': 'bot', '💡': 'lightbulb', '🕴': 'user-round-check', '🌪': 'tornado',
   '🎵': 'drum', '🎧': 'headphones', '📻': 'radio', '📼': 'cassette-tape', '☎': 'phone', '🎬': 'clapperboard', '🚨': 'siren',
-  '🔑': 'key-round', '🧮': 'calculator', '🐍': 'worm', '🎳': 'circle-dot', '🥊': 'boxing-glove', '🛟': 'life-buoy',
+  '🔑': 'key-round', '🧮': 'calculator', '🐍': 'worm', '🎳': 'circle-dot', '🎱': 'circle-dot', '🔐': 'vault', '🍋': 'citrus', '🪢': 'cable', '🥊': 'boxing-glove', '🛟': 'life-buoy',
   '🕺': 'person-arms-spread', '🎸': 'guitar', '☀': 'sun', '🍕': 'pizza', '🥙': 'sandwich', '💿': 'disc-3', '🏖': 'umbrella',
   '🐱': 'cat', '🐶': 'dog', '🧀': 'cheese', '🍰': 'cake-slice', '📞': 'phone', '🚕': 'car-taxi-front', '🚶': 'footprints',
   '⏪': 'rewind', '⏩': 'fast-forward', '🔁': 'repeat', '🧥': 'shirt', '👏': 'thumbs-up', '🍅': 'thumbs-down', '🚪': 'door-open', '🙅': 'ban',

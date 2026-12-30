@@ -69,7 +69,7 @@
   .win { position: absolute; bottom: 12vh; left: 50%; translate: -50%; padding: 0.3em 1em 0.4em; font: 400 clamp(36px, 4vw, 84px) var(--display); }
   ul { position: absolute; bottom: 2.4vh; left: 0; right: 0; margin: 0; padding: 0 2vw; list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6em; }
   li { display: flex; align-items: center; gap: 0.5em; padding: 0.3em 1em 0.3em 0.4em; font: 700 clamp(14px, 0.95vw, 20px) var(--label); transition: opacity 0.3s, filter 0.3s; }
-  li img { width: 1.9em; height: 1.9em; border-radius: 50%; object-fit: cover; }
+  li img { width: 1.9em; height: 1.9em; object-fit: contain; }
   li b { color: var(--candy); font-variant-numeric: tabular-nums; }
   .out { opacity: 0.4; filter: grayscale(1); text-decoration: line-through; }
 </style>

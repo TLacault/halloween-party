@@ -1,28 +1,43 @@
 <script lang="ts">
   import { ico } from '../lib/icons'
-  // A minigame running on this phone only. Three seconds to get ready, then play; the raw result goes
+  // A minigame running on this phone only. A few seconds to get ready, then play; the raw result goes
   // back to the game (taps, ms, a streak…), which ranks everyone. Progress is sent as it happens so the
-  // big screen can show the race.
-  import { onMount } from 'svelte'
+  // big screen can show the race. The small ones are here, the others in games/ (GameProps in board.ts).
+  import { onMount, type Component } from 'svelte'
   import type { Ask } from '../lib/protocol'
   import { tx } from '../lib/settings.svelte'
   import { md } from '../ui/md'
   import { buzz } from './link.svelte'
-  import ChevronLeft from '@lucide/svelte/icons/chevron-left'
-  import ChevronRight from '@lucide/svelte/icons/chevron-right'
   import CircleCheck from '@lucide/svelte/icons/circle-check'
   import CircleAlert from '@lucide/svelte/icons/circle-alert'
   import Tv from '@lucide/svelte/icons/tv'
   import { DISCO } from '../lib/theme'
+  import type { GameProps } from './games/board'
+  import { listen, locked, sensed, unlock } from './games/sensors'
+  import Dots from './games/Dots.svelte'
+  import Tilt from './games/Tilt.svelte'
+  import Safe from './games/Safe.svelte'
+  import Slice from './games/Slice.svelte'
+  import Compass from './games/Compass.svelte'
+  import Tug from './games/Tug.svelte'
 
   type G = Extract<Ask, { kind: 'game' }>
   let { q, done, live }: { q: G; done: (v: number, label: string) => void; live: (v: number, label?: string) => void } = $props()
 
-  const COUNTDOWN = 3000
+  const BIG: Partial<Record<G['game'], Component<GameProps>>> = { dots: Dots, tilt: Tilt, safe: Safe, slice: Slice, compass: Compass, tug: Tug }
+  const Big = $derived(BIG[q.game])
+  /** The ones played by moving the phone, and what to do with a finger when it can't tell. */
+  const TOUCH: Partial<Record<G['game'], [string, string]>> = {
+    tilt: ['Drag your finger to lean the table', 'Glisse ton doigt pour pencher la table'],
+    safe: ['Turn the dial with your finger', 'Tourne le cadran avec ton doigt'],
+    compass: ['Turn the needle with your finger', 'Tourne l\'aiguille avec ton doigt'],
+  }
+  const touch = $derived(TOUCH[q.game])
+
   const t0 = performance.now()
   let now = $state(t0)
   let over = $state<string | null>(null)
-  const t = $derived(now - t0 - COUNTDOWN) // ms since the start, negative during the countdown
+  const t = $derived(now - t0 - q.wait) // ms since the start, negative during the countdown
   const playing = $derived(t >= 0 && !over)
 
   function finish(v: number, label = String(v)) {
@@ -33,16 +48,23 @@
   }
 
   let lastLive = 0
-  const progress = (v: number, label?: string) => {
-    if (performance.now() - lastLive < 120) return
+  let unsent: [number, string?] | null = null
+  let shown = $state<string | null>(null)
+  /** What the race on the big screen shows, ten times a second at most (the last one always goes out). */
+  function progress(v: number, label?: string) {
+    unsent = [v, label]
+    if (Big) shown = label ?? String(v)
+    push()
+  }
+  function push() {
+    if (!unsent || over || performance.now() - lastLive < 100) return
     lastLive = performance.now()
-    live(v, label)
+    live(...unsent)
+    unsent = null
   }
 
-  // ─── mash / alt ───
+  // ─── mash / freeze ───
   let count = $state(0)
-  let want = $state<'L' | 'R'>('L')
-  let stunned = $state(false)
   function tap() {
     if (!playing) return
     if (q.game === 'freeze' && !green) {
@@ -52,45 +74,12 @@
     } else count++, buzz(8)
     progress(count)
   }
-  function side(s: 'L' | 'R') {
-    if (!playing || stunned) return
-    if (s !== want) {
-      stunned = true
-      buzz(120)
-      setTimeout(() => (stunned = false), 450)
-      return
-    }
-    count++
-    want = want === 'L' ? 'R' : 'L'
-    buzz(6)
-    progress(count)
-  }
-
   // ─── freeze: green and red stretches, the same on every phone ───
   const lights: number[] = [] // green from the first one to the second, red to the third…
   if (q.game === 'freeze') for (let at = 0, k = 0; at < q.duration; k++) lights.push(at), (at += (k % 2 ? 900 : 1500) + ((q.seed * 9973 * (k + 1)) % 1) * (k % 2 ? 900 : 1500))
   const light = $derived(lights.filter((at) => at <= t).length - 1)
   const green = $derived(light % 2 === 0)
   const redAt = $derived(lights[light])
-
-  // ─── beat: each beat is worth 0 to 100, on the first tap closest to it ───
-  const PERIOD = 720 + q.seed * 200
-  const beats = Math.floor(q.duration / PERIOD) - 1
-  let tapped = 0 // last beat tapped
-  let sum = 0
-  let hit = $state<{ n: number; at: number } | null>(null)
-  const phase = $derived((Math.max(0, t) % PERIOD) / PERIOD)
-  function onBeat() {
-    if (!playing) return
-    const k = Math.round(t / PERIOD)
-    if (k < 1 || k > beats || k === tapped) return
-    tapped = k
-    const n = Math.max(0, Math.round(100 - Math.abs(t - k * PERIOD) / 2.5))
-    sum += n
-    hit = { n, at: t }
-    buzz(n > 60 ? 12 : 60)
-    progress(Math.round(sum / beats), `${Math.round(sum / beats)}/100`)
-  }
 
   // ─── axe ───
   const speed = 2.6 + q.seed * 1.6 // the prompt never changes under a mounted game (keyed by id)
@@ -190,30 +179,30 @@
 
   /** On a laptop: Space does the tap, the arrows pick a side (bells: 1 to 4). */
   function key(e: KeyboardEvent) {
-    if (e.repeat) return
+    if (e.repeat || Big) return
     const left = e.key === 'ArrowLeft' || e.key === 'ArrowUp'
-    if (e.key === ' ' || e.key === 'Enter') ({ mash: tap, freeze: tap, beat: onBeat, axe: chop, blind: stopClock, snowball: draw } as Partial<Record<G['game'], () => void>>)[q.game]?.()
+    if (e.key === ' ' || e.key === 'Enter') ({ mash: tap, freeze: tap, axe: chop, blind: stopClock, snowball: draw } as Partial<Record<G['game'], () => void>>)[q.game]?.()
     else if (q.game === 'bells' && '1234'.includes(e.key)) pad(+e.key - 1)
     else if (!e.key.startsWith('Arrow')) return
-    else if (q.game === 'alt') side(left ? 'L' : 'R')
     else if (q.game === 'guess') guess(left)
     e.preventDefault()
   }
 
   onMount(() => {
+    const stop = touch && listen()
     let raf = 0
     let started = false
     const loop = () => {
       now = performance.now()
+      push()
       if (t >= 0 && !started) {
         started = true
         buzz(60)
         if (q.game === 'bells') nextRound()
       }
-      if (t >= q.duration && !over) {
+      if (t >= q.duration && !over && !Big) {
         // Time's up: what you have is what you score.
-        if (q.game === 'mash' || q.game === 'alt' || q.game === 'freeze') finish(count)
-        else if (q.game === 'beat') finish(Math.round(sum / beats), `${Math.round(sum / beats)}/100`)
+        if (q.game === 'mash' || q.game === 'freeze') finish(count)
         else if (q.game === 'blind') finish(20000, '20.00 s')
         else if (q.game === 'axe') finish(0, '0/100')
         else if (q.game === 'snowball') finish(1500, '1500 ms')
@@ -223,11 +212,11 @@
       raf = requestAnimationFrame(loop)
     }
     loop()
-    return () => cancelAnimationFrame(raf)
+    return () => (cancelAnimationFrame(raf), stop?.())
   })
 </script>
 
-<svelte:window onkeydown={key} />
+<svelte:window onkeydown={key} onclick={() => touch && unlock()} />
 
 <div class="mg" class:dark={q.game === 'snowball' && playing && t < goAt}>
   <header>
@@ -237,6 +226,8 @@
 
   {#if t < 0}
     <p class="rules">{@html md(q.text)}</p>
+    {#if q.game === 'compass'}<p class="how">{tx('Point your phone at the TV now', 'Pointe ton téléphone vers la télé, maintenant')}</p>{/if}
+    {#if touch && now && locked()}<button class="btn main">{tx('Turn on the motion sensors', 'Active les capteurs')}</button>{/if}
     {#key Math.ceil(-t / 1000)}<div class="count">{Math.ceil(-t / 1000)}</div>{/key}
   {:else if over}
     <div class="over">
@@ -244,6 +235,11 @@
       <strong>{over}</strong>
       <span><Tv size={16} /> {tx('Look at the screen', 'Regarde l\'écran')}</span>
     </div>
+  {:else if Big}
+    {#if shown && q.game !== 'compass' && q.game !== 'tug'}<p class="score">{shown}</p>{/if}
+    <Big {q} start={t0 + q.wait} {progress} {finish} />
+    {#if touch && now && !sensed()}<p class="how">{tx(...touch)}</p>{/if}
+    <div class="timer"><i style="transform:scaleX({1 - t / q.duration})"></i></div>
   {:else if q.game === 'mash'}
     <p class="score">{count}</p>
     <button class="big glass lit" onpointerdown={tap}>{@html ico(q.icon)}</button>
@@ -251,21 +247,6 @@
   {:else if q.game === 'freeze'}
     <p class="score">{count}</p>
     <button class="big light glass lit" class:red={!green} onpointerdown={tap}>{@html ico(green ? q.icon : '🧊')}<small>{green ? tx('Dance!', 'Danse !') : tx('Freeze!', 'Stop !')}</small></button>
-    <div class="timer"><i style="transform:scaleX({1 - t / q.duration})"></i></div>
-  {:else if q.game === 'beat'}
-    <button class="beat glass" onpointerdown={onBeat} aria-label={tx('Tap on the beat', 'Tape en rythme')}>
-      <span class="disc" style="transform:scale({1 + 0.12 * (1 - phase) * (t < q.duration / 2 ? 1 : 0)})">{@html ico(q.icon)}</span>
-      {#if t < q.duration / 2}<i style="transform:scale({2.6 - 1.6 * phase}); opacity:{0.25 + phase * 0.75}"></i>{/if}
-      {#if hit && t - hit.at < 500}<strong class:off={hit.n < 40}>{hit.n > 80 ? tx('Perfect!', 'Parfait !') : hit.n >= 40 ? tx('Good', 'Bien') : tx('Off', 'À côté')}</strong>
-      {:else if t > q.duration / 2}<strong>{tx('Keep the beat', 'Garde le rythme')}</strong>{/if}
-    </button>
-    <div class="timer"><i style="transform:scaleX({1 - t / q.duration})"></i></div>
-  {:else if q.game === 'alt'}
-    <p class="score">{count}</p>
-    <div class="sides" class:stunned>
-      <button class="glass" class:want={want === 'L'} onpointerdown={() => side('L')} aria-label={tx('Left', 'Gauche')}><ChevronLeft size={72} strokeWidth={2.5} /></button>
-      <button class="glass" class:want={want === 'R'} onpointerdown={() => side('R')} aria-label={tx('Right', 'Droite')}><ChevronRight size={72} strokeWidth={2.5} /></button>
-    </div>
     <div class="timer"><i style="transform:scaleX({1 - t / q.duration})"></i></div>
   {:else if q.game === 'blind'}
     <button class="clock glass" onpointerdown={stopClock}>
@@ -329,8 +310,6 @@
     flex-shrink: 0;
   }
   .mg > .big,
-  .mg > .beat,
-  .mg > .sides,
   .mg > .clock,
   .mg > .axe,
   .mg > .draw,
@@ -427,49 +406,30 @@
   .big.light.red {
     --c: var(--blood);
   }
-  .beat {
-    flex: 1;
-    width: 100%;
-    position: relative;
-    display: grid;
-    place-items: center;
-    overflow: hidden;
-  }
-  .beat > * {
-    grid-area: 1 / 1;
-  }
-  .disc,
-  .beat i {
-    width: 136px;
-    aspect-ratio: 1;
-    border-radius: 50%;
-    display: grid;
-    place-items: center;
-  }
-  .disc {
-    font-size: 62px;
-    background: var(--candy);
-    color: var(--ink);
-  }
-  .beat i {
-    border: 7px solid var(--ecto);
-  }
-  .beat strong {
-    align-self: end;
-    margin-bottom: 8%;
-    font: 800 28px var(--label);
-    color: var(--slime);
-  }
-  .beat strong.off {
-    color: var(--blood);
-  }
   .big:active {
     transform: scale(0.95);
+  }
+  .mg :global(canvas) {
+    flex: 1 1 0;
+    min-height: 0;
+    width: 100%;
+    touch-action: none;
+  }
+  .mg :global(.note) {
+    margin: 0;
+    min-height: 1.3em;
+    font: 800 22px var(--ui);
+    color: var(--ecto);
+  }
+  .how {
+    margin: 0;
+    color: var(--bone-dim);
+    font-size: 16px;
   }
   .timer {
     width: 100%;
     height: 10px;
-    border-radius: 999px;
+    border-radius: 4px;
     background: rgba(255, 255, 255, 0.12);
     overflow: hidden;
   }
@@ -478,30 +438,6 @@
     height: 100%;
     background: var(--candy);
     transform-origin: left;
-  }
-  .sides {
-    flex: 1;
-    width: 100%;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-  }
-  .sides button {
-    display: grid;
-    place-items: center;
-    font-size: 80px;
-    transition: transform 0.06s;
-  }
-  .sides button.want {
-    --c: var(--slime);
-    --fill: 70%;
-  }
-  .sides button:active {
-    transform: scale(0.96);
-  }
-  .sides.stunned button {
-    --c: var(--blood);
-    --fill: 70%;
   }
   .clock,
   .axe,
@@ -576,7 +512,7 @@
   .card {
     width: 120px;
     height: 170px;
-    border-radius: 16px;
+    border-radius: var(--r-l);
     display: grid;
     place-items: center;
     font: 800 64px var(--label);

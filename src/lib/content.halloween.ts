@@ -102,10 +102,8 @@ const EVENT_INTRO: Partial<typeof C.EVENT_INTRO> = {
   fever: ['It is the witching hour. Every candy is worth double. This is the end.', 'C\'est l\'heure des sorcières. Dernier tour : chaque bonbon compte double.'],
 }
 
-const MINIGAMES: Record<Minigame, { icon: string; title: Tx; text: Tx }> = {
+const MINIGAMES: Partial<Record<Minigame, { icon: string; title: Tx; text: Tx }>> = {
   mash: { icon: '🧻', title: ['Mummy Factory', 'Fabrique de momies'], text: ['**Tap the mummy** as fast as you can to wrap it. 5 seconds. Most wraps wins.', '**Tape sur la momie** le plus vite possible pour l\'emballer. 5 secondes. Le plus de bandages gagne.'] },
-  alt: { icon: '🦇', title: ['Bat Sprint', 'Sprint de chauves-souris'], text: ['**Left, right, left, right…** with both thumbs for 6 seconds. The wrong side makes the bat crash.', '**Gauche, droite, gauche, droite…** avec les deux pouces pendant 6 secondes. Le mauvais côté fait tomber la chauve-souris.'] },
-  blind: C.MINIGAMES.blind, beat: C.MINIGAMES.beat, freeze: C.MINIGAMES.freeze,
   axe: { icon: '🪓', title: ['The Pendulum', 'Le pendule'], text: ['The blade swings on your phone. **Tap to stop it dead centre.**', 'La lame balance sur ton téléphone. **Tape pour l\'arrêter pile au centre.**'] },
   snowball: { icon: '👻', title: ['Ghost Quick Draw', 'Dégaine sur le fantôme'], text: ['When the ghost appears on your phone, **tap as fast as you can.** Too early = penalty.', 'Quand le fantôme apparaît sur ton téléphone, **tape le plus vite possible.** Trop tôt = pénalité.'] },
   bells: { icon: '🔔', title: ['Séance', 'Séance'], text: ['Watch the spirits knock on your phone. **Repeat the order.** Longest chain wins.', 'Regarde les esprits frapper sur ton téléphone. **Répète l\'ordre.** La plus longue suite gagne.'] },

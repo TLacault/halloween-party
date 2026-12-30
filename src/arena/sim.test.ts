@@ -1,5 +1,6 @@
 // Every 3D game must end by itself with everyone ranked, whatever the phones do. Run: pnpm test
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { N, HALF, makeWorld, ranked, step, tileXZ, type GameId, type Pawn, type World } from './sim.ts'
 
 /** Plays about as well as a guest with one drink: heads for the right place, notices things late, misjudges some jumps. */
@@ -40,7 +41,7 @@ function brain(w: World, p: Pawn, pad: { x: number; y: number; taps: number }) {
 }
 
 const verbose = process.argv.includes('-v')
-for (const g of ['sumo', 'floor', 'color', 'laser', 'grab', 'bomb', 'derby'] as GameId[]) for (const n of [2, 4, 10]) {
+for (const g of ['sumo', 'floor', 'color', 'laser', 'grab', 'bomb', 'derby'] as GameId[]) for (const n of [2, 4, 13]) {
   let time = 0, alone = 0
   for (let k = 0; k < 8; k++) {
     const w = makeWorld(g, Array.from({ length: n }, (_, i) => `p${i}`))
@@ -61,4 +62,10 @@ for (const g of ['sumo', 'floor', 'color', 'laser', 'grab', 'bomb', 'derby'] as 
   }
   if (verbose) console.log(g.padEnd(6), n, `${time.toFixed(0)}s, ${alone.toFixed(1)} left`)
 }
+
+// Two games with one id: the admin page would always launch the first (`gameById`).
+const src = (f: string) => readFileSync(new URL(f, import.meta.url), 'utf8')
+const idsOf = [...src('./index.ts').matchAll(/^  game\('(\w+)'/gm), ...src('../lib/games.ts').matchAll(/^  (\w+): \{ icon:/gm), ...src('../lib/content.ts').split('MINIGAMES')[1].split('\n}')[0].matchAll(/^  (\w+): \{ icon:/gm)].map((m) => m[1])
+assert.ok(idsOf.length > 25, `only ${idsOf.length} games found`)
+assert.deepEqual(idsOf.filter((id, i) => idsOf.indexOf(id) !== i), [], 'games sharing an id')
 console.log('arena ok')

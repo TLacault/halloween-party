@@ -12,6 +12,8 @@
   import { ITEMS } from '../lib/content'
   import Games from './Games.svelte'
   import Poll from './Poll.svelte'
+  import Compass from './Compass.svelte'
+  import Tug from './Tug.svelte'
   import Guide from './Guide.svelte'
   import { portraits } from '../scene/portraits.svelte'
   import { phones, waitingOn } from '../lib/phones.svelte'
@@ -168,6 +170,10 @@
       </div>
     {:else if p.kind === 'poll'}
       <Poll panel={p} {now} />
+    {:else if p.kind === 'compass'}
+      <Compass panel={p} {now} />
+    {:else if p.kind === 'tug'}
+      <Tug panel={p} {now} />
     {:else if p.kind === 'final'}
       {@const rows = crews
         ? teamRanking(game).map((t) => ({ name: t.name, color: t.color, who: crew(game, t), ...teamScore(game, t) }))
