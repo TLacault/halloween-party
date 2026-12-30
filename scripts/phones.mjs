@@ -1,8 +1,9 @@
 // The phone page alone, against a fake game: every question on an iPhone, a small phone and a laptop, then the checks
 // that matter (answers, live votes, joystick, keyboard, lost connection, blocked storage).
-// node scripts/phones.mjs [--port 5203] [--out /tmp/phones] [--theme disco] [--lang fr] [--built] [--size 390x844] [--only poll | --checks]
+// node scripts/phones.mjs [--port 5203] [--out /tmp/phones] [--theme disco] [--lang fr] [--built] [--size 390x844] [--only poll | --checks] [--faces map.json]
+// --faces: { avatar: data URL }, the real characters instead of the drawn ones.
 import assert from 'node:assert'
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, readFileSync } from 'node:fs'
 import { createServer, preview } from 'vite'
 import WebSocket from 'ws'
 import puppeteer from 'puppeteer-core'
@@ -15,12 +16,13 @@ if (arg('built')) await preview({ preview: { port, strictPort: true }, logLevel:
 else await (await createServer({ server: { port, strictPort: true, hmr: false }, logLevel: 'error' })).listen()
 
 // ─── the fake game ───
-const COLORS = ['#ff3b5c', '#ffb000', '#3dff8a', '#00e5ff', '#a35cff', '#ff4fd8', '#ff7a1a', '#c6ff3d', '#5c7cff', '#f2ead6']
-const AV = ['character-vampire', 'character-skeleton', 'character-zombie', 'character-ghost', 'character-keeper']
-const NAMES = ['Alix', 'Maximilien', 'Lou', 'Noa', 'Jo', 'Eden', 'Kim', 'Ange', 'Cleo', 'Sam']
-const face = (id, i) => ({ id, name: NAMES[i], color: COLORS[i], avatar: AV[i % 5] })
-const all = (me) => [face(me, 0), ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => face('p' + i, i))]
-const svg = (i) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="42" r="22" fill="${['#f3c7a5', '#e8e4d8', '#a9c98a', '#dfe9f5', '#c99470'][i]}"/><path d="M14 100q4-36 36-36t36 36z" fill="${['#7a1746', '#444', '#5a6b3a', '#9ab', '#3a5a8a'][i]}"/><circle cx="42" cy="40" r="3"/><circle cx="58" cy="40" r="3"/></svg>`)}`
+const COLORS = ['#ff3b5c', '#ffb000', '#3dff8a', '#00e5ff', '#a35cff', '#ff4fd8', '#ff7a1a', '#c6ff3d', '#5c7cff', '#f2ead6', '#c0262d', '#0f9d76', '#2747d9', '#b08968', '#8fa3b8', '#ffc9de']
+const NAMES = ['Alix', 'Maximilienne', 'Lou', 'Noa', 'Jo', 'Eden', 'Kim', 'Ange', 'Cleo', 'Sam', 'Inès', 'Hugo', 'Zoé']
+const svg = (i) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="42" r="22" fill="${['#f3c7a5', '#e8e4d8', '#a9c98a', '#dfe9f5', '#c99470'][i % 5]}"/><path d="M14 100q4-36 36-36t36 36z" fill="${['#7a1746', '#444', '#5a6b3a', '#9ab', '#3a5a8a'][i % 5]}"/><circle cx="42" cy="40" r="3"/><circle cx="58" cy="40" r="3"/></svg>`)}`
+const FACES = arg('faces') ? JSON.parse(readFileSync(arg('faces'))) : Object.fromEntries(Array.from({ length: 10 }, (_, i) => [`character-${i}`, svg(i)]))
+const AV = Object.keys(FACES)
+const face = (id, i) => ({ id, name: NAMES[i], color: COLORS[i], avatar: AV[i % AV.length] })
+const all = (me) => NAMES.map((_, i) => face(i ? 'p' + i : me, i))
 const base = { lang, theme, icons: theme === 'halloween' ? { gift: '🍬', star: '🎃', ride: '⚰️' } : { gift: '🎁', star: '⭐', ride: '🚗' } }
 const items = [{ icon: '🧲', name: 'Aimant', text: "Vole 3 cadeaux à la personne la plus proche." }, { icon: '🕶️', name: 'Lunettes noires', text: 'Bloque le prochain mauvais coup.' }]
 const game = (me, more = {}) => ({
@@ -29,10 +31,17 @@ const game = (me, more = {}) => ({
 })
 let qid = 0
 const q = (o) => ({ prompt: { id: ++qid, ...o } })
+const taken = all('').slice(1).map(({ color, name, avatar }) => ({ color, name, avatar }))
+const lobby = (more = {}) => ({ ...base, phase: 'lobby', lobby: { avatars: AV, colors: COLORS, taken, count: 13, full: false, me: { ...face('me', 0), ready: false }, ...more } })
+const GAMES = [['bomb', '💣', 'La bombe'], ['sumo', '🚗', 'Autos tamponneuses'], ['mash', '🍾', 'Secoue la bouteille'], ['rps', '✂️', 'Pierre, feuille, ciseaux'], ['bomb', '💣', 'Une deuxième bombe'], ['quiz', '❓', 'Le grand quiz'], ['duel', '🃏', 'Duel de cartes']].map(([id, icon, name]) => ({ id, icon, name }))
+const admin = (more = {}) => ({ canStart: true, rounds: 5, minutes: 85, waiting: [], games: GAMES, events: GAMES.slice(3), queue: [], ...more })
 const three = [{ icon: '🍺', label: 'Bière' }, { icon: '🍷', label: 'Vin' }, { icon: '🥤', label: 'Sans alcool', sub: 'Et tu assumes' }]
 const SHOTS = {
-  lobby: () => ({ ...base, phase: 'lobby', lobby: { avatars: AV, colors: COLORS, taken: COLORS.slice(3, 6).map((color, i) => ({ color, name: ['Lou', 'Sam', 'Noa'][i], avatar: AV[i] })), count: 3, me: { ...face('me', 0), name: 'Alix', ready: false } } }),
-  ready: () => ({ ...base, phase: 'lobby', lobby: { avatars: AV, colors: COLORS, taken: [], count: 3, me: { ...face('me', 0), ready: true } } }),
+  lobby: () => lobby(),
+  clash: () => lobby({}, 'Lou'), // the name typed here is already on this character
+  ready: () => lobby({ me: { ...face('me', 0), ready: true } }),
+  adminlobby: () => ({ ...lobby({ me: { ...face('me', 0), ready: true } }), admin: admin({ canStart: false, who: all('me').map((f, i) => ({ name: f.name, color: f.color, ready: i % 4 !== 2, on: i !== 10 })) }) }),
+  admingame: (me) => ({ ...game(me), admin: admin({ queue: GAMES.slice(0, 2), waiting: ['Lou', 'Sam'] }) }),
   full: (me) => ({ ...base, phase: 'full', players: all(me).slice(1, 4) }),
   pocket: (me) => game(me),
   myturn: (me) => { const f = all(me); return game(me, { driver: f[0], crew: { name: 'A', members: [f[0], f[1], f[2]], stars: 3, gifts: 22, rank: 1, teams: 3 }, me: { ...game(me).me, items: [...items, { icon: '🔔', name: 'Cloche dorée', text: 'Tu avances de 5 cases.' }], effects: ['🔗 Maximilien', '🪞 Miroir'], bottoms: 1 } }) },
@@ -43,6 +52,7 @@ const SHOTS = {
   player: (me) => game(me, q({ kind: 'player', title: 'Qui fait le plus la fête ?', icon: '😈', ids: all(me).slice(1).map((f) => f.id) })),
   player3: (me) => game(me, q({ kind: 'player', title: 'Choisis qui boit', body: '3 gorgées, à voix haute.', icon: '🍺', ids: ['p1', 'p2', 'p3'] })),
   number: (me) => game(me, q({ kind: 'number', title: 'Combien ?', icon: '🪩', min: 0, max: 60 })),
+  poll13: (me) => game(me, { ...q({ kind: 'poll', title: 'Qui va vomir en premier ?', body: 'La personne la plus citée boit 3 gorgées.', icon: '👉', ms: 12000, options: all(me).map((f) => ({ label: f.name, pid: f.id })) }), poll: { picks: { [me]: 2, p1: 2, p2: 4, p3: 2, p4: 9, p5: 2, p6: 4, p7: 0 }, out: [] } }),
   poll: (me) => game(me, { ...q({ kind: 'poll', title: 'Pile ou face ?', body: 'La minorité boit.', icon: '🪙', ms: 12000, options: three }), poll: { picks: { [me]: 1, p1: 0, p2: 0, p3: 1, p4: 2, p5: 0, p6: 0, p7: 0 }, out: [] } }),
   pollout: (me) => game(me, { ...q({ kind: 'poll', title: 'Rouge ou noir ?', icon: '🃏', ms: 9000, grid: true, options: [{ icon: '♥️', label: 'Rouge' }, { icon: '♠️', label: 'Noir' }] }), poll: { picks: { p1: 0, p2: 0, p3: 1 }, out: [me] } }),
   pad: (me) => game(me, q({ kind: 'pad', title: 'Autos tamponneuses', text: 'Pousse les autres **hors de la piste**.', icon: '🚗', stick: 'free', a: 'Turbo', ms: 30000 })),
@@ -51,7 +61,7 @@ const SHOTS = {
 }
 
 let view = SHOTS.pocket, host, got = []
-const push = (id) => (host.send(JSON.stringify({ t: 'portraits', to: id, map: Object.fromEntries(AV.map((a, i) => [a, svg(i)])) })), host.send(JSON.stringify({ t: 'view', to: id, view: current(id) })))
+const push = (id) => (host.send(JSON.stringify({ t: 'portraits', to: id, map: FACES })), host.send(JSON.stringify({ t: 'view', to: id, view: current(id) })))
 let current = (id) => view(id)
 const phones = new Set()
 const show = (f) => { const made = {}; current = (id) => (made[id] ??= f(id)); for (const id of phones) push(id) }
@@ -65,14 +75,14 @@ await hostUp()
 // ─── the devices ───
 const b = await puppeteer.launch({ executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome-stable', args: ['--mute-audio', '--disable-gpu'] })
 const errors = []
-const device = async (W, H, prep) => {
+const device = async (W, H, prep, page = 'phone') => {
   const ctx = await b.createBrowserContext()
   const p = await ctx.newPage()
   const touch = W < 820 || H < 500
   await p.setViewport({ width: W, height: H, isMobile: touch, hasTouch: touch, deviceScaleFactor: touch ? 2 : 1 })
   p.on('pageerror', (e) => errors.push(`${W}x${H} ${e.stack ?? e}`.slice(0, 400)))
   if (prep) await p.evaluateOnNewDocument(prep)
-  await p.goto(`http://localhost:${port}/phone.html`)
+  await p.goto(`http://localhost:${port}/${page}.html`)
   await p.waitForSelector('#boot', { hidden: true, timeout: 15000 })
   return p
 }
@@ -83,22 +93,62 @@ const until = async (fn, ms = 2500) => { for (const end = performance.now() + ms
 show(SHOTS.lobby)
 if (!arg('checks')) for (const size of String(arg('size', '390x844,360x640,1440x900')).split(',')) {
   const [W, H] = size.split('x').map(Number)
-  const p = await device(W, H)
+  const phone = await device(W, H), boss = await device(W, H, null, 'admin')
   for (const [name, f] of Object.entries(SHOTS)) {
     if (only && !only.split(',').includes(name)) continue
+    const p = name.startsWith('admin') ? boss : phone
+    await p.bringToFront()
     show(f)
+    if (name === 'clash') await p.evaluate(() => { const i = document.querySelector('.name'); i.value = 'lou'; i.dispatchEvent(new Event('input', { bubbles: true })); document.querySelectorAll('.avatar')[2].click(); document.querySelectorAll('.color')[3].click() })
+    if (name === 'admingame') await p.click('.key')
     await sleep(name === 'mash' ? 4300 : 450)
     await p.screenshot({ path: `${out}/${size}-${name}.png` })
     // Nothing cut off sideways, no scrolling for the everyday screens.
     const over = await p.evaluate(() => [...document.querySelectorAll('main,.sheet')].map((e) => [e.scrollHeight - e.clientHeight, e.scrollWidth - e.clientWidth]).reduce((a, c) => [Math.max(a[0], c[0]), Math.max(a[1], c[1])], [0, 0]))
     if (over[0] > 1 || over[1] > 1) console.log('scrolls', size, name, over.join(' down, '), 'sideways')
   }
-  await p.browserContext().close()
+  for (const d of [phone, boss]) await d.browserContext().close()
 }
 
 if (!only) {
   const p = await device(390, 844)
   const at = async (sel, n = 0) => { const r = await (await p.$$(sel))[n].boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2] }
+  await check('join: a taken colour says whose it is, a custom one goes out, near copies and dark ones do not', async () => {
+    show(SHOTS.lobby); await p.waitForSelector('.colors'); got = []
+    const tap = (n) => p.evaluate((n) => document.querySelectorAll('.color')[n].click(), n)
+    const pick = (c) => p.evaluate((c) => { const i = document.querySelector('.custom input'); i.value = c; i.dispatchEvent(new Event('change', { bubbles: true })) }, c)
+    const warn = () => p.evaluate(() => document.querySelector('.color ~ .warn, .colors ~ .warn')?.innerText ?? '')
+    await tap(2); await until(async () => /Lou/.test(await warn()))
+    await pick('#3efd88'); await until(async () => /Lou/.test(await warn()))
+    await pick('#200010'); await until(async () => /sombre|dark/.test(await warn()))
+    await sleep(350); assert.equal(got.filter((m) => m.t === 'join' && m.color !== COLORS[0]).length, 0)
+    await pick('#7b5a00'); assert.equal((await until(() => got.find((m) => m.t === 'join' && m.color === '#7b5a00'))).color, '#7b5a00')
+    assert.equal(await warn(), '')
+  })
+  await check('join: same name and character as someone = no way in until one of them changes', async () => {
+    const name = (n) => p.evaluate((n) => { const i = document.querySelector('.name'); i.value = n; i.dispatchEvent(new Event('input', { bubbles: true })) }, n)
+    await p.evaluate(() => document.querySelectorAll('.avatar')[2].click()); await name(' LOU'); await sleep(350)
+    assert(await p.$eval('.go button', (b) => b.disabled)); assert(await p.$('.avatar.dup')); assert(!got.some((m) => m.t === 'join' && /lou/i.test(m.name)))
+    await name('Louise'); await until(() => got.find((m) => m.t === 'join' && m.name === 'Louise'))
+    await p.click('.go button'); await until(() => got.find((m) => m.t === 'ready' && m.on))
+  })
+  await check('admin: start, skip, launch, remove, and never without a way to answer', async () => {
+    const d = await device(390, 844, null, 'admin'), go = (t) => d.evaluate((t) => [...document.querySelectorAll('.admin button')].find((b) => b.innerText.trim() === t || b.ariaLabel === t).click(), t)
+    const sent = (o) => until(() => got.find((m) => m.t === 'admin' && Object.entries(o).every(([k, x]) => m[k] === x)))
+    show(SHOTS.adminlobby); await d.waitForSelector('.board'); assert(await d.$eval('.big', (b) => b.disabled))
+    await go('8'); await sent({ do: 'rounds', v: 8 }); await d.click('.big + p + .btn'); await sent({ do: 'start', force: true })
+    show((me) => ({ ...SHOTS.adminlobby(me), admin: { ...SHOTS.adminlobby(me).admin, canStart: true } })); await d.waitForSelector('.big:not([disabled])'); got = []; await d.click('.big'); await sent({ do: 'start' })
+    show(SHOTS.admingame); await d.waitForSelector('.key'); await d.click('.key'); await d.waitForSelector('.drawer'); await sleep(250)
+    await d.click('.big'); await sent({ do: 'next' }); await d.click('.row .x'); await sent({ do: 'cancel', i: 0 })
+    await d.type('[type=search]', 'deuxieme'); await d.click('.list .row'); await sent({ do: 'launch', kind: 'game', id: 'bomb' })
+    show((me) => ({ ...SHOTS.ok(me), admin: admin() })); await d.waitForSelector('.drawer .mine .btn'); await d.click('.drawer .mine .btn'); await until(() => got.find((m) => m.t === 'answer'))
+    show((me) => ({ ...SHOTS.poll(me), admin: admin() })); await d.waitForSelector('.drawer', { hidden: true })
+    await d.browserContext().close(); await p.bringToFront()
+  })
+  await check('admin.html is phone.html with another title', () => {
+    const [x, y] = ['phone', 'admin'].map((f) => readFileSync(new URL(`../${f}.html`, import.meta.url), 'utf8').replace(/<title>.*<\/title>/, ''))
+    assert.equal(x, y)
+  })
   await check('choice: an early tap is ignored, the next one answers once', async () => {
     show(SHOTS.dice); await p.waitForSelector('[data-opt]')
     await p.evaluate(() => document.querySelector('[data-opt]').click())
@@ -152,7 +202,7 @@ if (!only) {
   })
   await check('same player on a second page: the first steps aside, no fight', async () => {
     const two = await p.browserContext().newPage(); await two.goto(`http://localhost:${port}/phone.html`)
-    await p.waitForFunction(() => /autre page|another page/.test(document.body.innerText), { timeout: 4000 })
+    await p.waitForFunction(() => /autre onglet|another tab/.test(document.body.innerText), { timeout: 4000 })
     await sleep(1200); assert(got.filter((m) => m.t === 'hello').length <= 2)
     await two.close(); await p.bringToFront(); await p.click('.btn.main'); await until(() => got.filter((m) => m.t === 'hello').length === 2)
   })
