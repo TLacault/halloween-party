@@ -2,6 +2,7 @@
 // node scripts/playtest.mjs --out /tmp/run [--port 5199] [--players 4] [--theme disco] [--rounds 8]
 //   [--secs 40] [--every 10] [--speed 3] [--gfx medium] [--size 1920x1080] [--tutorial watch|skip] [--eval "js run once the game has started"] [--lobby] [--arena sumo,floor,…]
 //   [--force ladder,rps] [--event raffle] [--tile jackpot] [--crew 2] (what comes first, and crews of 2)
+//   [--reload 40] (the TV tab reloads after 40 s and the game is resumed)
 //   [--admin] (the first bot is on /admin.html) [--phone] (the last player is the real phone page, played by keyboard and random taps, shown at 390x844)
 // Screenshots land in --out; page errors and stalls are printed. window.mc = { game, ui, scene, … } in dev.
 import { mkdirSync } from 'node:fs'
@@ -63,6 +64,7 @@ await page.setViewport({ width: W, height: H })
 const errors = new Map()
 const err = (m) => errors.set(m, (errors.get(m) ?? 0) + 1)
 page.on('pageerror', (e) => err(String(e.stack ?? e).split('\n').slice(0, 3).join(' | ')))
+page.on('dialog', (d) => d.accept()) // "Leave this page?" on a reload
 page.on('console', (m) => m.type() === 'error' && err(m.text().slice(0, 300)))
 const setup = (theme, gfx, speed, tutorial) => {
   const k = 'midnight-crypt-settings'
@@ -136,6 +138,13 @@ if (arg('arena', '')) {
   let prev = '', still = 0
   for (let t = 0; t < secs; t += every) {
     await sleep(every * 1000)
+    if (t <= +arg('reload', -1) && t + every > +arg('reload')) {
+      await page.reload({ waitUntil: 'load' })
+      await sleep(5000)
+      await shot('reload')
+      await page.keyboard.press('Space')
+      await sleep(4000)
+    }
     const s = await page.evaluate(() => { const { game: g, ui } = window.mc; return { round: g.round, turn: g.turn, pos: g.teams.map((t) => t.pos), panel: ui.panel?.kind ?? '', title: ui.panel?.title, over: g.over, stars: g.players.map((p) => p.stars), gifts: g.players.map((p) => p.gifts), mood: g.mood } })
     const line = JSON.stringify(s)
     still = line === prev ? still + 1 : 0
