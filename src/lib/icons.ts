@@ -72,11 +72,11 @@ const MAP: Record<string, string> = {
   '🏘': 'house', '🏚': 'house', '🛍': 'shopping-bag', '💥': 'zap', '📵': 'wifi-off', '☃': 'snowman',
   '🔮': 'wand-sparkles', '🧚': 'sparkles', '🏔': 'mountain-snow', '🧪': 'flask-conical', '🧭': 'compass',
   '🌊': 'waves-horizontal', '🧶': 'shirt', '🪵': 'flame-kindling', '🕯': 'flame', '⚖': 'scale', '🤥': 'venetian-mask',
-  '🪓': 'axe', '💬': 'message-circle', '🌹': 'rose', '💃': 'person-arms-spread', '🃏': 'spade', '🂡': 'spade',
+  '💬': 'message-circle', '🌹': 'rose', '💃': 'person-arms-spread', '🃏': 'spade', '🂡': 'spade',
   '😇': 'sparkles', '✕': 'x', '♪': 'disc', '🕸': 'web', '🌬': 'wind', '💨': 'wind', '🚧': 'ban', '📦': 'package',
   '✊': 'hand-fist', '🗡': 'sword', '👉': 'pointer', '🧻': 'scroll', '🎡': 'ferris-wheel', '👣': 'footprints',
   '⏮': 'skip-back', '⏸': 'pause', '▶': 'play', '⏭': 'skip-forward', '🎮': 'gamepad-2', '🎓': 'graduation-cap', '💻': 'laptop', '💞': 'heart-handshake',
-  '⚙': 'settings', '🍾': 'bottle-wine', '🔥': 'flame', '😬': 'face-slightly-frowning', '🤡': 'venetian-mask', '📸': 'scan-face',
+  '⚙': 'settings', '🍾': 'bottle-wine', '🔥': 'flame', '😬': 'face-slightly-frowning', '🤡': 'venetian-mask', '📸': 'camera',
   '🎤': 'mic-vocal', '💋': 'heart', '🤝': 'handshake', '⚡': 'zap', '🏰': 'castle', '🎉': 'party-popper', '🐛': 'bug', '🧠': 'brain', '🗳': 'vote', '🕵': 'search',
   '🪩': 'discoball', '🕶': 'glasses', '🛣': 'route', '🔀': 'split', '🔦': 'flashlight', '🕹': 'joystick', '🎰': 'cherry',
   '🛼': 'skate', '🎆': 'firework', '🎇': 'firework', '🎟': 'ticket', '🎭': 'drama', '👾': 'ghost', '🌃': 'building',
@@ -87,7 +87,7 @@ const MAP: Record<string, string> = {
   '🎵': 'drum', '🎧': 'headphones', '📻': 'radio', '📼': 'cassette-tape', '☎': 'phone', '🎬': 'clapperboard', '🚨': 'siren',
   '🔑': 'key-round', '🧮': 'calculator', '🐍': 'worm', '🎳': 'circle-dot', '🎱': 'circle-dot', '🔐': 'vault', '🍋': 'citrus', '🪢': 'cable', '🥊': 'boxing-glove', '🛟': 'life-buoy',
   '🕺': 'person-arms-spread', '🎸': 'guitar', '☀': 'sun', '🍕': 'pizza', '🥙': 'sandwich', '💿': 'disc-3', '🏖': 'umbrella',
-  '🐱': 'cat', '🐶': 'dog', '🧀': 'cheese', '🍰': 'cake-slice', '📞': 'phone', '🚕': 'car-taxi-front', '🚶': 'footprints',
+  '🎨': 'palette', '👯': 'copy', '🏓': 'cup-soda', '🐱': 'cat', '🐶': 'dog', '🧀': 'cheese', '🍰': 'cake-slice', '📞': 'phone', '🚕': 'car-taxi-front', '🚶': 'footprints',
   '⏪': 'rewind', '⏩': 'fast-forward', '🔁': 'repeat', '🧥': 'shirt', '👏': 'thumbs-up', '🍅': 'thumbs-down', '🚪': 'door-open', '🙅': 'ban',
 }
 

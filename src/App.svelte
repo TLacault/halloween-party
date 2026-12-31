@@ -8,6 +8,7 @@
   import Overlay from './ui/Overlay.svelte'
   import ArenaHud from './arena/ArenaHud.svelte'
   import { ARENAS, stage } from './arena'
+  import { GAMES } from './lib/games'
   import Settings from './ui/Settings.svelte'
   import Secret from './ui/Secret.svelte'
   import { pairMoment } from './lib/director'
@@ -31,7 +32,7 @@
     const budget = settings.gfx === 'low' ? 1.2e6 : settings.gfx === 'medium' ? 2.1e6 : 3.7e6
     return Math.min(want, Math.sqrt(budget / ((win.innerWidth.current ?? 1920) * (win.innerHeight.current ?? 1080))))
   }
-  if (import.meta.env.DEV) Object.assign(window, { mc: { game, ui, scene, rng3d, rollDice, toss, sfx, pairMoment, ARENAS, stage, lobby } })
+  if (import.meta.env.DEV) Object.assign(window, { mc: { game, ui, scene, rng3d, rollDice, toss, sfx, pairMoment, ARENAS, GAMES, stage, lobby } })
 </script>
 
 <div class="stage mood-{game.mood}">

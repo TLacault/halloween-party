@@ -1,7 +1,7 @@
 // What travels between the game (laptop) and the phones. Shared by both sides.
 
 /** The phone minigames. Each phone runs its own copy and sends back a raw value. */
-export type PhoneGame = 'dots' | 'tilt' | 'safe' | 'slice' | 'freeze' | 'mash' | 'blind' | 'axe' | 'snowball' | 'bells' | 'guess' | 'compass' | 'tug'
+export type PhoneGame = 'dots' | 'tilt' | 'safe' | 'slice' | 'mash' | 'snowball' | 'bells' | 'guess' | 'compass' | 'tug' | 'torch' | 'draw' | 'match' | 'pose' | 'pong' | 'photo'
 
 export type Opt = { icon?: string; label: string; sub?: string; off?: boolean; group?: string; /** The option is this player: shown with their character. */ pid?: string }
 export type Ask =
@@ -15,8 +15,8 @@ export type Ask =
   /** The phone is a gamepad for a 3D game on the TV: `stick` = joystick, `a` = the label of the action button (none = no button).
    *  Sends `pad` messages while held. */
   | { kind: 'pad'; title: string; text: string; icon: string; stick: 'free' | 'x' | 'none'; a?: string; ms: number }
-  /** `wait`: ms of countdown before it starts. `ring`: the players drawn around the compass. `team`: which side of the rope. */
-  | { kind: 'game'; game: PhoneGame; title: string; text: string; icon: string; duration: number; seed: number; wait: number; ring?: string[]; team?: 0 | 1 }
+  /** `wait`: ms of countdown before it starts. `ring`: the players drawn around the compass. `team`: which side of the rope. `data`: this player's cards (match), the hue (photo). */
+  | { kind: 'game'; game: PhoneGame; title: string; text: string; icon: string; duration: number; seed: number; wait: number; ring?: string[]; team?: 0 | 1; data?: number[] }
 export type Prompt = Ask & { id: number }
 
 export type Face = { id: string; name: string; color: string; avatar: string }

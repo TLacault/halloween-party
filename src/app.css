@@ -29,6 +29,8 @@
   --s3: calc(var(--u) * 1.2);
   --s4: calc(var(--u) * 1.8);
   --s5: calc(var(--u) * 2.4);
+  /* The scoreboard and its margins: panels wider than what is left in the middle sit beside it. */
+  --board: calc(var(--u) * 25.5);
   --out: cubic-bezier(0.23, 1, 0.32, 1);
   color-scheme: dark;
 }

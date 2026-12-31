@@ -388,7 +388,7 @@ async function duel(p: Player) {
     body: tx(`**${p.name}** vs **${rival.name}** (${G(rival.gifts)}). The loser pays the winner and drinks.`, `**${p.name}** contre **${rival.name}** (${G(rival.gifts)}). Qui perd paie, et boit.`),
     icon: '💰', a: tx('3 🎁 + 3 sips', '3 🎁 + 3 gorgées'), b: tx('8 🎁 + a shot', '8 🎁 + un shot'), tone: 'scary',
   })) === 'B'
-  const kind = C.rand(['axe', 'snowball', 'mash', 'dots', 'physical'] as const)
+  const kind = C.rand(['snowball', 'mash', 'dots', 'slice', 'physical'] as const)
   let winner: Player
   if (kind === 'physical') {
     const d = C.rand(C.PHYSICAL_DUELS)

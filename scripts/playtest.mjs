@@ -10,6 +10,7 @@ import { mkdirSync } from 'node:fs'
 import { createServer } from 'vite'
 import WebSocket from 'ws'
 import puppeteer from 'puppeteer-core'
+import { MATCH, cues } from '../src/phone/games/logic.ts'
 
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i < 0 ? d : (process.argv[i + 1]?.startsWith('--') ?? true) ? true : process.argv[i + 1] }
 const port = +arg('port', 5199), players = +arg('players', 4), secs = +arg('secs', 40), every = +arg('every', 10), speed = +arg('speed', 1)
@@ -22,10 +23,12 @@ const server = await createServer({ server: { port, strictPort: true, hmr: false
 await server.listen()
 
 const seen = {}, tutorial = arg('tutorial', '') // watch: no phone touches the tutorial · skip: the first phone skips it
+const bots = []
 function bot(i, colors) {
   const ws = new WebSocket(`ws://localhost:${port}/ws?id=bot${i}${arg('admin', false) && !i ? '&admin=1' : ''}`)
   const say = (o) => ws.readyState === 1 && ws.send(JSON.stringify(o))
   let last = 0, pad
+  bots[i] = { say }
   ws.on('open', () => say({ t: 'hello' }))
   if (arg('wide', false) && i === 1) setInterval(() => say({ t: 'wide' }), 12000 / speed)
   ws.on('message', async (raw) => {
@@ -46,6 +49,7 @@ function bot(i, colors) {
     const ok = (p.options ?? []).map((o, k) => (o.off ? -1 : k)).filter((k) => k >= 0)
     if (p.kind === 'poll') for (let n = 0; n < 3; n++) await sleep((400 + Math.random() * 900) / speed), say({ t: 'live', q: p.id, v: any(ok) })
     else if (p.kind === 'pad') pad = setInterval(() => say({ t: 'pad', q: p.id, x: Math.random() * 2 - 1, y: Math.random() * 2 - 1, a: Math.random() < 0.3 }), 150)
+    else if (['torch', 'match', 'pose', 'pong', 'draw', 'photo'].includes(p.game)) together(p, i)
     else if (p.game === 'compass' || p.game === 'tug') {
       // A needle that wanders, or a pull now and then; the host ends both.
       let sum = Math.random() * 360
@@ -57,7 +61,24 @@ function bot(i, colors) {
   })
 }
 
+// The games played on the TV by everyone: some good, some bad, always on time.
+function together(p, i) {
+  const at = (ms, f) => setTimeout(f, (p.wait + ms) / speed)
+  const live = (v) => bots[i].say({ t: 'live', q: p.id, v }), answer = (v) => bots[i].say({ t: 'answer', q: p.id, v })
+  if (p.game === 'torch') for (let t = 0; t < p.duration; t += 100) at(t, () => { const a = i + t * (0.0002 + i * 0.00002); live(Math.round((0.5 + Math.cos(a * 1.7) * 0.45) * 999) * 1000 + Math.round((0.5 + Math.sin(a) * 0.42) * 999)) })
+  if (p.game === 'match') for (let k = 0; k < MATCH.rounds; k++) Math.random() < 0.7 && at(k * (MATCH.open + MATCH.show) + 1200 + Math.random() * 5000, () => live(k + 1))
+  if (p.game === 'pong') for (let t = Math.random() * 2000; t < p.duration; t += 1600 + Math.random() * 1500) at(t, () => { const x0 = players > 1 ? -0.75 + (1.5 * i) / (players - 1) : 0, w = 0.6 + Math.random() * 0.15, a = Math.asin(Math.max(-0.9, Math.min(0.9, (Math.random() * 0.4 - 0.2 - x0) / (w * 1.7)))); live(Math.round((a / 1.2 + 1) * 500) * 1000 + Math.round(w * 999)) })
+  if (p.game === 'pose') {
+    let good = 0, lives = 3
+    const list = cues(p.seed)
+    list.forEach((c, k) => at(c.at + c.ms, () => { if (!lives) return; Math.random() < 0.86 ? good++ : lives--; live(good * 10 + lives); if (!lives || k === list.length - 1) answer(good * 10 + lives) }))
+  }
+  if (p.game === 'draw') at(5000 + Math.random() * 15000, () => answer(Array.from({ length: 5 }, () => Array.from({ length: 12 }, (_, k) => `${Math.round(100 + 80 * Math.cos(k * 0.5 + Math.random()))},${Math.round(100 + 80 * Math.sin(k * 0.5 + Math.random()))}`).join(' ')).join(';')))
+  if (p.game === 'photo') i % 5 ? at(6000 + Math.random() * 25000, () => answer(`${Math.floor(Math.random() * 100)}|${JPEG}`)) : at(p.duration, () => answer(0))
+}
+
 const b = await puppeteer.launch({ executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome-stable', protocolTimeout: 120000, args: ['--use-gl=angle', '--use-angle=gl-egl', '--ignore-gpu-blocklist', '--mute-audio', '--autoplay-policy=no-user-gesture-required'] })
+const JPEG = await b.newPage().then(async (t) => { const r = await t.evaluate(() => { const c = document.createElement('canvas'); c.width = c.height = 180; const g = c.getContext('2d'); g.fillStyle = '#c33'; g.fillRect(0, 0, 180, 180); g.fillStyle = '#e94'; g.fillRect(40, 50, 90, 70); return c.toDataURL('image/jpeg', 0.7) }); await t.close(); return r })
 const bye = async (code) => (await Promise.race([b.close(), sleep(5000)]), process.exit(code))
 process.on('SIGTERM', () => bye(1))
 process.on('SIGINT', () => bye(1))
@@ -109,7 +130,7 @@ for (let i = 0; i < players; i++) bot(i), await sleep(150)
 await sleep(3000)
 await shot('lobby')
 if (arg('arena', '')) {
-  // One 3D game alone: the players of the lobby, no board game running. --arena sumo,floor
+  // One 3D game (or one of together.ts) alone: the players of the lobby, no board game running. --arena sumo,floor
   await page.evaluate(() => {
     const { game, lobby } = window.mc
     game.players = lobby.players.map((r) => ({ id: r.id, name: r.name, avatar: r.avatar, color: r.color, gifts: 10, stars: 0, items: [], sips: 0, shots: 0, bottoms: 0, given: 0, stolen: 0, wins: 0, effects: [] }))
@@ -117,6 +138,14 @@ if (arg('arena', '')) {
     game.started = true
   })
   for (const id of arg('arena').split(',')) {
+    if (await page.evaluate((id) => id in window.mc.GAMES, id)) {
+      const done = page.evaluate((id) => window.mc.GAMES[id].run([...window.mc.game.players]), id)
+      let end, k = 0
+      done.then((r) => (end = JSON.stringify(r?.flat().map((p) => p.name) ?? r)), (e) => (end = 'CRASHED ' + e))
+      while (!end && k++ < 40) await sleep((every * 1000) / speed), await shot(id)
+      console.log(id, end ?? 'STALLED')
+      continue
+    }
     const done = page.evaluate((id) => window.mc.ARENAS.find((a) => a.id === id).play(window.mc.game.players.map((p) => p.id)), id)
     await sleep(4000); await shot(id + '-practice')
     await sleep(5500); await shot(id + '-play')

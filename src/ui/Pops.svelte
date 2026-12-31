@@ -12,7 +12,7 @@
 
 <div class="pops" class:aside={!!ui.panel} role="status">
   {#each ui.pops as p (p.id)}
-    <div class="pop glass" in:fly={{ y: 24, duration: 180 }} out:fade={{ duration: 160 }} animate:flip={{ duration: 200 }}>
+    <div class="pop glass" class:many={people(p.items).length > 1} in:fly={{ y: 24, duration: 180 }} out:fade={{ duration: 160 }} animate:flip={{ duration: 200 }}>
       {#if p.title}<strong><span>{#if p.icon}{@html ico(p.icon)} {/if}{@html ico(p.title)}</span></strong>{/if}
       {#each people(p.items) as { q, hits } (q.id)}
         <div class="one">
@@ -44,14 +44,14 @@
     align-items: flex-end;
   }
   .aside .pop {
-    max-width: calc(var(--u) * 21);
+    max-width: calc(var(--u) * 25);
     justify-content: start;
     gap: var(--s1);
     padding: var(--s1) var(--s3) var(--s1) var(--s2);
     font-size: var(--fs-m);
   }
   .aside .face {
-    width: calc(var(--u) * 3.4);
+    width: calc(var(--u) * 2.6);
   }
   .pop {
     --dim: 86%;
@@ -60,12 +60,25 @@
     align-items: center;
     justify-content: center;
     gap: var(--s1) var(--s5);
-    max-width: 80vw;
+    max-width: calc(var(--u) * 48);
     padding: var(--s1) var(--s5) var(--s1) var(--s3);
     font: 700 calc(var(--u) * 2) / 1.2 var(--ui);
   }
   strong {
     padding-left: var(--s2);
+  }
+  strong :global(svg) {
+    margin-right: 0.2em;
+  }
+  .many strong {
+    flex-basis: 100%;
+    text-align: center;
+  }
+  .aside strong {
+    text-align: left;
+  }
+  .aside .one {
+    gap: var(--s1);
   }
   .one {
     display: flex;

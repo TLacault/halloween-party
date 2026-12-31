@@ -149,7 +149,7 @@
     gap: calc(var(--u) * 0.6);
   }
   li {
-    width: calc(var(--u) * 6);
+    width: calc(var(--u) * 7.8);
     transition: transform 0.18s var(--out);
   }
   li.pull {
@@ -161,8 +161,7 @@
   li b {
     display: block;
     margin-top: -0.3em;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    white-space: nowrap;
     border-radius: 4px;
     background: color-mix(in oklab, var(--c) 55%, var(--ink));
     font-size: var(--fs-s);

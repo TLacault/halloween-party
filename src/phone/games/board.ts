@@ -7,7 +7,7 @@ export type GameProps = {
   start: number
   /** Shown above the game and sent to the big screen. */
   progress: (v: number, label?: string) => void
-  finish: (v: number, label?: string) => void
+  finish: (v: number | string, label?: string) => void
 }
 
 const css = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(`--${name}`).trim()

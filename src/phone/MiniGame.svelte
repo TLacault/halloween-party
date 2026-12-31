@@ -11,26 +11,36 @@
   import CircleCheck from '@lucide/svelte/icons/circle-check'
   import CircleAlert from '@lucide/svelte/icons/circle-alert'
   import Tv from '@lucide/svelte/icons/tv'
-  import { DISCO } from '../lib/theme'
   import type { GameProps } from './games/board'
-  import { listen, locked, sensed, unlock } from './games/sensors'
+  import { listen, locked, sensed, shaking, unlock } from './games/sensors'
   import Dots from './games/Dots.svelte'
   import Tilt from './games/Tilt.svelte'
   import Safe from './games/Safe.svelte'
   import Slice from './games/Slice.svelte'
   import Compass from './games/Compass.svelte'
   import Tug from './games/Tug.svelte'
+  import Torch from './games/Torch.svelte'
+  import Draw from './games/Draw.svelte'
+  import Match from './games/Match.svelte'
+  import Pose from './games/Pose.svelte'
+  import Pong from './games/Pong.svelte'
+  import Photo from './games/Photo.svelte'
 
   type G = Extract<Ask, { kind: 'game' }>
-  let { q, done, live }: { q: G; done: (v: number, label: string) => void; live: (v: number, label?: string) => void } = $props()
+  let { q, done, live }: { q: G; done: (v: number | string, label: string) => void; live: (v: number, label?: string) => void } = $props()
 
-  const BIG: Partial<Record<G['game'], Component<GameProps>>> = { dots: Dots, tilt: Tilt, safe: Safe, slice: Slice, compass: Compass, tug: Tug }
+  const BIG: Partial<Record<G['game'], Component<GameProps>>> = { dots: Dots, tilt: Tilt, safe: Safe, slice: Slice, compass: Compass, tug: Tug, torch: Torch, draw: Draw, match: Match, pose: Pose, pong: Pong, photo: Photo }
+  /** The score is on the big screen, or there is none. */
+  const QUIET: G['game'][] = ['compass', 'tug', 'torch', 'draw', 'match', 'pose', 'pong', 'photo']
   const Big = $derived(BIG[q.game])
   /** The ones played by moving the phone, and what to do with a finger when it can't tell. */
   const TOUCH: Partial<Record<G['game'], [string, string]>> = {
     tilt: ['Drag your finger to lean the table', 'Glisse ton doigt pour pencher la table'],
     safe: ['Turn the dial with your finger', 'Tourne le cadran avec ton doigt'],
     compass: ['Turn the needle with your finger', 'Tourne l\'aiguille avec ton doigt'],
+    torch: ['Move your light with your finger', 'Déplace ta lumière avec ton doigt'],
+    pose: ['Tap the way the TV\'s phone is held', 'Tape la position du téléphone de la télé'],
+    mash: ['Tap as fast as you can', 'Tape le plus vite possible'],
   }
   const touch = $derived(TOUCH[q.game])
 
@@ -40,7 +50,7 @@
   const t = $derived(now - t0 - q.wait) // ms since the start, negative during the countdown
   const playing = $derived(t >= 0 && !over)
 
-  function finish(v: number, label = String(v)) {
+  function finish(v: number | string, label = String(v)) {
     if (over) return
     over = label
     buzz([30, 40, 30])
@@ -50,58 +60,29 @@
   let lastLive = 0
   let unsent: [number, string?] | null = null
   let shown = $state<string | null>(null)
-  /** What the race on the big screen shows, ten times a second at most (the last one always goes out). */
+  /** What the race on the big screen shows, ten times a second at most, twice for a light that must follow the hand (the last one always goes out). */
   function progress(v: number, label?: string) {
     unsent = [v, label]
     if (Big) shown = label ?? String(v)
     push()
   }
   function push() {
-    if (!unsent || over || performance.now() - lastLive < 100) return
+    if (!unsent || over || performance.now() - lastLive < (q.game === 'torch' ? 50 : 100)) return
     lastLive = performance.now()
     live(...unsent)
     unsent = null
   }
 
-  // ─── mash / freeze ───
+  // ─── mash: one a shake, or one a tap when the phone feels nothing ───
   let count = $state(0)
-  function tap() {
+  let shakes: ReturnType<typeof shaking> | undefined
+  function hit() {
     if (!playing) return
-    if (q.game === 'freeze' && !green) {
-      if (t - redAt < 250) return // the time to see it
-      count -= 3
-      buzz(120)
-    } else count++, buzz(8)
+    count++
+    buzz(8)
     progress(count)
   }
-  // ─── freeze: green and red stretches, the same on every phone ───
-  const lights: number[] = [] // green from the first one to the second, red to the third…
-  if (q.game === 'freeze') for (let at = 0, k = 0; at < q.duration; k++) lights.push(at), (at += (k % 2 ? 900 : 1500) + ((q.seed * 9973 * (k + 1)) % 1) * (k % 2 ? 900 : 1500))
-  const light = $derived(lights.filter((at) => at <= t).length - 1)
-  const green = $derived(light % 2 === 0)
-  const redAt = $derived(lights[light])
-
-  // ─── axe ───
-  const speed = 2.6 + q.seed * 1.6 // the prompt never changes under a mounted game (keyed by id)
-  const angle = $derived(Math.sin((Math.max(0, t) / 1000) * speed) * 1.1)
-  let stoppedAt = $state<number | null>(null)
-  function chop() {
-    if (!playing) return
-    stoppedAt = angle
-    const s = Math.max(0, Math.round(100 - Math.abs(angle) * 100))
-    finish(s, `${s}/100`)
-  }
-
-  // ─── blind ───
-  let hid = false
-  $effect(() => {
-    if (q.game === 'blind' && !hid && t >= 3000) (hid = true), live(0, '🙈 ?.??')
-  })
-  function stopClock() {
-    if (!playing) return
-    const ms = Math.round(t)
-    finish(ms, `${ms < 10000 ? '−' : '+'}${(Math.abs(ms - 10000) / 1000).toFixed(2)} s`)
-  }
+  const tap = () => shakes?.on() || hit()
 
   // ─── snowball ───
   const goAt = 1500 + Math.random() * 3500
@@ -181,7 +162,7 @@
   function key(e: KeyboardEvent) {
     if (e.repeat || Big) return
     const left = e.key === 'ArrowLeft' || e.key === 'ArrowUp'
-    if (e.key === ' ' || e.key === 'Enter') ({ mash: tap, freeze: tap, axe: chop, blind: stopClock, snowball: draw } as Partial<Record<G['game'], () => void>>)[q.game]?.()
+    if (e.key === ' ' || e.key === 'Enter') ({ mash: tap, snowball: draw } as Partial<Record<G['game'], () => void>>)[q.game]?.()
     else if (q.game === 'bells' && '1234'.includes(e.key)) pad(+e.key - 1)
     else if (!e.key.startsWith('Arrow')) return
     else if (q.game === 'guess') guess(left)
@@ -190,6 +171,7 @@
 
   onMount(() => {
     const stop = touch && listen()
+    if (q.game === 'mash') shakes = shaking(hit)
     let raf = 0
     let started = false
     const loop = () => {
@@ -202,9 +184,7 @@
       }
       if (t >= q.duration && !over && !Big) {
         // Time's up: what you have is what you score.
-        if (q.game === 'mash' || q.game === 'freeze') finish(count)
-        else if (q.game === 'blind') finish(20000, '20.00 s')
-        else if (q.game === 'axe') finish(0, '0/100')
+        if (q.game === 'mash') finish(count)
         else if (q.game === 'snowball') finish(1500, '1500 ms')
         else if (q.game === 'bells') finish(reached)
         else finish(streak)
@@ -212,7 +192,7 @@
       raf = requestAnimationFrame(loop)
     }
     loop()
-    return () => (cancelAnimationFrame(raf), stop?.())
+    return () => (cancelAnimationFrame(raf), stop?.(), shakes?.stop())
   })
 </script>
 
@@ -226,7 +206,7 @@
 
   {#if t < 0}
     <p class="rules">{@html md(q.text)}</p>
-    {#if q.game === 'compass'}<p class="how">{tx('Point your phone at the TV now', 'Pointe ton téléphone vers la télé, maintenant')}</p>{/if}
+    {#if q.game === 'compass' || q.game === 'torch'}<p class="how">{tx('Point your phone at the TV now', 'Pointe ton téléphone vers la télé, maintenant')}</p>{/if}
     {#if touch && now && locked()}<button class="btn main">{tx('Turn on the motion sensors', 'Active les capteurs')}</button>{/if}
     {#key Math.ceil(-t / 1000)}<div class="count">{Math.ceil(-t / 1000)}</div>{/key}
   {:else if over}
@@ -236,36 +216,15 @@
       <span><Tv size={16} /> {tx('Look at the screen', 'Regarde l\'écran')}</span>
     </div>
   {:else if Big}
-    {#if shown && q.game !== 'compass' && q.game !== 'tug'}<p class="score">{shown}</p>{/if}
+    {#if shown && !QUIET.includes(q.game)}<p class="score">{shown}</p>{/if}
     <Big {q} start={t0 + q.wait} {progress} {finish} />
     {#if touch && now && !sensed()}<p class="how">{tx(...touch)}</p>{/if}
     <div class="timer"><i style="transform:scaleX({1 - t / q.duration})"></i></div>
   {:else if q.game === 'mash'}
     <p class="score">{count}</p>
-    <button class="big glass lit" onpointerdown={tap}>{@html ico(q.icon)}</button>
+    <button class="big glass lit" onpointerdown={tap}><span class="shake">{@html ico(q.icon)}</span></button>
+    {#if now && !shakes?.on()}<p class="how">{tx(...touch!)}</p>{/if}
     <div class="timer"><i style="transform:scaleX({1 - t / q.duration})"></i></div>
-  {:else if q.game === 'freeze'}
-    <p class="score">{count}</p>
-    <button class="big light glass lit" class:red={!green} onpointerdown={tap}>{@html ico(green ? q.icon : '🧊')}<small>{green ? tx('Dance!', 'Danse !') : tx('Freeze!', 'Stop !')}</small></button>
-    <div class="timer"><i style="transform:scaleX({1 - t / q.duration})"></i></div>
-  {:else if q.game === 'blind'}
-    <button class="clock glass" onpointerdown={stopClock}>
-      <span>{t < 3000 ? (10 - t / 1000).toFixed(2) : '?.??'}</span>
-      <small>{t < 3000 ? tx('memorise the pace…', 'retiens le rythme…') : tx('tap at zero', 'tape à zéro')}</small>
-    </button>
-  {:else if q.game === 'axe'}
-    <button class="axe glass" onpointerdown={chop} aria-label={tx('Stop', 'Stop')}>
-      <svg viewBox="-200 -20 400 300">
-        <path d="M -160 250 A 260 260 0 0 1 160 250" fill="none" stroke="rgba(255,255,255,0.25)" stroke-width="4" />
-        <rect x="-16" y="200" width="32" height="70" fill="var(--slime)" opacity="0.5" rx="4" />
-        <g transform="rotate({(-(stoppedAt ?? angle) * 180) / Math.PI * 0.6})">
-          <line x1="0" y1="0" x2="0" y2="230" stroke="var(--bone-dim)" stroke-width="6" />
-          <path d={DISCO ? 'M -30 205 H 30 V 240 H 12 L 0 268 L -12 240 H -30 Z' : 'M -48 222 Q 0 290 48 222 L 0 236 Z'} fill="var(--bone)" stroke="var(--blood)" stroke-width="3" />
-        </g>
-        <circle r="10" fill="var(--blood)" />
-      </svg>
-      <small>{tx('Tap anywhere to stop it in the green', 'Tape n\'importe où pour l\'arrêter dans le vert')}</small>
-    </button>
   {:else if q.game === 'snowball'}
     <button class="draw glass" class:go={t >= goAt} onpointerdown={draw}>
       {#if t >= goAt}<span class="go-icon">{@html ico(q.icon)}</span><strong>{tx('NOW!', 'MAINTENANT !')}</strong>
@@ -310,8 +269,6 @@
     flex-shrink: 0;
   }
   .mg > .big,
-  .mg > .clock,
-  .mg > .axe,
   .mg > .draw,
   .mg > .pads {
     flex-shrink: 1;
@@ -397,14 +354,17 @@
     font-size: 140px;
     transition: transform 60ms;
   }
-  .big small {
-    font: 800 34px var(--label);
+  .shake {
+    display: grid;
+    animation: shake 0.24s linear infinite;
   }
-  .big.light {
-    --c: var(--slime);
-  }
-  .big.light.red {
-    --c: var(--blood);
+  @keyframes shake {
+    25% {
+      transform: rotate(-14deg);
+    }
+    75% {
+      transform: rotate(14deg);
+    }
   }
   .big:active {
     transform: scale(0.95);
@@ -439,8 +399,6 @@
     background: var(--candy);
     transform-origin: left;
   }
-  .clock,
-  .axe,
   .draw {
     flex: 1;
     width: 100%;
@@ -449,19 +407,6 @@
     align-items: center;
     justify-content: center;
     gap: 14px;
-  }
-  .clock span {
-    font: 800 76px var(--label);
-    font-variant-numeric: tabular-nums;
-  }
-  .clock small,
-  .axe small {
-    color: var(--bone-dim);
-    font-size: 15px;
-  }
-  .axe svg {
-    width: 100%;
-    max-height: 60vh;
   }
   .draw {
     background: #000;

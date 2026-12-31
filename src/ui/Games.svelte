@@ -93,7 +93,7 @@
     {#if p.done}<b in:scale={{ start: 1.25, duration: 220, easing: cubicOut }}>{@html ico(p.outcome)}</b>{/if}
   </div>
 {:else if p.kind === 'hits'}
-  <div class="game hits" class:few={got.few} class:glass={!got.few} in:scale={{ start: 0.96, duration: 220, easing: cubicOut }} out:fade={{ duration: 150 }}>
+  <div class="game hits" class:few={got.few} class:beside={got.rows.length > (got.few ? 2 : 7)} class:glass={!got.few} in:scale={{ start: 0.96, duration: 220, easing: cubicOut }} out:fade={{ duration: 150 }}>
     {#if p.title}<h1>{#if p.icon}{@html ico(p.icon)} {/if}{@html ico(p.title)}</h1>{/if}
     {#if got.few}
       <ul class="glass">
@@ -118,7 +118,7 @@
     {/if}
   </div>
 {:else if p.kind === 'menu'}
-  <div class="glass game menu" in:scale={{ start: 0.96, duration: 220, easing: cubicOut }}>
+  <div class="glass game menu" class:beside={p.options.length > 6} in:scale={{ start: 0.96, duration: 220, easing: cubicOut }}>
     <h1>{@html ico(p.icon)} {@html ico(p.title)}</h1>
     <p class="body">{@html md(p.body)}</p>
     <ol class="options" class:grid={p.options.length > 6}>
@@ -181,6 +181,10 @@
     text-align: center;
     pointer-events: none;
   }
+  .beside {
+    left: var(--board);
+    max-width: calc(100vw - var(--board) - var(--s4));
+  }
   h1 {
     margin: 0;
     font: 400 calc(var(--u) * 3.4) / 1.1 var(--display);
@@ -213,12 +217,12 @@
   }
 
   .bomb h1 {
-    max-width: calc(var(--u) * 44);
+    max-width: calc(var(--u) * 42);
     font-size: calc(var(--u) * 4.6);
   }
   .hold {
     margin-top: var(--s3);
-    font: 700 calc(var(--u) * 4.4) / 1.1 var(--ui);
+    font: 700 calc(var(--u) * 4) / 1.1 var(--ui);
   }
   .skull {
     order: -1;
@@ -314,11 +318,12 @@
     padding: var(--s3) var(--s4) var(--s4);
   }
   .few li {
+    flex: 1;
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: var(--s1);
-    min-width: calc(var(--u) * 14);
+    min-width: calc(var(--u) * 13);
     max-width: calc(var(--u) * 24);
     padding: 0 var(--s3);
   }
@@ -337,10 +342,13 @@
     font: 600 var(--fs-l) / 1.2 var(--ui);
   }
   .hits.glass {
-    width: calc(var(--u) * 50);
+    width: calc(var(--u) * 47);
     padding-inline: var(--s5);
     justify-items: start;
     text-align: left;
+  }
+  .hits.glass.beside {
+    width: calc(var(--u) * 70);
   }
   .table {
     width: 100%;
@@ -401,7 +409,7 @@
     font-size: calc(var(--u) * 1.6);
   }
   small {
-    font-size: var(--fs-s);
+    font-size: calc(var(--u) * 1.25);
     opacity: 0.8;
   }
   .off {

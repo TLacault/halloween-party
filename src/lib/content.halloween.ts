@@ -103,8 +103,7 @@ const EVENT_INTRO: Partial<typeof C.EVENT_INTRO> = {
 }
 
 const MINIGAMES: Partial<Record<Minigame, { icon: string; title: Tx; text: Tx }>> = {
-  mash: { icon: '🧻', title: ['Mummy Factory', 'Fabrique de momies'], text: ['**Tap the mummy** as fast as you can to wrap it. 5 seconds. Most wraps wins.', '**Tape sur la momie** le plus vite possible pour l\'emballer. 5 secondes. Le plus de bandages gagne.'] },
-  axe: { icon: '🪓', title: ['The Pendulum', 'Le pendule'], text: ['The blade swings on your phone. **Tap to stop it dead centre.**', 'La lame balance sur ton téléphone. **Tape pour l\'arrêter pile au centre.**'] },
+  mash: { icon: '🧻', title: ['Mummy Factory', 'Fabrique de momies'], text: ['**Shake your phone** as hard as you can to wrap the mummy. 8 seconds. Hold on tight.', '**Secoue ton téléphone** le plus fort possible pour emballer la momie. 8 secondes. Tiens-le bien.'] },
   snowball: { icon: '👻', title: ['Ghost Quick Draw', 'Dégaine sur le fantôme'], text: ['When the ghost appears on your phone, **tap as fast as you can.** Too early = penalty.', 'Quand le fantôme apparaît sur ton téléphone, **tape le plus vite possible.** Trop tôt = pénalité.'] },
   bells: { icon: '🔔', title: ['Séance', 'Séance'], text: ['Watch the spirits knock on your phone. **Repeat the order.** Longest chain wins.', 'Regarde les esprits frapper sur ton téléphone. **Répète l\'ordre.** La plus longue suite gagne.'] },
   guess: { icon: '⚰️', title: ['Higher or Lower', 'Plus ou moins'], text: ['Is the next card **higher or lower**? Longest streak wins.', 'La carte suivante est **plus haute ou plus basse** ? La plus longue série gagne.'] },

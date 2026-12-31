@@ -1,3 +1,4 @@
+import type { Cue } from '../phone/games/logic'
 import './theme' // first: it picks the map the board is built from
 import { BOARD, driverOf, teamOf, type Game, type Player, type Drink, type Suit } from './rules'
 
@@ -31,6 +32,18 @@ export type PollStage =
   | { type: 'none' }
 
 /** What the overlay shows. The director sets it, the UI renders it. */
+export type Stage =
+  /** Hidden things (0..1 on the screen) and everybody's light. `found`: who has the target, in order. */
+  | { type: 'torch'; things: { icon: string; x: number; y: number }[]; target: number; lights: Record<string, { x: number; y: number }>; found: string[]; show: boolean }
+  /** `good`: who found the shared picture, in order. */
+  | { type: 'match'; cards: number[][]; round: number; good: string[] }
+  /** Everything else comes from the seed. */
+  | { type: 'pose'; cues: Cue[]; lives: Record<string, number> }
+  /** `gone`: when a cup was hit. `gold`: the one worth 3. Balls fly for FLY ms from `at`. */
+  | { type: 'pong'; gone: number[]; gold: number; lanes: Record<string, number>; balls: { id: number; pid: string; u: number; d: number; at: number; hit: boolean }[] }
+  | { type: 'photo'; hue: number; name: string; shots: { pid: string; src: string; score: number }[]; done: boolean }
+  | { type: 'draw'; done: string[] }
+
 export type Panel =
   | { kind: 'banner'; player: Player; index: number }
   | { kind: 'rng'; title: string; who: string; done: boolean; outcome: string }
@@ -46,10 +59,12 @@ export type Panel =
   | { kind: 'compass'; title: string; body: string; icon: string; start: number; ms: number; dirs: Record<string, number>; hidden: boolean; good: string[] | null; lead?: string; ring?: string[]; points: Record<string, number> }
   /** Tug of war. `pos` goes from -1 (first team wins) to 1. `pulls`: when each player last pulled. */
   | { kind: 'tug'; title: string; text: string; icon: string; start: number; ms: number; pos: number; teams: [string[], string[]]; pulls: Record<string, number>; boost: [number, number]; won: 0 | 1 | null }
+  /** Everybody plays on the TV at once (together.ts). `points` and `out` are shown under each character, `stage` is the game itself. */
+  | { kind: 'crowd'; title: string; body: string; icon: string; start: number; ms: number; ids: string[]; points: Record<string, number>; out: string[]; stage: Stage }
   /** A fork in the road: main road or side quest (`scene.fork` lights both on the board). */
   | { kind: 'fork'; title: string; who: string; options: { icon: string; label: string; sub: string }[]; index: number }
   /** A question everyone answers live (answers in `polls`, phones.svelte.ts). `stage` is what the middle of the screen shows. */
-  | { kind: 'poll'; title: string; body: string; icon: string; options: { icon?: string; label: string; /** Shows this player's face. */ pid?: string }[]; ids: string[]; out: string[]; start: number; ms: number; reveal: number[] | null; stage: PollStage; points?: Record<string, number> }
+  | { kind: 'poll'; title: string; body: string; icon: string; options: { icon?: string; label: string; /** Shows this player's face. */ pid?: string; /** Their drawing. */ draw?: string }[]; ids: string[]; out: string[]; start: number; ms: number; reveal: number[] | null; stage: PollStage; points?: Record<string, number> }
   /** A 3D game with the phones as gamepads (src/arena). */
   | { kind: 'arena'; game: string; title: string; text: string; icon: string; start: number; ms: number; phase: 'intro' | 'play' | 'done'; scores: Record<string, number>; out: string[] }
   /** The tutorial's little host (src/lib/tutorial.ts). */

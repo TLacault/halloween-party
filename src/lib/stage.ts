@@ -234,16 +234,14 @@ export async function throwDice(n: number) {
 }
 
 // ─── Mini-games: everyone at once, each on their own phone ────────────────
-const GAME_MS: Record<Minigame, number> = { dots: 28500, tilt: 24000, safe: 28000, slice: 20000, freeze: 12000, mash: 5000, blind: 20000, axe: 15000, snowball: 9000, bells: 25000, guess: 30000 }
+const GAME_MS: Record<Minigame, number> = { dots: 28500, tilt: 24000, safe: 28000, slice: 20000, mash: 8000, snowball: 9000, bells: 25000, guess: 30000 }
 /** Time to read, and to find the button that turns the sensors on. */
-const countdown = (g: Minigame) => (g === 'mash' || g === 'snowball' ? 3000 : 5000)
+const countdown = (g: Minigame) => (g === 'snowball' ? 3000 : 5000)
 
 /** How a phone's raw result ranks (higher is better) and reads on screen. */
 function scoreOf(g: Minigame, v: number | null): { score: number; label: string } {
   if (v === null) return { score: -1e9, label: '📵' }
-  if (g === 'blind') return { score: -Math.abs(v - 10000), label: `${v < 10000 ? '−' : '+'}${(Math.abs(v - 10000) / 1000).toFixed(2)} s` }
   if (g === 'snowball') return v >= 9999 ? { score: -v, label: tx('too early', 'trop tôt') } : { score: -v, label: `${v} ms` }
-  if (g === 'axe') return { score: v, label: `${v}/100` }
   // Numbers cracked, then the time left when the last one gave.
   if (g === 'safe') return { score: v, label: v >= 4e5 ? `${((GAME_MS.safe - (v % 1e5)) / 1000).toFixed(1)} s` : `${Math.floor(v / 1e5)}/4` }
   return { score: v, label: String(v) }

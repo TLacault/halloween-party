@@ -14,6 +14,7 @@
   import Poll from './Poll.svelte'
   import Compass from './Compass.svelte'
   import Tug from './Tug.svelte'
+  import Crowd from './Crowd.svelte'
   import Guide from './Guide.svelte'
   import Pops from './Pops.svelte'
   import { portraits } from '../scene/portraits.svelte'
@@ -156,14 +157,14 @@
         </div>
       </div>
     {:else if p.kind === 'pick'}
-      <div class="low">
+      <div class="low" class:beside={p.ids.length > 4 && p.ids.length < 7}>
         <div class="pick glass" class:few={p.ids.length < 7} in:scale={{ start: 0.96, duration: 220, easing: cubicOut }} out:fade={{ duration: 120 }}>
           <h2>{@html ico(p.icon)} {@html ico(p.title)}</h2>
           <p class="promise">{@html md(p.body)}</p>
           <ul>
             {#each p.ids as id, i}
               {@const q = byId(id)}
-              <li class:inv={i === p.index} class:off={p.index >= 0 && i !== p.index} style="--c:{q.color}">{#if p.ids.length < 7}{@render face(q)}{/if}<span class="who">{q.name}</span></li>
+              <li class:inv={i === p.index} class:off={p.index >= 0 && i !== p.index} style="--c:{q.color}">{#if p.ids.length < 7}{@render face(q)}{/if}<span class="who" style:font-size="{Math.min(1, 10 / q.name.length)}em">{q.name}</span></li>
             {/each}
           </ul>
         </div>
@@ -188,6 +189,8 @@
       <Compass panel={p} {now} />
     {:else if p.kind === 'tug'}
       <Tug panel={p} {now} />
+    {:else if p.kind === 'crowd'}
+      <Crowd panel={p} {now} />
     {:else if p.kind === 'final'}
       {@const rows = crews
         ? teamRanking(game).map((t) => ({ names: crew(game, t).map((q) => q.name).join(' · '), title: t.name, color: t.color, who: crew(game, t), ...teamScore(game, t) }))
@@ -243,6 +246,9 @@
   .low {
     place-items: end center;
     padding-bottom: var(--s5);
+  }
+  .beside {
+    left: var(--board);
   }
   .scrim {
     position: fixed;
@@ -371,13 +377,14 @@
   }
   .answers {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(calc(var(--u) * 12), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(calc(var(--u) * 17), 1fr));
     gap: var(--s2) var(--s4);
     font: 600 var(--fs-m) / 1.3 var(--ui);
   }
   .answers li {
     display: flex;
     justify-content: space-between;
+    white-space: nowrap;
     transition: opacity 0.2s;
   }
 
@@ -395,7 +402,7 @@
   }
   .banner h1 {
     display: flex;
-    font: 700 calc(var(--u) * 3.4) / 1.2 var(--ui);
+    font: 700 calc(var(--u) * 3.1) / 1.2 var(--ui);
   }
   .purse {
     display: grid;
@@ -416,9 +423,9 @@
     position: fixed;
     z-index: 20;
     top: 50%;
-    right: calc(50% + var(--u) * 7);
+    right: calc(50% + var(--u) * 6.5);
     translate: 0 -50%;
-    width: calc(var(--u) * 18);
+    width: calc(var(--u) * 17);
     display: grid;
     gap: var(--s2);
     padding: var(--s4);
@@ -427,20 +434,18 @@
   }
   .road.right {
     right: auto;
-    left: calc(50% + var(--u) * 7);
+    left: calc(50% + var(--u) * 6.5);
   }
   .inv :is(.promise, dt) {
     color: inherit;
   }
   dl {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: var(--s1) var(--s3);
     padding-top: var(--s2);
     border-top: 1px solid color-mix(in oklab, currentColor 14%, transparent);
     font: 600 var(--fs-m) / 1.4 var(--ui);
   }
   dt {
+    font-size: var(--fs-s);
     font-weight: 500;
     color: var(--bone-dim);
   }
@@ -448,6 +453,7 @@
     display: flex;
     flex-wrap: wrap;
     gap: 0 var(--s2);
+    margin-bottom: var(--s1);
     font-variant-numeric: tabular-nums;
   }
 
@@ -458,9 +464,9 @@
   }
   .pick ul {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: var(--s1);
-    width: calc(var(--u) * 46);
+    width: calc(var(--u) * 43);
     margin-top: var(--s2);
     font: 600 calc(var(--u) * 1.6) / 1.3 var(--ui);
   }

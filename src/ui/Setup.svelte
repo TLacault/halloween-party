@@ -171,7 +171,7 @@
     top: var(--s4);
     left: var(--s5);
     margin: 0;
-    font: 400 calc(var(--u) * 4.2) / 1.05 var(--display);
+    font: 400 calc(var(--u) * 3.8) / 1.05 var(--display);
     text-shadow: 0 0.04em 0 var(--ink);
     pointer-events: none;
   }

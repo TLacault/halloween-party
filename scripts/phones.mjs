@@ -57,6 +57,14 @@ const SHOTS = {
   pollout: (me) => game(me, { ...q({ kind: 'poll', title: 'Rouge ou noir ?', icon: '🃏', ms: 9000, grid: true, options: [{ icon: '♥️', label: 'Rouge' }, { icon: '♠️', label: 'Noir' }] }), poll: { picks: { p1: 0, p2: 0, p3: 1 }, out: [me] } }),
   pad: (me) => game(me, q({ kind: 'pad', title: 'Autos tamponneuses', text: 'Pousse les autres **hors de la piste**.', icon: '🚗', stick: 'free', a: 'Turbo', ms: 30000 })),
   padx: (me) => game(me, q({ kind: 'pad', title: 'Pluie de confettis', text: 'Attrape les **bouteilles**, évite les bombes.', icon: '🍾', stick: 'x', ms: 30000 })),
+  ...Object.fromEntries([
+    ['torch', 'Dans le noir', '🔦', 'Vise la télé et garde ta lumière sur l\'objet à trouver.'],
+    ['draw', 'Le faussaire', '🎨', 'Dessine **un aspirateur**. Ne montre à personne.'],
+    ['match', 'Cherche le double', '👯', '', { data: Array.from({ length: 7 }, (_, k) => [k, 7, 12, 18, 21, 26, 12]).flat() }],
+    ['pose', 'Fais comme la télé', '📱', ''],
+    ['pong', 'Bière-pong', '🏓', ''],
+    ['photo', 'La chasse aux couleurs', '📸', 'Trouve **du bleu** et prends-le en photo.', { data: [215] }],
+  ].map(([g, title, icon, text, more]) => [g, (me) => game(me, q({ kind: 'game', game: g, title, icon, text: text || 'Les règles, sur une ou deux lignes, pour voir.', duration: 60000, seed: 0.4, wait: 300, ...more }))])),
   mash: (me) => game(me, q({ kind: 'game', game: 'mash', title: 'Tape vite', text: 'Tape **le plus vite possible** !', icon: '🥁', duration: 60000, seed: 0.4, wait: 4000 })),
 }
 
@@ -101,7 +109,7 @@ if (!arg('checks')) for (const size of String(arg('size', '390x844,360x640,1440x
     show(f)
     if (name === 'clash') await p.evaluate(() => { const i = document.querySelector('.name'); i.value = 'lou'; i.dispatchEvent(new Event('input', { bubbles: true })); document.querySelectorAll('.avatar')[2].click(); document.querySelectorAll('.color')[3].click() })
     if (name === 'admingame') await p.click('.key')
-    await sleep(name === 'mash' ? 4300 : 450)
+    await sleep(name === 'mash' ? 4300 : ['torch', 'draw', 'match', 'pose', 'pong', 'photo'].includes(name) ? 900 : 450)
     await p.screenshot({ path: `${out}/${size}-${name}.png` })
     // Nothing cut off sideways, no scrolling for the everyday screens.
     const over = await p.evaluate(() => [...document.querySelectorAll('main,.sheet')].map((e) => [e.scrollHeight - e.clientHeight, e.scrollWidth - e.clientWidth]).reduce((a, c) => [Math.max(a[0], c[0]), Math.max(a[1], c[1])], [0, 0]))

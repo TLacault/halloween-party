@@ -20,7 +20,7 @@
   const people = $derived(!!p.options[0].pid)
   const few = $derived(p.ids.length < 5)
   // Four answers sit two by two, like every quiz on TV; people fill rows of four or five.
-  const cols = $derived(people ? (n < 5 ? n : n < 9 || n > 15 ? 4 : 5) : n === 4 ? 2 : n > 4 ? 3 : n)
+  const cols = $derived(p.options[0].draw !== undefined ? (n < 6 ? n : n < 9 ? 4 : n < 11 ? 5 : n < 15 ? 7 : 8) : people ? (n < 5 ? n : n < 9 || n > 15 ? 4 : 5) : n === 4 ? 2 : n > 4 ? 3 : n)
   const crushed = $derived(p.stage.type === 'sides' ? p.stage.crushed : null)
   const on = (k: number) => p.ids.filter((id) => polls.picks[id] === k)
   const idle = $derived(p.ids.filter((id) => polls.picks[id] === undefined && !p.out.includes(id)))
@@ -37,7 +37,7 @@
   </span>
 {/snippet}
 
-<div class="poll" class:people class:few in:scale={{ start: 0.98, duration: 220, easing: cubicOut }}>
+<div class="poll" class:people class:few class:arty={p.options[0].draw !== undefined} in:scale={{ start: 0.98, duration: 220, easing: cubicOut }}>
   <header>
     <div class="q">
       <h2>{@html ico(p.icon)} {@html ico(p.title)}</h2>
@@ -71,12 +71,13 @@
         <div class="what">
           {#if o.pid}
             {@const q = byId(o.pid)}
-            {#if portraits[q.avatar]}<img src={portraits[q.avatar]} alt="" />{/if}
+            {#if portraits[q.avatar] && o.draw === undefined}<img src={portraits[q.avatar]} alt="" />{/if}
           {:else if o.icon}<span class="oi">{@html ico(o.icon)}</span>{/if}
-          <strong style="font-size:{people ? Math.min(1, 9 / o.label.length) : 1}em">{o.label}</strong>
+          <strong style="font-size:{people ? Math.min(1, (o.draw === undefined ? 9.5 : 7) / o.label.length) : 1}em">{o.label}</strong>
           {#if p.reveal?.includes(k)}<span class="ok">{@html ico('✓')}</span>{/if}
           <b class="n">{votes.length}</b>
         </div>
+        {#if o.draw !== undefined}<svg class="art" viewBox="0 0 200 200" aria-hidden="true">{#each o.draw.split(';') as line}<polyline points={line} />{/each}</svg>{/if}
         {#if !few}<div class="share"><i style="transform:scaleX({votes.length / playing})"></i></div>{/if}
         <div class="names">
           {#each votes as id (id)}
@@ -304,12 +305,41 @@
   .people.few .options {
     margin-top: calc(var(--u) * 1.5);
   }
+  .people strong {
+    white-space: nowrap;
+  }
   .people .n {
     font-size: var(--fs-l);
   }
   .people .names {
     font-size: var(--fs-s);
     column-gap: var(--s2);
+  }
+  /* Their drawings: as big as the rows allow. */
+  .art {
+    align-self: center;
+    height: calc(var(--u) * 9);
+    aspect-ratio: 1;
+    border-radius: var(--r-s);
+    background: #fff6ea;
+  }
+  .art polyline {
+    fill: none;
+    stroke: #1a1024;
+    stroke-width: 5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  /* The count says it all when half the room votes for one person: the cards keep their height. */
+  .arty:not(.few) .names {
+    max-height: 4.1em;
+    overflow: hidden;
+  }
+  .arty .what {
+    padding-inline: var(--s1);
+  }
+  .arty.few .art {
+    height: calc(var(--u) * 18);
   }
   .none .n {
     opacity: 0.35;

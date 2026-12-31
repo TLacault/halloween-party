@@ -11,6 +11,7 @@ import { tr, tx, type Tx } from './settings.svelte'
 import { announce, calm, drink, flush, gifts, play, segText, showRng, sleep, star, throwDice, tileName } from './stage'
 import * as C from './content'
 import type { Minigame } from './content'
+import { fake, match, photo, pong, pose, torch } from './together'
 
 export interface GroupGame { icon: string; title: Tx; text: Tx; /** Fewest players it makes sense with. */ min?: number; run(ps: Player[]): Promise<Player[] | null> }
 type Poll = Extract<Panel, { kind: 'poll' }>
@@ -84,18 +85,22 @@ const wrong = (alive: Player[], picks: Picks, right: number[]) => alive.filter((
 const greyed = (alive: Player[], fallen: Player[]) => (fallen.length === alive.length ? [] : ids(fallen))
 
 /** A fixed number of rounds, most points wins. `round` adds to `pts`, which the screen shows. */
-async function points(ps: Player[], rounds: number, round: (pts: Picks, n: number) => Promise<void>) {
+export async function points(ps: Player[], rounds: number, round: (pts: Picks, n: number) => Promise<void>) {
   const pts: Picks = Object.fromEntries(ps.map((p) => [p.id, 0]))
   for (let n = 1; n <= rounds; n++) {
     await round(pts, n)
     ui.panel = null
     await flush()
   }
-  const top = Math.max(...Object.values(pts))
+  return ranking(ps, pts)
+}
+/** Most points first; a tie for the first place is settled with a quick draw. */
+export async function ranking(ps: Player[], pts: Picks) {
+  const top = Math.max(...ps.map((p) => pts[p.id]))
   const rest = ps.filter((p) => pts[p.id] < top).sort((a, b) => pts[b.id] - pts[a.id])
   return [...(await tieBreak(ps.filter((p) => pts[p.id] === top))), ...rest]
 }
-const score = (pts: Picks, p: Player, n = 1) => ((pts[p.id] += n), (ui.panel as Poll).points && ((ui.panel as Poll).points = { ...pts }))
+export const score = (pts: Picks, p: Player, n = 1) => ((pts[p.id] += n), (ui.panel as Poll).points && ((ui.panel as Poll).points = { ...pts }))
 
 // ─── Cards, bets ──────────────────────────────────────────────────────────
 /** One shared card: red or black, higher or lower, inside or outside, suit. Then again from the last card. */
@@ -470,17 +475,23 @@ export const GAMES: Record<string, GroupGame> = {
   word: { icon: '💣', title: ['The Trapped Bauble', 'La boule piégée'], text: ['When it lands on your phone, **say a word from the category and tap Pass.** Holding it when it blows: 4 sips and you\'re out.', 'Quand elle arrive sur ton téléphone, **dis un mot de la catégorie et tape Passe.** Si elle explose chez toi : 4 gorgées et tu sors.'], run: bomb },
   compass: { icon: '🧭', title: ['The Compass', 'La boussole'], text: ['Your phone is a needle. **Point it at the TV to start**, then do what the screen says, without talking.', 'Ton téléphone, c\'est l\'aiguille. **Pointe-le vers la télé au départ**, puis suis la consigne, sans parler.'], min: 3, run: compass },
   tug: { icon: '🪢', title: ['Tug of War', 'Tir à la corde'], text: ['Hold to gather strength, **let go when it\'s full.** Half the team at the same moment pulls twice as hard.', 'Reste appuyé pour prendre de l\'élan, **lâche quand c\'est plein.** La moitié de l\'équipe en même temps, ça tire deux fois plus fort.'], min: 4, run: tug },
+  torch: { icon: '🔦', title: ['In the Dark', 'Dans le noir'], text: ['**Your phone is a torch.** Point it at the TV and keep your light on the thing to find.', '**Ton téléphone est une lampe torche.** Vise la télé et garde ta lumière sur l\'objet à trouver.'], run: torch },
+  fake: { icon: '🎨', title: ['The Forger', 'Le faussaire'], text: ['Everyone draws the same word, except one person. **Nobody knows who.** Look at the drawings, then vote.', 'Tout le monde dessine le même mot, sauf une personne. **Personne ne sait qui.** Regardez les dessins, puis votez.'], min: 4, run: fake },
+  match: { icon: '👯', title: ['Spot the Twin', 'Cherche le double'], text: ['Your card and the one on TV have **exactly one picture in common**. Tap it first. A miss locks your card for a moment.', 'Ta carte et celle de la télé ont **une seule image en commun**. Tape dessus en premier. Une erreur, et ta carte se bloque un instant.'], run: match },
+  pose: { icon: '📱', title: ['Do Like the TV', 'Fais comme la télé'], text: ['Hold your phone **like the one on TV** before the time runs out. On a **red** screen, don\'t move. Three lives.', 'Tiens ton téléphone **comme celui de la télé** avant la fin du temps. Si l\'écran est **rouge**, ne bouge surtout pas. Trois vies.'], run: pose },
+  pong: { icon: '🏓', title: ['Beer Pong', 'Bière-pong'], text: ['Pull the ball back on your phone, aim, let go: **it lands on the TV.** The golden cup is worth 3.', 'Sur ton téléphone, tire la balle vers toi, vise, lâche : **elle part dans la télé.** Le gobelet doré vaut 3 points.'], run: pong },
+  photo: { icon: '📸', title: ['Colour Hunt', 'La chasse aux couleurs'], text: ['The TV asks for a colour. **Find it around you and take its photo.** The closest one wins.', 'La télé demande une couleur. **Trouve-la autour de toi et prends-la en photo.** La plus proche gagne.'], run: photo },
   count: { icon: '🦌', title: ['Count the Reindeer', 'Compte les rennes'], text: ['They cross the screen fast. **Count them**, then type your number.', 'Ils traversent l\'écran à toute vitesse. **Comptez-les**, puis tapez votre nombre.'], run: count },
 }
 
 const ARCADE: GroupGame[] = ARENAS.map((a) => ({ icon: a.icon, title: a.title, text: a.text, run: async (ps) => (await a.play(ids(ps))).map(byId) }))
 const ZONE_GAMES: Record<ZoneId, string[]> = {
-  disco: ['dots', 'freeze', 'sides', 'bells', 'minority', 'trivia', 'compass'],
-  bar: ['toast', 'likely', 'never', 'word', 'slice', 'rps', 'tug'],
-  arcade: ['snowball', 'axe', 'bells', 'dots', 'rps', 'count'],
-  casino: ['ladder', 'wheel', 'seven', 'auction', 'guess', 'safe'],
-  roller: ['tilt', 'freeze', 'mash', 'snowball', 'dots', 'tug'],
-  rooftop: ['blind', 'auction', 'toast', 'sides', 'count', 'trivia', 'compass', 'tilt'],
+  disco: ['dots', 'pose', 'sides', 'bells', 'minority', 'torch', 'trivia', 'compass'],
+  bar: ['toast', 'pong', 'likely', 'fake', 'never', 'word', 'slice', 'tug'],
+  arcade: ['snowball', 'match', 'pong', 'torch', 'dots', 'rps', 'count'],
+  casino: ['ladder', 'wheel', 'seven', 'auction', 'guess', 'safe', 'match'],
+  roller: ['tilt', 'pose', 'mash', 'photo', 'dots', 'tug'],
+  rooftop: ['photo', 'fake', 'auction', 'toast', 'sides', 'count', 'trivia', 'compass', 'tilt'],
 }
 /** A game by its id: a group game, a phone one or a 3D one. */
 export const gameById = (id: string): GroupGame | undefined => GAMES[id] ?? ARCADE[ARENAS.findIndex((a) => a.id === id)]

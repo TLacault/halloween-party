@@ -28,7 +28,9 @@
   )
   const pos = $derived(current() ? vehicle(current()).pos : 0)
   // These panels need the whole screen.
-  const busy = $derived(['poll', 'live', 'guide'].includes(ui.panel?.kind ?? ''))
+  const busy = $derived(['poll', 'live', 'guide', 'compass', 'tug', 'crowd'].includes(ui.panel?.kind ?? ''))
+  // Cards and lists may be as tall as the screen: the round makes way.
+  const tall = $derived(busy || ['card', 'timer', 'menu', 'hits', 'hotskull', 'final'].includes(ui.panel?.kind ?? ''))
   const away = $derived(game.stars.length ? distances(pos)[nextStar(game, pos)] : 0)
 
   // A short announcement at the top that never stops the game: a new round, a new district.
@@ -74,7 +76,7 @@
   </div>
 </aside>
 
-<aside class="rail right" class:away={ui.panel?.kind === 'poll'}>
+<aside class="rail right" class:away={tall}>
   <div class="status glass">
     <b>{tx('Round', 'Tour')} {Math.min(game.round, game.rounds)}<small>/{game.rounds}</small></b>
     <span style="--c:{COLOR[game.mood]}">{@html ico(MOOD[game.mood].icon)}{@html ico(MOOD[game.mood].label)}</span>
@@ -216,7 +218,7 @@
   .toasts {
     position: fixed;
     right: var(--s4);
-    bottom: calc(var(--u) * 6);
+    top: calc(var(--u) * 8);
     display: flex;
     flex-direction: column;
     align-items: flex-end;
@@ -228,7 +230,7 @@
     display: flex;
     align-items: center;
     gap: var(--s2);
-    max-width: calc(var(--u) * 34);
+    max-width: calc(var(--u) * 24.5);
     padding: var(--s2) var(--s3);
     font: 600 var(--fs-m) / 1.25 var(--ui);
   }

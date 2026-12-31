@@ -138,3 +138,88 @@ export const slot = (a: number, n: number) => Math.round(wrap(a) / (360 / n)) % 
 // ─── tug ───
 /** How far one pull moves the rope (it is won at ±1). Teams of 6 and 7 weigh the same; the rope gets slippery with time. */
 export const tug = (strength: number, team: number, together: boolean, k: number) => (strength * (together ? 2 : 1) * (0.16 + 0.2 * k)) / Math.max(1, team)
+
+// ─── things ───
+/** Pictures nobody confuses, for the games that hide or compare them. */
+export const THINGS = ['🎁', '⭐', '🍺', '♥', '🔔', '👑', '💀', '👻', '🔥', '⚡', '🌙', '☀️', '🍕', '🎸', '🐱', '🐶', '🧲', '🎧', '🔑', '✂️', '🔨', '🚗', '🚀', '💎', '🕶️', '❄️', '💣', '🎲', '🏖️', '🍋', '🤖']
+/** In place, from `r`. */
+export function shuffle<T>(l: T[], r: () => number) {
+  for (let i = l.length - 1; i > 0; i--) {
+    const j = Math.floor(r() * (i + 1))
+    ;[l[i], l[j]] = [l[j], l[i]]
+  }
+  return l
+}
+
+// ─── match ───
+/** 31 cards of 6 things (indexes in THINGS). Any two cards share exactly one: they are the lines of a projective plane of order 5. */
+export const CARDS: number[][] = (() => {
+  const five = [0, 1, 2, 3, 4]
+  return [...five.flatMap((m) => five.map((b) => [...five.map((x) => x * 5 + ((m * x + b) % 5)), 25 + m])), ...five.map((x) => [...five.map((y) => x * 5 + y), 30]), [25, 26, 27, 28, 29, 30]]
+})()
+/** How long a round of the matching game is open, then how long its answer stays. */
+export const MATCH = { rounds: 7, open: 6500, show: 1800 }
+/** The TV's card for every round, and each player's: 7 numbers a round, the 6 things then the one they share. */
+export function deal(players: number, seed: number) {
+  const r = rng(seed)
+  const tv: number[][] = []
+  const hands: number[][] = Array.from({ length: players }, () => [])
+  for (let n = 0; n < MATCH.rounds; n++) {
+    const [top, ...cards] = shuffle([...CARDS], r).map((c) => shuffle([...c], r))
+    tv.push(top)
+    hands.forEach((h, i) => h.push(...cards[i], cards[i].find((k) => top.includes(k))!))
+  }
+  return { tv, hands }
+}
+
+// ─── pose ───
+/** Ways to hold a phone: upright, upside down, screen up, screen down, top to the left, top to the right. */
+export type Pose = 'up' | 'down' | 'flat' | 'over' | 'left' | 'right'
+export const POSES: Pose[] = ['up', 'down', 'flat', 'over', 'left', 'right']
+export const POSE_NAMES: Record<Pose, [string, string]> = {
+  up: ['Upright', 'Debout'], down: ['Upside down', 'Tête en bas'], flat: ['Flat, screen up', 'À plat, écran vers le haut'],
+  over: ['Flat, screen down', 'À plat, écran vers le bas'], left: ['Tipped to the left', 'Penché à gauche'], right: ['Tipped to the right', 'Penché à droite'],
+}
+/** From where the sky is for the phone (x to its right, y to its top, z out of its screen). Null in between. */
+export function held(x: number, y: number, z: number): Pose | null {
+  const [v, pos, neg] = ([[x, 'left', 'right'], [y, 'up', 'down'], [z, 'flat', 'over']] as const).reduce((a, b) => (Math.abs(b[0]) > Math.abs(a[0]) ? b : a))
+  return Math.abs(v) < 0.72 ? null : v > 0 ? pos : neg
+}
+/** `show` appears at `at`, the phones are checked `ms` later: they must be at `want` (on a trap, wherever they were). */
+export type Cue = { at: number; ms: number; show: Pose; trap: boolean; want: Pose }
+export const POSE_GAP = 650
+export function cues(seed: number): Cue[] {
+  const r = rng(seed)
+  const out: Cue[] = []
+  let at = 0
+  for (let k = 0; k < 18; k++) {
+    const last = out.at(-1)
+    const trap = k > 2 && !last!.trap && r() < 0.34
+    const others = POSES.filter((p) => p !== last?.want)
+    const show = others[Math.floor(r() * others.length)]
+    const ms = Math.round(3600 - 2000 * Math.min(1, k / 13))
+    out.push({ at, ms, show, trap, want: trap ? last!.want : show })
+    at += ms + POSE_GAP
+  }
+  return out
+}
+
+// ─── pong ───
+/** Where a ball lands on the table: `u` across (-1..1), `d` away (0..1). Aimed from `x0` at `angle` (radians, 0 = straight ahead). */
+export const landing = (x0: number, angle: number, power: number) => ({ u: x0 + Math.sin(angle) * power * 1.7, d: power * 1.15 })
+/** Ten cups in a triangle, its tip towards the players. */
+export const CUPS = [0, 1, 2, 3].flatMap((row) => Array.from({ length: row + 1 }, (_, i) => ({ u: (i - row / 2) * 0.24, d: 0.56 + row * 0.12 })))
+/** The whole triangle slides left and right. */
+export const drift = (t: number) => Math.sin(t / 2600) * 0.3
+export const inCup = (c: { u: number; d: number }, b: { u: number; d: number }, t: number) => Math.abs(b.u - c.u - drift(t)) < 0.105 && Math.abs(b.d - c.d) < 0.058
+
+// ─── photo ───
+/** Hue (0..360), saturation and brightness (0..1) of a colour out of 255. */
+export function hsv(r: number, g: number, b: number): [number, number, number] {
+  const max = Math.max(r, g, b), d = max - Math.min(r, g, b)
+  const h = !d ? 0 : max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4
+  return [wrap(h * 60), max ? d / max : 0, max / 255]
+}
+/** 0..100: how close a photo's colour is to the hue asked for. Dull or dark costs a little: it is night and people are inside. */
+export const colourScore = (hue: number, [h, s, v]: [number, number, number]) =>
+  Math.max(0, Math.round(100 - Math.max(0, apart(h, hue) - 4) * 1.5 - Math.max(0, 0.7 - s) * 70 - Math.max(0, 0.35 - v) * 80))

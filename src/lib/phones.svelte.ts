@@ -108,6 +108,9 @@ function valid(a: Ask, v: unknown): Answer | undefined {
   if (a.kind === 'choice') return Number.isInteger(v) && a.options[v as number] && !a.options[v as number].off ? (v as number) : undefined
   if (a.kind === 'player') return typeof v === 'string' && a.ids.includes(v) ? v : undefined
   if (a.kind === 'poll' || a.kind === 'pad') return undefined // these end on their own countdown
+  // A drawing (points) and a photo (its score, then a small JPEG) are the only texts a game sends back.
+  if (a.kind === 'game' && a.game === 'draw' && typeof v === 'string') return v.length < 9000 && /^[\d,; ]*$/.test(v) ? v : undefined
+  if (a.kind === 'game' && a.game === 'photo' && typeof v === 'string') return v.length < 80000 && /^\d{1,3}\|data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v) ? v : undefined
   if (typeof v !== 'number' || !Number.isFinite(v)) return undefined
   if (a.kind === 'number') return Math.round(Math.min(a.max, Math.max(a.min, v)))
   return v

@@ -155,9 +155,8 @@
     margin-top: -0.4em;
     padding: 0 0.4em;
     border-radius: 4px;
-    background: var(--c);
+    background: color-mix(in oklab, var(--c) 45%, var(--ink));
     color: #fff;
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
     font-size: var(--fs-s);
   }
   .tip.lead .face {
