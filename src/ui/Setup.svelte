@@ -7,16 +7,15 @@
   import { runGame } from '../lib/director'
   import { runTutorial } from '../lib/tutorial'
   import { onButton } from '../lib/input'
-  import { ranking, BOARD, LOOP, makeTeams, placeStars, scatterPiles } from '../lib/rules'
-  import { admin } from '../lib/admin.svelte'
+  import { ranking, BOARD, LOOP, START_GIFTS, makeTeams, placeStars, scatterPiles } from '../lib/rules'
+  import { admin, minutes, rounds as wanted } from '../lib/admin.svelte'
   import { phones } from '../lib/phones.svelte'
   import { renderSVG } from 'uqr'
   import { portraits } from '../scene/portraits.svelte'
   import { scale } from 'svelte/transition'
   import { onMount } from 'svelte'
 
-  // Until somebody picks a length: as many rounds as fit in about an hour and a half.
-  const rounds = $derived(admin.rounds || [12, 10, 8, 6, 5].find((r) => minutes(r) <= 95) || 4)
+  const rounds = $derived(wanted())
   const saved = loadSave()
   let opening = $state(false)
   let resumeAsk = $state(!!saved)
@@ -32,8 +31,6 @@
   const named = $derived(ready.length)
   const canStart = $derived(named >= 2 && lobby.players.every((e) => e.ready || phones.online[e.id] === false))
   const vehicles = $derived(Math.ceil(Math.max(2, named) / lobby.crew))
-  // ~75 s per vehicle turn, plus a ~45 s minigame everyone plays at once each round.
-  const minutes = (r: number) => Math.round((r * (vehicles * 75 + 45)) / 60)
   $effect(() => void (admin.canStart = canStart && !opening))
   let bigQr = $state(false)
   const qr = $derived(phones.url ? renderSVG(phones.url, { border: 0, blackColor: '#08101f', whiteColor: '#f6f1e4' }) : '')
@@ -61,7 +58,7 @@
       // The phone's id becomes the player id, so a phone that reconnects finds its player again.
       const players = ready.map((r) => ({
         id: r.id, name: r.name.trim().slice(0, 14), avatar: r.avatar, color: r.color,
-        gifts: 10, stars: 0, items: [], sips: 0, shots: 0, bottoms: 0, given: 0, stolen: 0, wins: 0, effects: [],
+        gifts: START_GIFTS, stars: 0, items: [], sips: 0, shots: 0, bottoms: 0, given: 0, stolen: 0, wins: 0, effects: [],
       }))
       Object.assign(game, {
         players, teams: makeTeams(players, lobby.crew).map((t) => ({ ...t, pos: Math.floor(Math.random() * LOOP) })), // everyone starts somewhere else
