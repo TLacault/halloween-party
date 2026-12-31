@@ -3,6 +3,7 @@
 //   [--secs 40] [--every 10] [--speed 3] [--gfx medium] [--size 1920x1080] [--tutorial watch|skip] [--eval "js run once the game has started"] [--lobby] [--arena sumo,floor,…]
 //   [--force ladder,rps] [--event raffle] [--tile jackpot] [--crew 2] (what comes first, and crews of 2)
 //   [--reload 40] (the TV tab reloads after 40 s and the game is resumed)
+//   [--wide] (the second bot asks for the whole board every 12 s)
 //   [--admin] (the first bot is on /admin.html) [--phone] (the last player is the real phone page, played by keyboard and random taps, shown at 390x844)
 // Screenshots land in --out; page errors and stalls are printed. window.mc = { game, ui, scene, … } in dev.
 import { mkdirSync } from 'node:fs'
@@ -26,6 +27,7 @@ function bot(i, colors) {
   const say = (o) => ws.readyState === 1 && ws.send(JSON.stringify(o))
   let last = 0, pad
   ws.on('open', () => say({ t: 'hello' }))
+  if (arg('wide', false) && i === 1) setInterval(() => say({ t: 'wide' }), 12000 / speed)
   ws.on('message', async (raw) => {
     const { view: v } = JSON.parse(raw)
     if (!v) return

@@ -230,7 +230,9 @@ export function pickups() {
 const cone = (q: Quaternion, d: Vector3) =>
   new CylinderGeometry(0, 0.1, 0.24, 5).applyMatrix4(new Matrix4().makeRotationFromQuaternion(q)).translate(d.x * 0.5, d.y * 0.5, d.z * 0.5)
 
-const MAX_STARS = 8
+const horn = (s: number) => new CylinderGeometry(0, 0.13, 0.55, 6).rotateZ(-s * 0.45).translate(s * 0.42, 0.72, 0)
+
+const MAX_STARS = 16
 /** Golden stars paved with little mirrors, and the pillar of light over each. */
 export function stars() {
   const k = new Kit()
@@ -239,21 +241,28 @@ export function stars() {
   for (const z of [-0.24, 0.24]) k.ball(0.2, '#ffffff', 0, 0, z, { metal: 1, rough: 0.05, glow: 0.3 }, 8)
   for (let i = 0; i < 5; i++) for (const s of [-0.17, 0.17]) k.ball(0.075, '#ffffff', Math.sin((i / 5) * 6.283) * 0.8, Math.cos((i / 5) * 6.283) * 0.8, s, { glow: 2.4, phase: i / 5 + 0.05 }, 6)
   const mesh = instanced(k, MAX_STARS)
+  // Cursed: the same star gone red and spiky, with horns.
+  const e = new Kit()
+  e.add(starGeometry(1.08, 0.3, 0.24), '#d6001c', { metal: 0.6, rough: 0.25, glow: 0.9 })
+  e.add(starGeometry(0.62, 0.2, 0.38), '#1a0006', { metal: 0.4, rough: 0.3 })
+  for (const s of [-1, 1]) e.add(horn(s), '#ff5a3a', { glow: 0.8 })
+  for (const z of [-0.21, 0.21]) for (const s of [-1, 1]) e.ball(0.085, '#ffd23f', s * 0.17, 0.06, z, { glow: 3 }, 6)
+  const bad = instanced(e, MAX_STARS)
   const beam = new InstancedMesh(
     new CylinderGeometry(0.34, 0.62, 13, 20, 1, true).translate(0, 6.5, 0),
     new ShaderMaterial({
-      transparent: true, depthWrite: false, blending: AdditiveBlending, uniforms: uniforms(),
+      transparent: true, depthWrite: false, blending: AdditiveBlending, uniforms: { ...uniforms(), uBad: { value: 0 } },
       vertexShader: `varying float vL, vE; void main() { vL = uv.y; vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.);
         vE = abs(dot(normalize(mat3(instanceMatrix) * normal), normalize(cameraPosition - w.xyz))); gl_Position = projectionMatrix * viewMatrix * w; }`,
-      fragmentShader: `varying float vL, vE; uniform float uTime; void main() {
-        float s = .75 + .25 * sin(vL * 30. - uTime * 5.); gl_FragColor = vec4(vec3(1., .74, .22) * pow(vE, 1.6) * pow(1. - vL, 1.7) * .85 * s, 1.); }`,
+      fragmentShader: `varying float vL, vE; uniform float uTime, uBad; void main() {
+        float s = .75 + .25 * sin(vL * 30. - uTime * 5.); gl_FragColor = vec4(mix(vec3(1., .74, .22), vec3(1., .05, .08), uBad) * pow(vE, 1.6) * pow(1. - vL, 1.7) * .85 * s, 1.); }`,
     }),
     MAX_STARS,
   )
   beam.count = 0
   beam.frustumCulled = false
   beam.renderOrder = 5
-  return { mesh, beam }
+  return { mesh, bad, beam }
 }
 
 /** The arrow that floats over each way out of a fork. Points along +z. */

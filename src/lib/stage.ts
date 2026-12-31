@@ -44,6 +44,16 @@ export async function flush(title?: string, icon?: string) {
   await sleep(150)
 }
 
+let popId = 0
+/** Shows what was just queued at once, without stopping the game: what a vehicle picks up or loses on the move. */
+export function pop(title?: string, icon?: string) {
+  if (!pending.length && !title) return
+  const id = ++popId
+  ui.pops = [...ui.pops.slice(-3), { id, title, icon: icon && tr(icon), items: pending }]
+  pending = []
+  setTimeout(() => (ui.pops = ui.pops.filter((p) => p.id !== id)), 3200)
+}
+
 export type Say = { title: string; body: string; icon: string; tone?: Tone; sub?: string; who?: Player }
 
 /** A card on screen; `who` (the admin by default, or the driver when there is none) taps on to move on. */

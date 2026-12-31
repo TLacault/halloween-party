@@ -58,6 +58,8 @@ export type Panel =
 
 export const ui = $state({
   panel: null as Panel | null,
+  /** What just happened on the road, shown for a moment while the game carries on. */
+  pops: [] as { id: number; title?: string; icon?: string; items: Hit[] }[],
   toasts: [] as { id: number; text: string; color: string; pid?: string }[],
 })
 
@@ -67,12 +69,18 @@ export const scene = $state({
   scare: 0, // bump to trigger a jumpscare
   flash: 0, // bump for lightning
   shake: 0,
+  /** Who asked for the whole board from their phone: the camera steps back and the panels make way. */
+  wide: null as string | null,
   celebrate: 0, // bump for fireworks
   fork: null as number[] | null, // the two tiles a driver can step on
   /** Where the camera looks instead of the usual, for the tutorial: a world point and how far from it. */
   look: null as { at: [number, number, number]; dist: number } | null,
   intro: 0, // performance.now() when the gate opens: the camera flies from the lineup into the board
 })
+
+/** Nothing on screen but the board, or a panel that waits for one person: anyone may ask for the whole view (`scene.wide`). */
+export const boardFree = () =>
+  game.started && !game.over && !scene.diceZoom && !scene.look && (!ui.panel || ['banner', 'card', 'fork', 'pick', 'menu', 'hits'].includes(ui.panel.kind))
 
 export { AVATARS } from './theme'
 export const COLORS = ['#ff3b5c', '#ffb000', '#3dff8a', '#00e5ff', '#a35cff', '#ff4fd8', '#ff7a1a', '#c6ff3d', '#5c7cff', '#f2ead6', '#c0262d', '#0f9d76', '#2747d9', '#b08968', '#8fa3b8', '#ffc9de']

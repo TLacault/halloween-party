@@ -18,7 +18,7 @@ import * as C from './content'
 import type { Ctx, Card } from './content'
 import { admin } from './admin.svelte'
 import { catalog } from './phones.svelte'
-import { G, announce, choose, coin, confirm, d20, drink, face, flush, gifts, give, menu, nat, pick, pickFrom, play, queue, scare, segText, showRng, sleep, steal, throwDice, tileName, timer } from './stage'
+import { G, announce, choose, coin, confirm, d20, drink, face, flush, gifts, give, menu, nat, pick, pickFrom, play, pop, queue, scare, segText, showRng, sleep, steal, throwDice, tileName, timer } from './stage'
 import { GAMES, force, gameById, gameIds, groupGame, pickGame, poll, reveal } from './games'
 import { activePairs, partnersOf } from './secret.svelte'
 
@@ -38,7 +38,6 @@ const others = (p: Player) => game.players.filter((x) => !vehicle(p).members.inc
 async function move(steps: number, driver = current()) {
   const v = vehicle(driver)
   scene.focus = driver.id
-  const news: string[] = [] // one popup sums the move up at the end, whatever happened on the road
   const passed = new Set<Team>()
   for (let i = 0; i < Math.abs(steps); i++) {
     const roads = NEXT[v.pos]
@@ -47,28 +46,30 @@ async function move(steps: number, driver = current()) {
     sfx.hop(i)
     await sleep(320)
     if (steps < 0) continue
-    if (v.pos === 0) gifts(driver, LAP_BONUS), news.push(tx('North Pole lap', 'Tour du Pôle Nord'))
+    if (v.pos === 0) gifts(driver, LAP_BONUS), pop(tx('North Pole lap', 'Tour du Pôle Nord'), I.ride)
     if (quest && !QUEST_AT[v.pos]) await questExit(driver, quest)
     // Jumping onto someone to pass them: their crew drinks 2.
     for (const t of game.teams.filter((t) => t !== v && t.pos === v.pos && !passed.has(t))) {
       passed.add(t)
-      if (i < steps - 1) sfx.whoosh(), drink(crew(game, t), 2, '💨') // the last tile is a bump, not an overtake
+      if (i < steps - 1) sfx.whoosh(), drink(crew(game, t), 2, '💨'), pop() // the last tile is a bump, not an overtake
     }
     const pile = game.mood === 'evil' ? -Math.abs(game.piles[v.pos]) : game.piles[v.pos]
     if (pile > 0) {
       game.piles[v.pos] = 0
       gifts(driver, pile) // the scoreboard counts up on the spot
       sfx.good()
+      pop()
     } else if (pile < 0) {
       game.piles[v.pos] = 0
       gifts(driver, Math.min(-2, pile))
       drink(driver, 2, '🪨')
       sfx.bad()
+      pop()
     }
-    if (game.stars.includes(v.pos)) await starStop(driver)
+    if (game.stars.includes(v.pos)) game.mood === 'evil' ? evilStar(driver) : await starStop(driver)
   }
-  if (steps > 0) bump(driver, v) && news.push(tx('Bump!', 'Carambolage !'))
-  await flush(news.join(' · ') || undefined, news.length ? I.ride : undefined)
+  if (steps > 0 && bump(driver, v)) pop(tx('Bump!', 'Carambolage !'), I.ride)
+  if (ui.pops.length) await sleep(700) // time to read the last one before the tile speaks
 }
 
 /** A fork: the driver picks the main road or the side quest on their phone. */
@@ -164,6 +165,16 @@ function bump(driver: Player, v: Team) {
   sfx.boom()
   for (const t of hit) steal(crew(game, t).sort((a, b) => b.gifts - a.gifts)[0], driver, 2)
   return true
+}
+
+/** Cursed presents: the stars turn too. Whoever drives by one loses a star (a mate's, when the driver has none). */
+function evilStar(p: Player) {
+  const loser = crew(game, vehicle(p)).sort((a, b) => (a === p ? -1 : b === p ? 1 : b.stars - a.stars)).find((m) => m.stars)
+  if (loser) loser.stars--, queue(loser, '⭐', '−1', 'loss')
+  else drink(p, 2, tx('no star to lose', 'pas d\'étoile à perdre'))
+  scene.shake++
+  sfx.thunder()
+  pop(tx('Cursed star!', 'Étoile maudite !'), '😈')
 }
 
 /** A crew pays for the star together: the driver first, then the others. */

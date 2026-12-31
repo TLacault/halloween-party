@@ -1,7 +1,7 @@
 // The game's side of the phones. Every phone gets a "view" (who it is, its stats, and the one
 // question it must answer right now, if any), rebuilt from the game state whenever it changes.
 // The director asks questions with ask()/askAll() and awaits the answers.
-import { game, lobby, byId, current, crews, loadSave, AVATARS, COLORS } from './state.svelte'
+import { boardFree, game, lobby, byId, current, crews, loadSave, scene, AVATARS, COLORS } from './state.svelte'
 import { crew, ranking, teamOf, teamRanking, teamScore } from './rules'
 import { MAX_PLAYERS, sameName, tooClose, type Ask, type Face, type FromPhone, type Launch, type Prompt, type ToPhone, type View } from './protocol'
 import { admin, minutes, onAdmin, rounds } from './admin.svelte'
@@ -162,6 +162,7 @@ function viewFor(pid: string): View {
     driver: d && face(d),
     round: Math.min(game.round, game.rounds),
     rounds: game.rounds,
+    wide: boardFree() ? !!scene.wide : undefined,
     poll: prompts[pid]?.kind === 'poll' ? { picks: { ...polls.picks }, out: [...polls.out] } : undefined,
     prompt: prompts[pid] && JSON.parse(JSON.stringify(prompts[pid])),
   }
@@ -169,6 +170,20 @@ function viewFor(pid: string): View {
 
 /** Phones whose last name + character pair was refused because someone has it (they see it coming from `lobby.taken`). */
 const clashes: Record<string, boolean> = {}
+
+const WIDE_MS = 8000
+let wideAt = -1e4
+let wideOff = 0
+/** Anyone in the game steps the camera back to the whole board, for a few seconds or until the next tap. */
+function wide(id: string) {
+  // Two people tapping at once want the same thing.
+  if (!boardFree() || !game.players.some((p) => p.id === id) || performance.now() - wideAt < 800) return
+  wideAt = performance.now()
+  clearTimeout(wideOff)
+  scene.wide = scene.wide ? null : id
+  if (scene.wide) wideOff = setTimeout(() => (scene.wide = null), WIDE_MS) as unknown as number
+  sfx.whoosh()
+}
 
 function onMessage(m: FromPhone & { from: string }) {
   const id = m.from
@@ -216,7 +231,8 @@ function onMessage(m: FromPhone & { from: string }) {
     if (v !== undefined) w.done(v)
   } else if (m.t === 'live') {
     if (waiting.get(m.q)?.pid === id && typeof m.v === 'number' && Number.isFinite(m.v)) liveFns.get(m.q)?.(id, m.v, typeof m.label === 'string' ? m.label.slice(0, 20) : undefined)
-  } else if (m.t === 'pad') {
+  } else if (m.t === 'wide') wide(id)
+  else if (m.t === 'pad') {
     const p = pads[id]
     if (!p || waiting.get(m.q)?.pid !== id) return
     const axis = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(-1, Math.min(1, v)) : 0)

@@ -89,6 +89,8 @@ export type View = {
     /** What is about to be played, next first. */
     queue: Launch[]
   }
+  /** The whole board is on screen because someone asked. Missing: can't be asked for right now. */
+  wide?: boolean
   /** Live answers of the poll on screen: option index by player id, and who is already out. */
   poll?: { picks: Record<string, number>; out: string[] }
 }
@@ -102,6 +104,8 @@ export type FromPhone =
   | { t: 'ready'; on: boolean }
   | { t: 'answer'; q: number; v: number | string }
   | { t: 'live'; q: number; v: number; label?: string }
+  /** Show the whole board for a moment, or go back. */
+  | { t: 'wide' }
   /** Joystick -1..1 (y up), a = button held. */
   | { t: 'pad'; q: number; x: number; y: number; a: boolean }
 

@@ -4,7 +4,7 @@
   import { untrack } from 'svelte'
   import { scale, fade } from 'svelte/transition'
   import { cubicOut } from 'svelte/easing'
-  import { ui, scene, byId, game, crews as hasCrews } from '../lib/state.svelte'
+  import { ui, scene, byId, game, boardFree, crews as hasCrews } from '../lib/state.svelte'
   import { md, splitCard } from './md'
   import { tx, tr } from '../lib/settings.svelte'
   import { BOARD, QUEST_AT, TILE_INFO, questTiles, teamRanking, teamScore, crew, type TileKind } from '../lib/rules'
@@ -15,6 +15,7 @@
   import Compass from './Compass.svelte'
   import Tug from './Tug.svelte'
   import Guide from './Guide.svelte'
+  import Pops from './Pops.svelte'
   import { portraits } from '../scene/portraits.svelte'
   import { phones, waitingOn } from '../lib/phones.svelte'
 
@@ -40,6 +41,8 @@
   })
 
   const p = $derived(ui.panel)
+  /** Someone asked for the whole board: what is waiting on a phone makes way. */
+  const wide = $derived(boardFree() && scene.wide ? byId(scene.wide) : undefined)
   const crews = $derived(game.started && hasCrews())
   const lost = $derived(Object.keys(waitingOn).filter((id) => !phones.online[id] && game.players.some((q) => q.id === id)))
 
@@ -72,6 +75,12 @@
   </div>
 {/if}
 
+<Pops />
+{#if wide}
+  <div class="wide glass" transition:fade={{ duration: 200 }}>{@html ico('👁')} <span>{tx('Whole board', 'Tout le plateau')}</span> <span class="who" style="--c:{wide.color}">{wide.name}</span></div>
+{/if}
+
+<div class="panels" class:aside={!!wide}>
 {#if p?.kind === 'guide'}
   <Guide panel={p} />
 {:else if p}
@@ -91,7 +100,7 @@
           {#if text.flavor && text.flavor.replace('.', '').toLowerCase() !== p.title.toLowerCase()}<p class="flavor">{@html md(text.flavor)}</p>{/if}
           <p class="body">{@html md(text.action)}</p>
           {#if p.a}
-            <div class="choices"><span>{@html md(p.a)}</span><span>{@html md(p.b!)}</span></div>
+            <div class="choices">{#each [p.a, p.b!] as o}<div><p>{@html md(o)}</p></div>{/each}</div>
           {/if}
           {#if p.who}
             <!-- Who has answered on their phone; then, when it's not secret, what they answered. -->
@@ -214,6 +223,7 @@
     {/if}
   {/key}
 {/if}
+</div>
 
 <style>
   .middle,
@@ -240,6 +250,25 @@
     z-index: 15;
     background: color-mix(in oklab, var(--ink) 50%, transparent);
     pointer-events: none;
+  }
+  .panels {
+    transition: opacity 0.25s;
+  }
+  .aside {
+    opacity: 0;
+  }
+  .wide {
+    --dim: 86%;
+    position: fixed;
+    z-index: 25;
+    top: var(--s4);
+    left: 50%;
+    translate: -50% 0;
+    display: flex;
+    align-items: center;
+    gap: var(--s3);
+    padding: var(--s2) var(--s4);
+    font: 600 var(--fs-l) / 1.2 var(--ui);
   }
   .flash {
     position: fixed;
@@ -328,17 +357,17 @@
     gap: var(--s2);
     font: 600 calc(var(--u) * 1.6) / 1.25 var(--ui);
   }
-  .choices span {
+  /* The text stays one block in the box: icons and bold words flow with it. */
+  .choices div {
     display: grid;
-    place-content: center;
+    place-items: center;
     padding: var(--s3);
     border-radius: var(--r-m);
     background: rgba(255, 255, 255, 0.1);
     text-align: center;
   }
-  .choices :global(svg),
-  .choices :global(strong) {
-    display: inline;
+  .choices p {
+    text-wrap: balance;
   }
   .answers {
     display: grid;

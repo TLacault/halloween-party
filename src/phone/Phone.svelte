@@ -23,6 +23,7 @@
   import Pencil from '@lucide/svelte/icons/pencil'
   import Pipette from '@lucide/svelte/icons/pipette'
   import Smartphone from '@lucide/svelte/icons/smartphone'
+  import Scan from '@lucide/svelte/icons/maximize'
   import Sliders from '@lucide/svelte/icons/sliders-horizontal'
 
   const wide = new MediaQuery('(min-width: 820px) and (min-height: 500px)')
@@ -135,6 +136,7 @@
     on ? down.set(e.code, b) : down.delete(e.code)
   }
 
+  const zoom = () => (send({ t: 'wide' }), buzz(8))
   let panel = $state(false) // the admin panel
   const nth = (n: number) => tx(`${n}${['th', 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] ?? 'th'}`, `${n}${n === 1 ? 'er' : 'e'}`)
 </script>
@@ -238,7 +240,8 @@
       <header>
         <span><b>{tx('Round', 'Tour')} {v.round}</b>/{v.rounds}</span>
         <span>{nth(m.rank)} {tx('of', 'sur')} {v.players?.length}</span>
-        {#if prompt && !wide.current}<span class="purse">{@html ico(v.icons.star)} <b>{m.stars}</b> {@html ico(v.icons.gift)} <b>{m.gifts}</b></span>{/if}
+        {#if prompt && !wide.current}<span class="purse">{@html ico(v.icons.star)} <b>{m.stars}</b> {@html ico(v.icons.gift)} <b>{m.gifts}</b></span>
+          <button class="btn look" class:lit={v.wide} disabled={v.wide === undefined} onclick={zoom} aria-pressed={!!v.wide} aria-label={tx('See the whole board', 'Voir tout le plateau')}><Scan size={18} /></button>{/if}
       </header>
       {#if wide.current || !prompt}
         <!-- The pocket view: who you are, what you have. Calm on purpose. -->
@@ -274,6 +277,8 @@
               <p class="dim">{tx('Your bag is empty. Items show up here.', "Ton sac est vide. Tes objets s'affichent ici.")}</p>
             {/each}
           </section>
+
+          <button class="btn look" class:lit={v.wide} disabled={v.wide === undefined} onclick={zoom} aria-pressed={!!v.wide}><Scan size={20} /> {v.wide ? tx('Back to the game', 'Revenir au jeu') : tx('See the whole board', 'Voir tout le plateau')}</button>
 
           {#if !wide.current && v.driver}
             <footer class="glass" class:lit={mine} style="--c:{v.driver.color}">
@@ -683,6 +688,19 @@
   }
   .tools header {
     padding-right: calc(64px + env(safe-area-inset-right, 0px));
+  }
+  .look {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 52px;
+  }
+  header .look {
+    width: 44px;
+    min-height: 40px;
+    padding: 0;
   }
   .pocket,
   .desk {

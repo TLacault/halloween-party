@@ -30,7 +30,7 @@ function steps(): Step[] {
     },
     {
       title: ['Gifts', 'Les cadeaux'], at: on(Math.max(0, game.piles.findIndex((v) => v > 0))), dist: 16,
-      body: ['Gifts are your money. **Drive over them to grab them.** Careful when they turn **cursed**: then they cost you.', 'Les cadeaux, c\'est ta monnaie. **Passe dessus pour les ramasser.** Sauf quand ils sont **maudits** : là, tu en perds.'],
+      body: ['Gifts are your money. **Drive over them to grab them.** Careful when they turn **cursed**: then gifts and stars cost you.', 'Les cadeaux, c\'est ta monnaie. **Passe dessus pour les ramasser.** Sauf quand ils sont **maudits** : là, les cadeaux et les étoiles t\'en font perdre.'],
     },
     {
       title: ['Stars', 'Les étoiles'], at: on(game.stars[0] ?? 0), dist: 18,

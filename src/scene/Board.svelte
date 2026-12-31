@@ -115,19 +115,20 @@
 {#if game.started}
   {#each game.stars as at, k (k)}
   {@const c = tiles[at]}
+  {@const evil = game.mood === 'evil'}
   <T.Group position={[c.x, c.y, c.z]}>
     {#if HW}
       <T is={golden.clone()} position.y={1.6} oncreate={(o) => { starRefs[k] = o }} />
     {:else}
       <T.Mesh oncreate={(o) => { starRefs[k] = o }} geometry={star} position.y={2.1} castShadow>
-        <T.MeshStandardMaterial color="#ffd23f" emissive="#ffb000" emissiveIntensity={1.6} metalness={0.6} roughness={0.3} />
+        <T.MeshStandardMaterial color={evil ? '#ff1f35' : '#ffd23f'} emissive={evil ? '#c0001a' : '#ffb000'} emissiveIntensity={1.6} metalness={0.6} roughness={0.3} />
       </T.Mesh>
     {/if}
     <T.Mesh position.y={1}>
       <T.CylinderGeometry args={[0.15, 0.7, 2, 16, 1, true]} />
-      <T.MeshBasicMaterial color="#ffd23f" transparent opacity={0.18} depthWrite={false} toneMapped={false} side={2} />
+      <T.MeshBasicMaterial color={evil ? '#ff1f35' : '#ffd23f'} transparent opacity={0.18} depthWrite={false} toneMapped={false} side={2} />
     </T.Mesh>
-    <T.PointLight color="#ffd23f" intensity={10} distance={6} position.y={2.2} />
+    <T.PointLight color={evil ? '#ff1f35' : '#ffd23f'} intensity={10} distance={6} position.y={2.2} />
   </T.Group>
   {/each}
 {/if}

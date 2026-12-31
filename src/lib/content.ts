@@ -476,7 +476,7 @@ export const EVENT_INTRO: Record<string, [string, string]> = {
   blizzard: ['The blizzard hits. Grab your phones: the slowest drink.', 'Le blizzard arrive. Prenez vos téléphones, ça va aller vite.'],
   aurora: ['The northern lights. 3 gifts and 2 sips for everyone.', 'Les aurores boréales. 3 cadeaux et 2 gorgées pour tout le monde.'],
   fever: ['Every gift you win counts double. Last chance to buy a star.', 'Tous les cadeaux gagnés comptent double. Dernière chance d\'acheter une étoile.'],
-  evil: ['For one round, the gifts on the road are traps: drive over one and you lose what it holds.', 'Pendant un tour, les cadeaux sur la route sont piégés : si tu passes dessus, tu perds ce qu\'il y a dedans.'],
+  evil: ['For one round, everything on the road is cursed. **Drive over a gift** and you lose what it holds. **Drive past a star** and you lose one of yours.', 'Pendant un tour, tout ce qui traîne sur la route est maudit. **Tu passes sur un cadeau** : tu perds ce qu\'il y a dedans. **Tu passes devant une étoile** : tu en perds une.'],
   blackout: ['For one round, every tile hides a jackpot or a trap.', 'Pendant un tour, chaque case cache un jackpot ou un piège.'],
   rush: ['For one round, everyone moves 3 extra tiles.', 'Pendant un tour, tout le monde avance de 3 cases en plus.'],
 }

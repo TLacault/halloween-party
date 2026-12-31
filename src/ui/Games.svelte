@@ -327,6 +327,9 @@
     width: calc(var(--u) * 13);
     margin-top: calc(var(--u) * -7);
   }
+  .few h1 {
+    max-width: calc(var(--u) * 48);
+  }
   .few:not(:has(h1)) {
     padding-top: calc(var(--u) * 7);
   }

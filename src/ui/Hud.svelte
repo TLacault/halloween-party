@@ -2,7 +2,7 @@
   import { ico } from '../lib/icons'
   import { flip } from 'svelte/animate'
   import { fly, scale } from 'svelte/transition'
-  import { game, ui, current, vehicle, crews as hasCrews } from '../lib/state.svelte'
+  import { game, ui, scene, current, vehicle, crews as hasCrews } from '../lib/state.svelte'
   import { ranking, teamRanking, teamScore, crew, distances, nextStar, ZONES, ZONE_INFO } from '../lib/rules'
   import { I, DISCO } from '../lib/theme'
   import Tomb from './Tomb.svelte'
@@ -14,7 +14,7 @@
     blizzard: { label: DISCO ? tx('Smoke machine', 'Machine à fumée') : tx('Blizzard', 'Blizzard'), icon: '🌨️' },
     aurora: { label: DISCO ? tx('Laser show', 'Show laser') : tx('Northern Lights', 'Aurore boréale'), icon: '🌌' },
     fever: { label: tx('Last round · gifts x2', 'Dernier tour · cadeaux x2'), icon: '🔥' },
-    evil: { label: tx('Cursed presents', 'Cadeaux maudits'), icon: '😈' },
+    evil: { label: tx('Cursed gifts and stars', 'Cadeaux et étoiles maudits'), icon: '😈' },
     blackout: { label: tx('Blackout', 'Panne de courant'), icon: '🔦' },
     rush: { label: tx('Rush hour · +3 tiles', 'Heure de pointe · +3 cases'), icon: '⚡' },
   })
@@ -84,7 +84,7 @@
   </div>
 </aside>
 
-{#if moment && !busy}
+{#if moment && !busy && !scene.wide}
   {#key moment}
     <div class="moment glass" style="--c:{moment.color}" in:scale={{ start: 0.94, duration: 280 }} out:fly={{ y: -24, duration: 200 }}>
       <span class="micon">{@html ico(moment.icon)}</span>

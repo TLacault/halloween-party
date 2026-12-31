@@ -67,15 +67,19 @@
     })
     for (const mesh of piles) mesh.instanceMatrix.needsUpdate = true
 
-    star.mesh.count = star.beam.count = Math.min(8, game.stars.length)
-    game.stars.slice(0, 8).forEach((i, k) => {
+    const shown = evil ? star.bad : star.mesh
+    star.mesh.count = star.bad.count = 0
+    shown.count = star.beam.count = Math.min(16, game.stars.length)
+    star.beam.material.uniforms.uBad.value = +evil
+    game.stars.slice(0, 16).forEach((i, k) => {
       p.copy(tiles[i])
       s.setScalar(1)
       star.beam.setMatrixAt(k, m.compose(p, q.identity(), s))
       p.y += 2.1 + Math.sin(t * 2 + k) * 0.15
-      star.mesh.setMatrixAt(k, m.compose(p, q.setFromAxisAngle(up, t * 1.5 + k), s))
+      if (evil) s.setScalar(1.05 + 0.08 * Math.sin(t * 8 + k))
+      shown.setMatrixAt(k, m.compose(p, q.setFromAxisAngle(up, evil ? Math.sin(t * 1.5 + k) * 0.6 : t * 1.5 + k), s))
     })
-    star.mesh.instanceMatrix.needsUpdate = star.beam.instanceMatrix.needsUpdate = true
+    shown.instanceMatrix.needsUpdate = star.beam.instanceMatrix.needsUpdate = true
 
     // Fork: an arrow over each way out, the chosen one swells and the other bows out.
     const fork = scene.fork
@@ -106,6 +110,7 @@
 <T is={tile.mesh} />
 {#each piles as mesh}<T is={mesh} />{/each}
 <T is={star.mesh} />
+<T is={star.bad} />
 <T is={star.beam} />
 <T is={arrow} />
 <T is={board.mesh} />
