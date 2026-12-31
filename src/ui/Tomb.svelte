@@ -1,38 +1,42 @@
 <script lang="ts">
-  import { I } from '../lib/theme'
-  // One scoreboard row, frosted glass in the player's colour: portrait, name, stars, gifts. Drinks, items and effects live on the phones.
-  import { ico } from '../lib/icons'
+  // One scoreboard row: a player, or a crew with its names underneath. Drinks, items and effects live on the phones.
   import { Tween } from 'svelte/motion'
   import { cubicOut } from 'svelte/easing'
   import { fade, scale } from 'svelte/transition'
   import type { Player } from '../lib/rules'
   import { portraits } from '../scene/portraits.svelte'
 
-  let { p, turn }: { p: Player; turn: boolean } = $props()
+  let { ps, color, stars, gifts, turn }: { ps: Player[]; color: string; stars: number; gifts: number; turn?: string } = $props()
+  const mine = $derived(ps.some((p) => p.id === turn))
 
-  const shown = new Tween(p.gifts, { duration: 700, easing: cubicOut })
+  // svelte-ignore state_referenced_locally
+  let last = gifts
+  const shown = new Tween(last, { duration: 700, easing: cubicOut })
   let deltas = $state<{ id: number; d: number }[]>([])
-  let last = p.gifts
   let n = 0
   $effect(() => {
-    const now = p.gifts
-    if (now === last) return
+    if (gifts === last) return
     const id = ++n
-    deltas.push({ id, d: now - last })
-    setTimeout(() => (deltas = deltas.filter((x) => x.id !== id)), 1400)
-    last = now
-    shown.target = now
+    deltas.push({ id, d: gifts - last })
+    setTimeout(() => (deltas = deltas.filter((x) => x.id !== id)), 1600)
+    last = gifts
+    shown.target = gifts
   })
-
 </script>
 
-<div class="row pill" class:lit={turn} style="--c:{p.color}">
-  <div class="face">{#if portraits[p.avatar]}<img src={portraits[p.avatar]} alt="" />{/if}</div>
-  <span class="name">{p.name}</span>
-  <span class="n star">{@html ico(I.star)}{#key p.stars}<b in:scale={{ start: 1.8, duration: 450 }}>{p.stars}</b>{/key}</span>
-  <span class="n gift">{@html ico(I.gift)}<b>{Math.round(shown.current)}</b></span>
+<div class="row" class:inv={mine} class:crew={ps.length > 1} style="--c:{color}">
+  <i class="bar"></i>
+  <span class="faces">
+    {#each ps as p (p.id)}<span class="face">{#if portraits[p.avatar]}<img src={portraits[p.avatar]} alt="" />{/if}</span>{/each}
+  </span>
+  <!-- 14 letters is the longest name: it shrinks a little rather than being cut. -->
+  <span class="names">
+    {#each ps as p (p.id)}<span class:quiet={mine && p.id !== turn} style:font-size="{Math.min(1, 12 / p.name.length)}em">{p.name}</span>{/each}
+  </span>
+  {#key stars}<b class="stars" in:scale={{ start: 1.6, duration: 300 }}>{stars}</b>{/key}
+  <b>{Math.round(shown.current)}</b>
   {#each deltas as d (d.id)}
-    <span class="delta" class:neg={d.d < 0} out:fade={{ duration: 200 }}>{d.d > 0 ? '+' : ''}{d.d}</span>
+    <span class="delta" class:neg={d.d < 0} out:fade={{ duration: 200 }}>{d.d > 0 ? '+' : '−'}{Math.abs(d.d)}</span>
   {/each}
 </div>
 
@@ -40,71 +44,76 @@
   .row {
     position: relative;
     display: grid;
-    grid-template-columns: auto 1fr auto auto;
+    grid-template-columns: subgrid;
+    grid-column: 1 / -1;
     align-items: center;
-    gap: calc(var(--u) * 0.55);
-    padding: calc(var(--u) * 0.3) calc(var(--u) * 0.9) calc(var(--u) * 0.3) calc(var(--u) * 0.3);
-    transition: transform 0.3s var(--out);
+    min-height: var(--row);
+    padding: 0 var(--s2);
+    border-radius: var(--r-s);
+    font: 600 var(--fs-m) / 1.1 var(--ui);
   }
-  .row.lit {
-    transform: translateX(8px) scale(1.03);
+  .bar {
+    width: calc(var(--u) * 0.32);
+    height: 58%;
   }
   .face {
-    width: calc(var(--row, 2.6) * var(--u));
+    width: calc(var(--row) * 1.15);
+    margin-block: calc(var(--row) * -0.1);
   }
-  .name {
-    min-width: 0;
-    font: 800 var(--fs-s) / 1 var(--label);
-    color: #fff;
-    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
-    overflow: hidden;
-    text-overflow: ellipsis;
+  .names {
     white-space: nowrap;
   }
-  .n {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    font: 800 max(15px, calc(var(--u) * 1.2)) / 1 var(--label);
+  b {
+    font-weight: 700;
     font-variant-numeric: tabular-nums;
-    color: #fff;
+    text-align: right;
   }
-  .n :global(svg) {
-    width: 0.85em;
-    height: 0.85em;
+  .crew {
+    padding-block: var(--s1);
   }
-  .star :global(svg) {
-    color: #ffd23f;
-    filter: drop-shadow(0 0 6px rgba(255, 210, 63, 0.6));
+  .crew .bar {
+    grid-row: 1 / 3;
+    height: 84%;
   }
-  .gift {
-    opacity: 0.85;
+  .crew .faces {
+    grid-column: 2 / 4;
+    display: flex;
   }
+  .crew .face {
+    margin-block: calc(var(--row) * -0.1) 0;
+  }
+  .crew .face:not(:first-child) {
+    margin-left: calc(var(--row) * -0.35);
+  }
+  .crew .names {
+    grid-area: 2 / 2 / 3 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 0.8em;
+    font-size: calc(var(--u) * 1.2);
+  }
+  .quiet {
+    opacity: 0.6;
+  }
+  /* The change slides out to the right of its row. */
   .delta {
     position: absolute;
-    right: 4px;
-    bottom: -4px;
-    font: 800 var(--fs-m) var(--label);
-    color: var(--slime);
-    text-shadow: 0 0 14px var(--slime), 0 2px 0 #000;
-    animation: rise 1.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-    pointer-events: none;
+    left: calc(100% + var(--s2));
+    font: 700 var(--fs-m) / 1 var(--ui);
+    font-variant-numeric: tabular-nums;
+    padding: 0.25em 0.45em;
+    border-radius: var(--r-s);
+    background: var(--slime);
+    color: var(--ink);
+    animation: out 0.3s var(--out);
   }
   .delta.neg {
-    color: var(--blood);
-    text-shadow: 0 0 14px var(--blood), 0 2px 0 #000;
+    background: var(--blood);
+    color: #fff;
   }
-  @keyframes rise {
+  @keyframes out {
     from {
-      transform: translateY(10px) scale(0.6);
-      opacity: 0;
-    }
-    20% {
-      transform: translateY(0) scale(1.1);
-      opacity: 1;
-    }
-    to {
-      transform: translateY(-40px) scale(1);
+      transform: translateX(-60%);
       opacity: 0;
     }
   }

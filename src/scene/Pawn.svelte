@@ -4,7 +4,7 @@
   import { HTML } from '@threlte/extras'
   import { AnimationMixer, Group, LoopOnce, type AnimationAction, type Object3D } from 'three'
   import type { Player } from '../lib/rules'
-  import { game, scene, current } from '../lib/state.svelte'
+  import { game, scene, current, ui } from '../lib/state.svelte'
   import { cloneModel } from './models'
   import { settings } from '../lib/settings.svelte'
   import { DISCO } from '../lib/theme'
@@ -83,8 +83,8 @@
     <T.PointLight color={player.color} intensity={isTurn || highlighted ? 5 : 0} distance={2.5} position={[0, 1.4, 0.6]} />
   {/if}
   <HTML position.y={1.75} center pointerEvents="none" zIndexRange={[10, 0]}>
-    <div class="tag pill" class:on={isTurn} class:lit={isTurn} class:hl={highlighted} style="--c:{player.color}">
-      <span class="name">{player.name}</span>
+    <div class="tag glass" hidden={ui.panel?.kind === 'final'} class:on={isTurn} class:inv={isTurn} class:hl={highlighted} style="--c:{player.color}">
+      <span class="who">{player.name}</span>
       {#if player.effects.length}
         <span class="fx">{@html ico(player.effects.map((e) => e.label?.split(' ')[0] ?? '').join(''))}</span>
       {/if}
@@ -94,23 +94,25 @@
 
 <style>
   .tag {
-    transform: scale(0.8);
+    transform: scale(0.85);
     display: flex;
     align-items: center;
-    gap: 0.3em;
-    padding: 0.15em 0.6em;
-    /* Up to ten of these follow the pawns every frame: same glass, without the live blur. */
-    --dim: 66%;
+    gap: 0.4em;
+    padding: 0.2em 0.5em;
+    border-radius: var(--r-s);
+    /* Up to sixteen of these follow the pawns every frame: the same surface, without the live blur. */
+    --dim: 82%;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
-    font: 700 max(14px, calc(var(--u) * 1)) / 1.1 var(--ui);
+    font: 600 max(14px, calc(var(--u) * 1)) / 1.2 var(--ui);
     white-space: nowrap;
-    opacity: 0.85;
-    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s;
+    transition: transform 0.25s var(--out);
   }
   .tag.on,
   .tag.hl {
-    opacity: 1;
     transform: scale(1.35);
+  }
+  .tag[hidden] {
+    display: none;
   }
 </style>

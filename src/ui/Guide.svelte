@@ -22,7 +22,7 @@
   })
 </script>
 
-<div class="guide glass" data-ui in:scale={{ start: 0.94, duration: 300, easing: cubicOut }} out:fade={{ duration: 180 }}>
+<div class="guide glass" data-ui in:scale={{ start: 0.96, duration: 220, easing: cubicOut }} out:fade={{ duration: 180 }}>
   <svg class="ball" viewBox="-60 -66 120 124" aria-hidden="true">
     <g class="bob">
       <path d="M0 -66V-44" stroke="#fff" stroke-opacity=".5" stroke-width="2" />
@@ -49,8 +49,8 @@
 
   <div class="side">
     <button class="btn main" onclick={() => press('A')}>{panel.step + 1 < panel.steps ? tx('Next', 'Suivant') : tx('Play', 'Jouer')} <kbd>{tx('Space', 'Espace')}</kbd></button>
-    <button class="btn" onclick={() => press('B')}>{tx('Skip all', 'Tout passer')} <kbd>{@html ico('⬅')}</kbd></button>
-    <p class="phones">{@html ico('📱')} {tx('or from any phone', 'ou depuis un téléphone')}</p>
+    <button class="btn" onclick={() => press('B')}>{tx('Skip the rules', 'Passer les règles')} <kbd>{@html ico('⬅')}</kbd></button>
+    <p class="phones">{@html ico('📱')} {tx('or on any phone', 'ou sur un téléphone')}</p>
   </div>
 
   <div class="steps" aria-label="{panel.step + 1}/{panel.steps}">
@@ -62,7 +62,6 @@
 
 <style>
   .guide {
-    --c: var(--hex);
     position: fixed;
     z-index: 20;
     left: 50%;
@@ -157,8 +156,6 @@
   .side .btn {
     font-size: var(--fs-m);
     white-space: nowrap;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
   }
   .phones {
     margin: 0;
@@ -173,8 +170,8 @@
   }
   .steps span {
     flex: 1;
-    height: calc(var(--u) * 0.4);
-    border-radius: 99px;
+    height: calc(var(--u) * 0.35);
+    border-radius: 2px;
     background: rgba(255, 255, 255, 0.18);
     overflow: hidden;
   }

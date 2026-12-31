@@ -12,7 +12,7 @@
   --ecto: #5cc8ff;
   --display: 'Mountains of Christmas', 'Bricolage Grotesque', serif;
   --ui: 'Bricolage Grotesque', system-ui, sans-serif;
-  /* The festive display face is for big moments only; labels, numbers and buttons use Unbounded. */
+  /* The festive display face is for big moments, Unbounded for big numbers; everything else is --ui. */
   --label: 'Unbounded', 'Bricolage Grotesque', sans-serif;
   /* TV sizes. One unit that follows the smaller side, so 1366×768, 1080p and ultrawide share one layout. */
   --u: min(1vw, 1.7778vh);
@@ -23,6 +23,12 @@
   --fs-m: calc(var(--u) * 1.4);
   --fs-l: calc(var(--u) * 2.1);
   --fs-xl: calc(var(--u) * 3.8);
+  /* TV spacing: these five and nothing between. */
+  --s1: calc(var(--u) * 0.4);
+  --s2: calc(var(--u) * 0.8);
+  --s3: calc(var(--u) * 1.2);
+  --s4: calc(var(--u) * 1.8);
+  --s5: calc(var(--u) * 2.4);
   --out: cubic-bezier(0.23, 1, 0.32, 1);
   color-scheme: dark;
 }
@@ -51,22 +57,23 @@
   --display: 'Shrikhand', 'Bricolage Grotesque', serif;
 }
 
-/* ─── Frosted glass: the one surface of the whole game (TV and phones). Flat fill, hairline edge, small radii, no glow:
-   a tool's interface, the show is the 3D behind it. Radii: --r-s chips and rows, --r-m buttons and fields, --r-l panels. ───
-   `--c` tints it (player colour, action colour); without it the glass is neutral.
-   .glass = panel or card · .pill = row, chip, tag · .btn = button (.main = the one to press) · .lit = selected / whose turn it is. */
+/* ─── The one surface of the whole game (TV and phones): dark frosted glass, flat fill, hairline edge, small radii, no glow.
+   The show is the 3D behind it. Radii: --r-s chips and rows, --r-m buttons and fields, --r-l panels. ───
+   `--c` tints it only when the tint means something (player colour, action colour).
+   .glass = panel or card · .pill = row, chip, tag · .btn = button (.main = the one to press) · .lit = selected / whose turn it is.
+   TV: .inv = the current one, turned inside out (light plate, dark letters) · .who = a player's name behind a bar of their colour. */
 .glass,
 .pill,
 .btn {
-  --c: #d9ccff;
-  --fill: 16%;
+  --c: #fff;
+  --fill: 5%;
   /* How much of the dark ground shows: enough for white text over snow. */
-  --dim: 52%;
+  --dim: 74%;
   color: var(--bone);
   background: linear-gradient(color-mix(in oklab, var(--c) var(--fill), transparent) 0 0), color-mix(in oklab, var(--ink) var(--dim), transparent);
-  -webkit-backdrop-filter: blur(20px) saturate(1.4);
-  backdrop-filter: blur(20px) saturate(1.4);
-  border: 1px solid color-mix(in oklab, var(--c) 22%, rgba(255, 255, 255, 0.12));
+  -webkit-backdrop-filter: blur(20px) saturate(1.3);
+  backdrop-filter: blur(20px) saturate(1.3);
+  border: 1px solid color-mix(in oklab, var(--c) 14%, rgba(255, 255, 255, 0.1));
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.22);
 }
 .glass {
@@ -74,15 +81,22 @@
 }
 .pill,
 .btn {
-  --fill: 30%;
+  --fill: 12%;
   border-radius: var(--r-s);
+}
+/* On a panel there is nothing left to blur, and no second shadow. */
+.glass :is(.pill, .btn, .glass) {
+  --dim: 0%;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
 }
 .btn {
   border-radius: var(--r-m);
   font: 600 1rem var(--ui);
   padding: 0.75em 1.2em;
   cursor: pointer;
-  transition: transform 0.16s cubic-bezier(0.23, 1, 0.32, 1), filter 0.16s;
+  transition: transform 0.16s var(--out), filter 0.16s;
 }
 .btn:active {
   transform: scale(0.97);
@@ -93,19 +107,44 @@
 }
 .lit,
 .btn.main {
-  --fill: 56%;
+  --fill: 46%;
   border-color: color-mix(in oklab, var(--c) 75%, white);
 }
 /* The one to press: nearly solid, dark letters. */
 .btn.main {
   --c: var(--candy);
-  --fill: 92%;
+  --fill: 94%;
+  color: var(--ink);
+}
+.inv,
+.btn.inv {
+  background: var(--bone);
+  border-color: var(--bone);
   color: var(--ink);
 }
 @media (hover: hover) {
   .btn:not(:disabled):hover {
     filter: brightness(1.12);
   }
+}
+.who {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  white-space: nowrap;
+}
+.who::before,
+.bar {
+  content: '';
+  flex: none;
+  width: 0.24em;
+  height: 1em;
+  border-radius: 2px;
+  background: color-mix(in oklab, var(--c) 86%, white);
+}
+/* Pale colours need some ink on the light plate. */
+.inv .who::before {
+  background: color-mix(in oklab, var(--c) 74%, var(--ink));
 }
 /* A player's character, cut out: no frame, no backdrop. */
 .face {

@@ -39,6 +39,16 @@
   const qr = $derived(phones.url ? renderSVG(phones.url, { border: 0, blackColor: '#08101f', whiteColor: '#f6f1e4' }) : '')
   // host + path, so the address wraps between the two on the card
   const address = $derived(phones.url.replace(/^https?:\/\/|\/$/g, '').split(/(?=\/)(.*)/))
+  const late = $derived(lobby.players.filter((e) => !ready.includes(e) && phones.online[e.id] !== false).map((e) => e.name.trim()).filter(Boolean))
+  const list = (l: string[]) => l.join(', ').replace(/, ([^,]*)$/, ` ${tx('and', 'et')} $1`)
+  const status = $derived.by(() => {
+    const all = lobby.players.length
+    if (!all) return tx('Nobody here yet', 'Personne pour l\'instant')
+    if (canStart) return tx(`${named} players · everyone's ready`, `${named} joueurs · tout le monde est prêt`)
+    if (all < 2) return tx('You need at least 2 players', 'Il faut être au moins 2 pour jouer')
+    const n = tx(`${named} of ${all} ready`, `${named} ${named > 1 ? 'prêts' : 'prêt'} sur ${all}`)
+    return late.length && late.length < 4 ? `${n} · ${tx('waiting for', 'on attend')} ${list(late)}` : n
+  })
   const fmt = (m: number) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`)
 
   async function begin(resume: boolean) {
@@ -76,82 +86,83 @@
   }
 </script>
 
+{#snippet label(text: string)}<h3>{text}</h3>{/snippet}
+
 {#if resumeAsk && saved && !opening}
-  <div class="resume glass" data-ui in:scale={{ start: 0.94, duration: 260 }}>
-    <p>{tx('A game is still running', 'Une partie est en cours')}</p>
-    <h2>{tx('Round', 'Tour')} {saved.round}/{saved.rounds}</h2>
-    <p>{tx('Next up:', 'Au tour de')} <strong>{saved.players[saved.turn]?.name}</strong></p>
-    <ol>
+  <div class="resume glass" data-ui in:scale={{ start: 0.96, duration: 220 }}>
+    <header>
+      <h2>{tx('Pick up where you left off?', 'On reprend la partie ?')}</h2>
+      <p class="dim">{tx(`Round ${saved.round} of ${saved.rounds}, ${saved.players[saved.turn]?.name} is up.`, `Tour ${saved.round} sur ${saved.rounds}, c'est à ${saved.players[saved.turn]?.name} de jouer.`)}</p>
+    </header>
+    <ol style="--n:{saved.players.length > 8 ? Math.ceil(saved.players.length / 2) : saved.players.length}">
       {#each ranking(saved.players) as p}
-        <li class="pill" style="--c:{p.color}">
-          <span class="face" style="--c:{p.color}">{#if portraits[p.avatar]}<img src={portraits[p.avatar]} alt="" />{/if}</span>
-          {p.name}<b>{@html ico(I.star)} {p.stars}&ensp;{@html ico(I.gift)} {p.gifts}</b>
+        <li>
+          <span class="face">{#if portraits[p.avatar]}<img src={portraits[p.avatar]} alt="" />{/if}</span>
+          <span class="who" style="--c:{p.color}">{p.name}</span>
+          <b>{@html ico(I.star)} {p.stars}</b><b>{@html ico(I.gift)} {p.gifts}</b>
         </li>
       {/each}
     </ol>
     <div class="two">
-      <button class="btn main" onclick={() => begin(true)}>{tx('Resume', 'Reprendre')} <kbd>A</kbd></button>
-      <button class="btn" onclick={fresh}>{tx('New game', 'Nouvelle partie')} <kbd>B</kbd></button>
+      <button class="btn" onclick={fresh}>{tx('New game', 'Nouvelle partie')} <kbd>{@html ico('⬅')}</kbd></button>
+      <button class="btn main" onclick={() => begin(true)}>{tx('Resume', 'Reprendre')} <kbd>{tx('Space', 'Espace')}</kbd></button>
     </div>
   </div>
 {:else if !opening}
-  <h1 class:neon={DISCO} data-ui>
+  <h1 data-ui>
     {DISCO ? tx('The Last Dance', 'La Dernière Danse') : HW ? tx('Midnight Crypt', 'La Crypte de Minuit') : tx('Midnight Sleigh', 'Le Traîneau de Minuit')}
   </h1>
 
   <!-- The whole card toggles big, for the people at the back of the room. -->
   <button class="join glass" class:big={bigQr} data-ui aria-expanded={bigQr} onclick={(e) => ((bigQr = !bigQr), e.currentTarget.blur())}>
-    <b>{tx('Scan to join', 'Scanne pour rejoindre')}</b>
+    <b>{tx('Scan to play', 'Scanne pour jouer')}</b>
     {#if qr}<span class="qr">{@html qr}</span>{/if}
-    <span>{tx('or type this address', 'ou tape cette adresse')}</span>
+    <span class="dim">{tx('or type this in a browser', 'ou tape ça dans un navigateur')}</span>
     <strong class="url">{address[0]}<wbr />{address[1]}</strong>
-    <span class="dim">{@html ico('💻')} {tx('A laptop works too, in any browser.', 'Un ordinateur marche aussi, dans n\'importe quel navigateur.')}</span>
   </button>
 
   <aside class="glass" data-ui>
     <section>
-      <h2>{tx('Theme', 'Thème')}</h2>
+      {@render label(tx('Theme', 'Thème'))}
       <div class="opts themes">
         {#each THEMES as th}
-          <button class="btn" class:lit={THEME === th.id} aria-pressed={THEME === th.id} onclick={() => setTheme(th.id)}><i>{@html ico(th.icon)}</i>{th.name[settings.lang === 'fr' ? 1 : 0] /* no skin: it would rename Christmas */}</button>
+          <button class="btn" class:inv={THEME === th.id} aria-pressed={THEME === th.id} onclick={() => setTheme(th.id)}><i>{@html ico(th.icon)}</i>{th.name[settings.lang === 'fr' ? 1 : 0] /* no skin: it would rename Christmas */}</button>
         {/each}
       </div>
     </section>
     <section>
-      <h2>{DISCO ? tx('Players per car', 'Joueurs par voiture') : tx('Riders per sleigh', 'Joueurs par traîneau')}</h2>
-      <div class="opts crews">
+      {@render label(DISCO ? tx('Players per car', 'Joueurs par voiture') : tx('Players per sleigh', 'Joueurs par traîneau'))}
+      <div class="opts">
         {#each [1, 2, 3, 4] as n}
-          <button class="btn" class:lit={lobby.crew === n} aria-pressed={lobby.crew === n} onclick={() => (lobby.crew = n)}>{n}</button>
+          <button class="btn" class:inv={lobby.crew === n} aria-pressed={lobby.crew === n} onclick={() => (lobby.crew = n)}>{n}</button>
         {/each}
       </div>
       <p class="dim">
-        {lobby.crew === 1
-          ? tx('Everyone plays for themselves.', 'Chacun joue pour soi.')
-          : tx(`${vehicles} crews drawn at random, one score each.`, `${vehicles} équipes tirées au hasard, un score par équipe.`)}
+        {lobby.crew === 1 ? tx('Every man for himself', 'Chacun pour soi') : tx(`${vehicles} crews, drawn at random`, `${vehicles} équipes tirées au sort`)}
       </p>
     </section>
     <section>
-      <h2>{tx('Rounds', 'Nombre de tours')}</h2>
-      <div class="opts rounds">
+      {@render label(tx('Rounds', 'Nombre de tours'))}
+      <div class="opts">
         {#each [4, 5, 6, 8, 10, 12] as n}
-          <button class="btn" class:lit={rounds === n} aria-pressed={rounds === n} onclick={() => (admin.rounds = n)}>{n}<small>{fmt(minutes(n))}</small></button>
+          <button class="btn" class:inv={rounds === n} aria-pressed={rounds === n} onclick={() => (admin.rounds = n)}>{n}</button>
         {/each}
       </div>
+      <p class="dim">{tx(`About ${fmt(minutes(rounds))}`, `Environ ${fmt(minutes(rounds))}`)}</p>
     </section>
     <button class="switch" role="switch" aria-checked={settings.tutorial} onclick={() => (settings.tutorial = !settings.tutorial)}>
-      <span><b>{tx('Tutorial', 'Tutoriel')}</b><span class="dim">{tx('The rules in under 3 minutes', 'Les règles en moins de 3 minutes')}</span></span>
-      <span class="track pill" class:lit={settings.tutorial}><i></i></span>
+      <span>{@render label(tx('Tutorial', 'Tutoriel'))}<span class="dim">{tx('The rules in 3 minutes', 'Les règles en 3 minutes')}</span></span>
+      <span class="track" class:on={settings.tutorial}><i></i></span>
     </button>
     <div class="two">
-      <button class="btn" onclick={() => (menu.open = true)}>{@html ico('⚙')} {tx('Settings', 'Réglages')} <kbd>{tx('Esc', 'Échap')}</kbd></button>
+      <button class="btn" onclick={() => (menu.open = true)}>{@html ico('⚙')} {tx('Settings', 'Réglages')}</button>
       <button class="btn" onclick={() => (settings.lang = settings.lang === 'fr' ? 'en' : 'fr')}>{settings.lang === 'fr' ? 'English' : 'Français'}</button>
     </div>
+    <p class="admin">{tx('Run the game from a phone:', 'Pour lancer la partie depuis un téléphone\u00a0:')} <span>{address[0]}<wbr />{address[1]?.replace('phone', 'admin')}</span></p>
   </aside>
 
   <div class="go" data-ui>
-    <p class="count pill">
-      {#if named < 2}{tx('At least 2 players ready', 'Il faut au moins 2 personnes prêtes')}{:else if canStart}{tx(`${named} players, everyone is ready`, `${named} à jouer, tout le monde est prêt`)}{:else}{tx(`${named} ready out of ${lobby.players.length}`, `${named} sur ${lobby.players.length} ont validé`)}{/if}
-    </p>
+    <p class="count glass">{status}</p>
     <button class="btn main start" disabled={!canStart} onclick={() => begin(false)}>{tx('Let\'s go', 'C\'est parti')} <kbd>{tx('Space', 'Espace')}</kbd></button>
   </div>
 {/if}
@@ -160,21 +171,20 @@
   h1 {
     position: fixed;
     z-index: 5;
-    top: calc(var(--u) * 2);
-    left: calc(var(--u) * 2.4);
+    top: var(--s4);
+    left: var(--s5);
     margin: 0;
-    font: 400 calc(var(--u) * 5) / 1.05 var(--display);
-    text-shadow: 0 0.04em 0 var(--ink), 0 0 0.5em color-mix(in oklab, var(--ink) 80%, transparent);
+    font: 400 calc(var(--u) * 4.2) / 1.05 var(--display);
+    text-shadow: 0 0.04em 0 var(--ink);
     pointer-events: none;
-  }
-  h1.neon {
-    font-family: 'Monoton', var(--display);
-    color: #fff;
-    text-shadow: 0 0 0.08em var(--blood), 0 0 0.35em var(--blood), 0 0.03em 0 var(--ink), 0 0 0.9em var(--ink);
   }
   h2 {
     margin: 0;
-    font: 700 var(--fs-m) var(--label);
+    font: 400 calc(var(--u) * 2.8) / 1.1 var(--display);
+  }
+  h3 {
+    margin: 0;
+    font: 600 var(--fs-m) / 1.25 var(--ui);
   }
   p {
     margin: 0;
@@ -184,45 +194,44 @@
     font: 500 var(--fs-s) / 1.3 var(--ui);
   }
 
-  .join {
-    --c: var(--blood);
+  .join,
+  aside {
     position: fixed;
     z-index: 5;
-    left: calc(var(--u) * 2.4);
-    top: 55%;
+    top: 52%;
     translate: 0 -50%;
-    width: calc(var(--u) * 20);
+    width: calc(var(--u) * 21);
     display: grid;
-    gap: calc(var(--u) * 0.6);
-    justify-items: center;
-    padding: calc(var(--u) * 1.4);
-    font: 500 var(--fs-m) / 1.2 var(--ui);
-    text-align: center;
+    padding: var(--s4);
+  }
+  .join {
+    left: var(--s5);
+    gap: var(--s1);
+    text-align: left;
     cursor: zoom-in;
     transform-origin: left center;
     transition: transform 0.3s var(--out);
   }
   .join.big {
-    z-index: 30;
+    z-index: 60;
     /* From its place on the left to filling the height of the screen. */
-    transform: translateX(calc(50vw - var(--u) * 17.4)) scale(1.5);
+    transform: translateX(calc(50vw - var(--u) * 18.2)) scale(1.5);
     cursor: zoom-out;
   }
   .join > b {
-    font: 700 calc(var(--u) * 1.5) / 1.2 var(--label);
+    font: 700 calc(var(--u) * 1.9) / 1.2 var(--ui);
   }
   .url {
-    font: 800 calc(var(--u) * 1.75) / 1.1 var(--ui);
-    color: var(--candy);
+    font: 700 calc(var(--u) * 1.6) / 1.2 var(--ui);
     overflow-wrap: anywhere;
     user-select: text;
   }
   .qr {
     display: block;
-    width: 100%;
-    padding: calc(var(--u) * 1.1);
-    border-radius: 18px;
-    background: #fffaf0;
+    margin: var(--s1) 0 var(--s2);
+    padding: var(--s2);
+    border-radius: var(--r-s);
+    background: #f6f1e4;
   }
   .qr :global(svg) {
     display: block;
@@ -231,66 +240,37 @@
   }
 
   aside {
-    position: fixed;
-    z-index: 5;
-    right: calc(var(--u) * 2.4);
-    top: 50%;
-    translate: 0 -50%;
-    width: calc(var(--u) * 25);
-    display: grid;
-    gap: calc(var(--u) * 1.5);
-    padding: calc(var(--u) * 1.7);
+    right: var(--s5);
+    gap: var(--s4);
   }
   section {
     display: grid;
-    gap: calc(var(--u) * 0.7);
+    gap: var(--s1);
   }
   .opts {
     display: grid;
     grid-auto-flow: column;
-    grid-auto-columns: 1fr;
-    gap: calc(var(--u) * 0.5);
+    grid-auto-columns: minmax(0, 1fr);
+    gap: var(--s1);
   }
   .opts .btn,
   .two .btn {
-    padding: 0.6em 0.3em;
-    font-size: var(--fs-m);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-  .two .btn {
+    padding: 0.5em 0.2em;
+    border-radius: var(--r-s);
+    font: 600 var(--fs-m) / 1.3 var(--ui);
+    font-variant-numeric: tabular-nums;
     white-space: nowrap;
-    font-size: var(--fs-s);
-    padding-inline: 1em;
-  }
-  .opts .btn:not(.lit) {
-    --fill: 12%;
-  }
-  .opts .btn.lit {
-    --c: var(--candy);
-    border-color: var(--candy);
   }
   .themes .btn {
     display: grid;
     justify-items: center;
-    gap: 0.4em;
-    padding: 0.8em 0.2em;
-    border-radius: 20px;
-    font: 700 var(--fs-s) / 1.15 var(--ui);
-    text-wrap: balance;
+    gap: var(--s1);
+    padding-block: var(--s2);
+    font-size: calc(var(--u) * 0.98);
   }
   .themes i {
-    font-size: calc(var(--u) * 2.4);
+    font-size: calc(var(--u) * 2);
     line-height: 1;
-  }
-  .rounds .btn {
-    display: grid;
-    gap: 0.2em;
-    border-radius: 20px;
-  }
-  .rounds small {
-    font: 500 max(12px, calc(var(--u) * 0.9)) var(--ui);
-    white-space: nowrap;
   }
   .switch {
     display: flex;
@@ -303,59 +283,76 @@
     text-align: left;
     cursor: pointer;
   }
-  .switch b {
-    display: block;
-    font: 700 var(--fs-m) / 1.4 var(--label);
-  }
   .track {
-    width: calc(var(--u) * 4.4);
-    height: calc(var(--u) * 2.4);
-    padding: calc(var(--u) * 0.25);
+    width: calc(var(--u) * 3.8);
+    padding: 3px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.18);
+    transition: background 0.2s;
   }
-  .track.lit {
-    --c: var(--candy);
+  .track.on {
+    background: var(--bone);
   }
   .track i {
     display: block;
-    height: 100%;
-    aspect-ratio: 1;
-    border-radius: 50%;
+    width: 50%;
+    height: calc(var(--u) * 1.6);
+    border-radius: 4px;
     background: #fff;
     transition: transform 0.2s var(--out);
   }
-  .track.lit i {
-    transform: translateX(calc(var(--u) * 1.95));
+  .track.on i {
+    background: var(--ink);
+    transform: translateX(100%);
   }
   .two {
     display: grid;
-    grid-template-columns: 1.7fr 1fr;
-    gap: calc(var(--u) * 0.6);
+    grid-template-columns: 1fr 1fr;
+    gap: var(--s1);
+  }
+  aside .two .btn {
+    font-size: var(--fs-s);
+  }
+  .admin {
+    padding-top: var(--s3);
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    font: 500 max(12px, calc(var(--u) * 0.85)) / 1.4 var(--ui);
+    color: var(--bone-dim);
+  }
+  .admin span {
+    display: block;
+    user-select: text;
   }
 
   .go {
     position: fixed;
     z-index: 5;
     left: 50%;
-    bottom: calc(var(--u) * 2.4);
+    bottom: var(--s5);
     translate: -50% 0;
     display: grid;
     justify-items: center;
-    gap: calc(var(--u) * 0.9);
+    gap: var(--s2);
   }
   .count {
-    padding: 0.4em 1.2em;
-    font: 600 var(--fs-m) var(--ui);
+    padding: var(--s1) var(--s3);
+    border-radius: var(--r-s);
+    font: 600 var(--fs-m) / 1.4 var(--ui);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
   .start {
-    padding: 0.55em 1.5em;
-    font: 400 calc(var(--u) * 2.5) / 1.1 var(--display);
+    min-width: calc(var(--u) * 24);
+    padding: 0.5em 1.4em;
+    font: 700 calc(var(--u) * 2.2) / 1.3 var(--ui);
   }
   .start kbd {
-    font-size: 0.42em;
+    margin-left: 0.4em;
+    font-size: 0.5em;
     vertical-align: middle;
   }
   .start:disabled {
-    opacity: 0.55;
+    opacity: 0.6;
   }
 
   .resume {
@@ -364,36 +361,40 @@
     left: 50%;
     top: 50%;
     translate: -50% -50%;
-    width: calc(var(--u) * 36);
+    min-width: calc(var(--u) * 40);
     display: grid;
-    gap: calc(var(--u) * 0.9);
-    padding: calc(var(--u) * 2);
-    text-align: center;
-    font: 500 var(--fs-m) var(--ui);
+    gap: var(--s4);
+    padding: var(--s5);
   }
-  .resume h2 {
-    font: 400 calc(var(--u) * 4.4) / 1 var(--display);
+  .resume header {
+    display: grid;
+    gap: var(--s1);
+  }
+  .resume header p {
+    font-size: var(--fs-m);
   }
   .resume ol {
     list-style: none;
     margin: 0;
     padding: 0;
     display: grid;
-    gap: calc(var(--u) * 0.4);
+    grid-template-rows: repeat(var(--n), auto);
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    column-gap: var(--s5);
   }
   .resume li {
-    display: flex;
+    display: grid;
+    grid-template-columns: auto 1fr auto calc(var(--u) * 3.6);
     align-items: center;
-    gap: calc(var(--u) * 0.8);
-    padding: 0.25em 1.2em 0.25em 0.3em;
-    font: 700 var(--fs-m) var(--label);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
+    gap: var(--s2);
+    font: 600 var(--fs-m) / 1.1 var(--ui);
   }
   .resume li .face {
-    width: calc(var(--u) * 2.3);
+    width: calc(var(--u) * 2.9);
   }
   .resume li b {
-    margin-left: auto;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
   }
 </style>
