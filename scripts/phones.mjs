@@ -57,7 +57,7 @@ const SHOTS = {
   pollout: (me) => game(me, { ...q({ kind: 'poll', title: 'Rouge ou noir ?', icon: '🃏', ms: 9000, grid: true, options: [{ icon: '♥️', label: 'Rouge' }, { icon: '♠️', label: 'Noir' }] }), poll: { picks: { p1: 0, p2: 0, p3: 1 }, out: [me] } }),
   pad: (me) => game(me, q({ kind: 'pad', title: 'Autos tamponneuses', text: 'Pousse les autres **hors de la piste**.', icon: '🚗', stick: 'free', a: 'Turbo', ms: 30000 })),
   padx: (me) => game(me, q({ kind: 'pad', title: 'Pluie de confettis', text: 'Attrape les **bouteilles**, évite les bombes.', icon: '🍾', stick: 'x', ms: 30000 })),
-  mash: (me) => game(me, q({ kind: 'game', game: 'mash', title: 'Tape vite', text: 'Tape **le plus vite possible** !', icon: '🥁', duration: 60000, seed: 0.4 })),
+  mash: (me) => game(me, q({ kind: 'game', game: 'mash', title: 'Tape vite', text: 'Tape **le plus vite possible** !', icon: '🥁', duration: 60000, seed: 0.4, wait: 4000 })),
 }
 
 let view = SHOTS.pocket, host, got = []
