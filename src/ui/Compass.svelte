@@ -53,7 +53,7 @@
       {#each needles as n (n.id)}<line class="needle" x1="50" y1="50" x2="50" y2={50 - n.r} style="stroke:{byId(n.id).color}; opacity:{p.good && !p.good.includes(n.id) ? 0.3 : 1}" transform="rotate({n.a} 50 50)" />{/each}
     </svg>
     {#if p.ring}
-      {#each p.ring as id, i}<span class="who" style="--c:{byId(id).color}; {at((i * 360) / p.ring.length, 53)}"><span class="face">{@render face(id)}</span>{byId(id).name}</span>{/each}
+      {#each p.ring as id, i}<span class="spot" style="--c:{byId(id).color}; {at((i * 360) / p.ring.length, 53)}"><span class="face">{@render face(id)}</span>{byId(id).name}</span>{/each}
     {:else}<span class="tv" style={at(0, 50)}>{tx('TV', 'Télé')}</span>{/if}
     {#if p.hidden && t >= 0}<strong class="secret">?</strong>{/if}
     {#each needles as n (n.id)}
@@ -68,7 +68,7 @@
     inset: 0;
     z-index: 20;
     display: grid;
-    grid-template-columns: 1fr min(82vh, 50vw);
+    grid-template-columns: 1fr min(74vh, 48vw);
     gap: calc(var(--u) * 5);
     align-items: center;
     padding: 0 calc(var(--u) * 7) 0 calc(var(--u) * 4);
@@ -139,7 +139,7 @@
     stroke-linecap: round;
   }
   .tip,
-  .who,
+  .spot,
   .tv {
     position: absolute;
     translate: -50% -50%;
@@ -166,7 +166,7 @@
   .tip.off {
     opacity: 0.35;
   }
-  .who .face {
+  .spot .face {
     width: calc(var(--u) * 5);
   }
   .tv {
