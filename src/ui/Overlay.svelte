@@ -381,7 +381,7 @@
     position: fixed;
     z-index: 20;
     top: 50%;
-    right: calc(50% + var(--u) * 11);
+    right: calc(50% + var(--u) * 7);
     translate: 0 -50%;
     width: calc(var(--u) * 18);
     display: grid;
@@ -392,7 +392,7 @@
   }
   .road.right {
     right: auto;
-    left: calc(50% + var(--u) * 11);
+    left: calc(50% + var(--u) * 7);
   }
   .inv :is(.promise, dt) {
     color: inherit;

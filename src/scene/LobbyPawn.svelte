@@ -111,10 +111,13 @@
   }
   /* From fourteen on, neighbours take turns on two lines. */
   .low {
-    translate: 0 1.9em;
+    translate: 0 calc(70% + var(--u) * 2.4);
   }
   .above {
     translate: 0 -50%;
+  }
+  .above.low {
+    translate: 0 calc(-50% - var(--u) * 2.4);
   }
   .state {
     display: grid;
